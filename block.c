@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -61,9 +61,11 @@ Code (buffer)
 Code (empty_buffers)
 {
 	File *f = sys.file;
+
 	question_file_open (f);
 	ZERO (f->buf);
 	f->n = UINT_MAX;
+	f->upd = 0;
 }
 
 Code (flush)
@@ -94,7 +96,10 @@ code (save_buffers)
 {
 	File *f = sys.file;
 	if (f && f->upd)
+	{
 		read_write (f, f->buf, f->n, FALSE);
+		f->upd = 0;
+	}
 }
 
 Code (thru)

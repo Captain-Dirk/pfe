@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -41,6 +41,10 @@
 
 #ifndef __EFTYPES_H
 #define __EFTYPES_H
+
+#ifndef __MISSING_H
+#include "missing.h"
+#endif
 
 #ifndef	_SETJMP_H
 #include <setjmp.h>

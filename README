@@ -87,7 +87,7 @@ comfortable way. See the file TODO for limitations.
 For the final design and elaboration of the development environment
 your suggestions are desired!
 
-If you try this system, please keep in mind that it this a very
+If you try this system, please keep in mind that it is a very
 early release. I'm extremely grateful for every hint to a bug.
 Please check for the latest version via anonymous ftp from
 
@@ -113,7 +113,7 @@ Having written some code you can load it by "INCLUDE filename".
 
 If you prefer the old style block files, give a file to use as block-file
 with the -b commandline option. Then you can edit a block by "n EDIT".
-You can return to the most recently edited block by "ED".
+(You can return to the most recently edited block by "ED". -- Not yet!)
 
 For other commandline options try the option -h.
 

@@ -1,6 +1,6 @@
 CC =		gcc -O
 
-SYSTEM =	-DAIX12		# see missing.h for possible values
+SYSTEM =	-DAIX31 # see missing.h for possible values
 
 LIBS =		-lm -ltermcap
 
@@ -17,7 +17,7 @@ ef:		$(EF) $(DRIVERS)
 		$(CC) $(LDFLAGS) -o ef $(EF) $(DRIVERS) $(LIBS)
 
 .c.o:
-		$(CC) -c $(CFLAGS) -DPEDANTIC $<
+		$(CC) -c $(CFLAGS) $(SYSTEM) -DPEDANTIC $<
 
 $(EF):		ef.h support.h dblsub.h term.h
 $(DRIVERS):	dblsub.h term.h

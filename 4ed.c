@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -45,6 +45,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
 
 #include "support.h"
 #include "term.h"
@@ -55,14 +56,23 @@
 typedef char line [64];
 typedef line blck [16];		/* block buffer */
 
-static line
-	*buf, *blk;		/* block buffers used for editing */
+static line			/* block buffers used for editing */
+	*buf, *blk,		/* and stacking source */
+	*linestk, *linetop, *linesp;
+static blck
+	*blkstk, *blktop, *blksp;
+
 static int
-	row, col;		/* cursor position */
+	row, col,		/* cursor position */
+	overtype = 0,		/* mode flags */
+	was_replacing = 0;
 static char
-	search_str [32],
-	replace_str [32],
-	search_mode [8];
+	search_str [32] = "",
+	replace_str [32] = "";
+static char
+	logname [16];		/* for stamp to screen */
+
+#define setcursor(R,C)	gotoxy ((C) + 16, (R))
 
 
 /*
@@ -71,55 +81,197 @@ static char
 
 #define NOBLK 0xFFFFFFFF
 
+static int
+scr_changed (void)
+{
+	blk = (line *)block (sys.scr);
+	return memcmp (blk, buf, sizeof (blck)) != 0;
+}
+
+static int
+block_empty (char *p)
+{
+	int n;
+
+	for (n = 64; n < BPBUF; n++)
+		if (p [n] != ' ' && isprint (p [n]))
+			return 0;
+	return 1;
+}
+
+static int
+scr_empty (int n)
+{
+	return block_empty (block (n));
+}
+
+static void
+scr_copy (int dst, int src)
+{
+	block (src);
+	sys.file->n = dst;
+	update_();
+	save_buffers_();
+}
+
+
 static void
 writebuf (void)
 {
-	if (sys.scr != NOBLK && memcmp (blk, buf, sizeof (blck)) != 0)
+	int dummy;
+
+	if (sys.scr != NOBLK && scr_changed ())
 	{
+		blk = (line *)buffer (sys.scr, &dummy);
 		memcpy (blk, buf, sizeof (blck));
 		update_();
+		save_buffers_();
 	}
 }
 
 static void
 readbuf (int n)
 {
-	writebuf ();
 	blk = (line *)block (n);
 	memcpy (buf, blk, sizeof (blck));
 	sys.scr = n;
+}
+
+static void
+changescr (int n)
+{
+	writebuf ();
+	readbuf (n);
+}
+
+
+/*
+ * screen-i/o
+ */
+
+static void
+carefully_cputc (char c)
+{
+	if (isprint (c))
+		cputc (c);
+	else
+	{
+		standout_on ();
+		cputc ('?');
+		standout_off ();
+	}
+}
+
+static void
+type_line (char *p, int n)
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+		if (!isprint (p [i]))
+			break;
+	if (i < n)
+		while (n--)
+			carefully_cputc (*p++);
+	else
+		type (p, n);
+}
+
+
+/*
+ * show help
+ */
+
+struct helpline
+{
+	char row, col;
+	char *str;
+};
+
+static void
+show_help (int row, int col, int n, struct helpline *h)
+{
+	for (; n > 0; n--, h++)
+	{
+		setcursor (row + h->row, col + h->col);
+		cputs (h->str);
+	}
+}
+
+struct helpline primary_help [] =
+{
+	{  0,  0, "CURSOR MOVE" },
+	{  1,  1, "^E up" },
+	{  2,  1, "^X down" },
+	{  3,  1, "^S left" },
+	{  4,  1, "^D right" },
+	{  5,  1, "^A word left" },
+	{  6,  1, "^F word right" },
+
+	{  0, 20, "INSERT" },
+	{  1, 21, "^W char" },
+	{  2, 21, "^N line" },
+	{  3, 21, "^P quotes ctl" },
+
+	{  0, 40, "DELETE" },
+	{  1, 41, "^H char left" },
+	{  2, 41, "^G char right" },
+	{  3, 41, "^T word right" },
+	{  4, 41, "^Y line" },
+
+	{  0, 60, "SCREEN CHANGE" },
+	{  1, 61, "^R previous" },
+	{  2, 61, "^C next" },
+
+	{  3, 60, "OTHER" },
+	{  4, 61, "^L find string" },
+	{  5, 61, "^Q... more" },
+	{  6, 61, "^K... more" },
+	{  7, 61, "^U exit editor" },
+};
+
+struct helpline ctrl_q_help [] =
+{
+	{  0,  0, "cursor move:" },
+	{  1,  1, "E top of block" },
+	{  2,  1, "X bottom" },
+	{  3,  1, "S begin line" },
+	{  4,  1, "D end of line" },
+
+	{  0, 20, "insert:" },
+	{  1, 21, "N split line" },
+
+	{  0, 40, "delete:" },
+	{  1, 41, "Y end of line" },
+
+	{  0, 60, "screen change:" },
+	{  1, 61, "R first" },
+	{  2, 61, "C last" },
+};
+
+struct helpline ctrl_k_help [] =
+{
+	{  0,  0, "line stack:" },
+	{  1,  1, "X push line" },
+	{  4,  1, "Y push&delete" },
+	{  2,  1, "E pop line" },
+	{  3,  1, "W pop&insert" },
+	{  5,  1, "N push eol" },
+	{  6,  1, "T pop eol" },
+};
+
+static void
+show_bottom_help (int n, struct helpline *h)
+{
+	setcursor (17, -16);
+	clrdown ();
+	show_help (17, -16, n, h);
 }
 
 
 /*
  * display blocks and lines on screen
  */
-
-#define setcursor(R,C)	gotoxy ((C) + 16, (R))
-
-static void show_line_stack (void);
-
-static void
-show_frame (void)
-{
-	int i;
-
-	setcursor ( 0, -16); cputs ("blk #");
-	setcursor ( 1, -16); cprintf ("%-10.10s", sys.file->name);
-	setcursor ( 3, -16); cputs ("row  col");
-	setcursor ( 5, -16); cputs ("hex");
-	setcursor ( 7, -16); cputs ("find:");
-	setcursor ( 9, -16); cputs ("replace:");
-	setcursor (11, -16); cputs ("options:");
-	reverse ();
-	for (i = 0; i < 16; i++)
-	{
-		setcursor (i, -3);
-		cprintf ("%2d", i);
-	}
-	normal ();
-	show_line_stack ();
-}
 
 static int
 coleol (int row)
@@ -146,18 +298,14 @@ ptreol (int row)
 static void
 show_line (int i, int col)
 {
-	char *p, l [65];
+	char *p;
 	int n;
 
 	setcursor (i, col);
-	p = buf [i] + col;
+	p = &buf [i][col];
 	n = ptreol (i) - p;
 	if (n > 0)
-	{
-		memcpy (l, p, n);
-		l [n] = '\0';
-		cputs (l);
-	}
+		type_line (p, n);
 	if (col + n < 64)
 		clreol ();
 }
@@ -183,6 +331,55 @@ show_status (void)
 {
 	setcursor (4, -16); cprintf ("%3d  %3d", row, col);
 	setcursor (5, -12); cprintf ("%02X", (unsigned char)buf [row][col]);
+	setcursor (0,  -4); cputc (scr_changed () ? '*' : ' ');
+}
+
+static void
+show_snr (void)
+{
+	underline_on ();
+	setcursor ( 8, -15);
+	cprintf ("%-12.12s", search_str);
+	setcursor (10, -15);
+	cprintf ("%-12.12s", replace_str);
+	underline_off ();
+}
+
+static void
+show_line_stack (void)
+{
+	char buf [65];
+
+	if (linesp == linetop)
+		memset (buf, '-', 64);
+	else
+		memcpy (buf, *linesp, 64);
+	buf [64] = '\0';
+	setcursor (16, -16);
+	reverse ();
+	cprintf ("line stack:  %2d %s", linetop - linesp, buf);
+	normal ();
+}
+
+static void
+show_frame (void)
+{
+	int i;
+
+	setcursor ( 0, -16); cputs ("blk #");
+	setcursor ( 1, -16); cprintf ("%-10.10s", sys.file->name);
+	setcursor ( 3, -16); cputs ("row  col");
+	setcursor ( 5, -16); cputs ("hex");
+	setcursor ( 7, -16); cputs ("find:");
+	setcursor ( 9, -16); cputs ("replace:");
+	setcursor (11, -16); cputs ("options:");
+	reverse ();
+	for (i = 0; i < 16; i++)
+	{
+		setcursor (i, -3);
+		cprintf ("%2d", i);
+	}
+	normal ();
 }
 
 static void
@@ -191,7 +388,10 @@ show_all (void)
 	normal ();
 	clrscr ();
 	show_frame ();
+	show_snr ();
 	show_screen ();
+	show_line_stack ();
+	show_bottom_help (DIM (primary_help), primary_help);
 }
 
 static void
@@ -204,65 +404,39 @@ show_ctl (char c)
 		cputs ("  ");
 }
 
-static void
-show_help (void)
+static int
+prompt_for (char *prompt, char *p, int n)
 {
-	struct helpline
-	{
-		char row, col;
-		char *str;
-	}
-	help [] =
-	{
-		{  0,  0, "cursor move:" },
-		{  1,  1, "^E  up" },
-		{  2,  1, "^X  down" },
-		{  3,  1, "^S  left" },
-		{  4,  1, "^D  right" },
-		{  5,  1, "^A  word left" },
-		{  6,  1, "^F  word right" },
-		{  7,  1, "^QE top of block" },
-		{  8,  1, "^QX bottom" },
-		{  9,  1, "^QS begin line" },
-		{ 10,  1, "^QD end of line" },
+	struct lined l;
 
-		{ 12,  0, "screen change:" },
-		{ 13,  1, "^R  previous" },
-		{ 14,  1, "^C  next" },
-		{ 15,  1, "^QR first" },
-		{ 16,  1, "^QC last" },
+	ZERO (l);
+	l.p = p;
+	l.n = n;
+	l.ins = 1;
+	setcursor (16, -16);
+	reverse ();
+	cprintf ("%15s[%*s]%*s", prompt, n, "", 62 - n, "");
+	setcursor (16, 0);
+	lined (&l);
+	normal ();
+	show_line_stack ();
+	return l.l;
+}
 
-		{  0, 20, "delete:" },
-		{  1, 21, "^H  char left" },
-		{  2, 21, "^G  char right" },
-		{  3, 21, "^T  word right" },
-		{  4, 21, "^Y  line" },
-		{  5, 21, "^QY end of line" },
+static int
+yesno (char *prompt)
+{
+	int c;
 
-		{  7, 20, "insert:" },
-		{  8, 21, "^W  char" },
-		{  9, 21, "^N  line" },
-		{ 10, 21, "^QN split line" },
-
-		{  0, 40, "line stack:" },
-		{  1, 41, "^KX push line" },
-		{  4, 41, "^KY push&delete" },
-		{  2, 41, "^KE pop line" },
-		{  3, 41, "^KW pop&insert" },
-		{  5, 41, "^KN push eol" },
-		{  6, 41, "^KT pop eol" },
-
-		{ 24, 30, "press any key ..." }
-	};
-	int i;
-
-	clrscr ();
-	for (i = 0; i < DIM (help); i++)
-	{
-		gotoxy (help [i].col + 1, help [i].row + 1);
-		cputs (help [i].str);
-	}
-	getch ();
+	setcursor (16, -16);
+	reverse ();
+	cprintf ("%15s?%*s", prompt, 64, "");
+	setcursor (16, 0);
+	do
+		c = toupper (getkey ());
+	while (c != 'N' && c != 'Y');
+	show_line_stack ();
+	return c == 'Y';
 }
 
 
@@ -273,7 +447,7 @@ show_help (void)
 static void
 insertc (char c)
 {
-	char *p = buf [row] + col, *q;
+	char *p = &buf [row][col], *q;
 
 	for (q = ptreol (row); q >= p; q--)
 		1 [q] = 0 [q];
@@ -285,7 +459,7 @@ deletec (void)
 {
 	char *p, *q = ptreol (row) - 1;
 
-	for (p = buf [row] + col; p < q; p++)
+	for (p = &buf [row][col]; p < q; p++)
 		0 [p] = 1 [p];
 	*p = ' ';
 }
@@ -313,7 +487,7 @@ deletel (int row)
 static void
 clear_endl (void)
 {
-	char	*p = buf [row] + col,
+	char	*p = &buf [row][col],
 		*q = ptreol (row);
 
 	if (q > p)
@@ -368,7 +542,7 @@ join_line (void)
 static void
 deletew (void)
 {
-	char	*p = buf [row] + col;
+	char	*p = &buf [row][col];
 	int	n = ptreol (row) - p;
 
 	if (n <= 0)
@@ -385,6 +559,58 @@ deletew (void)
 	}
 }
 
+static void
+stamp_screen (void)
+{
+	time_t t;
+	struct tm *tm;
+	char stamp [65];
+	int n;
+
+	time (&t);
+	tm = localtime (&t);
+	n = 64 - 3 - strlen (logname) - 6 - 9;
+	sprintf (stamp, "\\ %*.*s %s %02d:%02d %02d/%02d/%02d",
+		 n, n, &buf [0][2], logname, tm->tm_hour, tm->tm_min,
+		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
+	memcpy (buf [0], stamp, sizeof buf [0]);
+}
+
+static void
+inserts (void)
+{
+	int n;
+
+	writebuf ();
+	for (n = sys.file->siz; n > sys.scr; n--)
+		if (!scr_empty (n - 1))
+			break;
+	for (; n > sys.scr; n--)
+		scr_copy (n, n - 1);
+	memset (buf, ' ', sizeof (blck));
+	stamp_screen ();
+	writebuf ();
+	show_screen ();
+}
+
+static int
+deletes (void)
+{
+	int n;
+
+	if ((!scr_empty (sys.scr) || !block_empty (buf [0]))
+	    && !yesno ("delete screen"))
+		return 0;
+	writebuf ();
+	for (n = sys.scr + 1; n < sys.file->siz; n++)
+		scr_copy (n - 1, n);
+	memset (buffer (sys.file->siz - 1, &n), ' ', BPBUF);
+	update_();
+	readbuf (sys.scr);
+	show_screen ();
+	return 1;
+}
+
 
 /*
  * move cursor
@@ -393,7 +619,7 @@ deletew (void)
 static void
 fwd_word (void)
 {
-	char *p = buf [row] + col;
+	char *p = &buf [row][col];
 	int n;
 
 	while (p < buf [16] - 1)
@@ -414,7 +640,7 @@ fwd_word (void)
 static void
 back_word (void)
 {
-	char *p = buf [row] + col;
+	char *p = &buf [row][col];
 	int n;
 
 	while (buf [0] < p)
@@ -436,25 +662,6 @@ back_word (void)
 /*
  * line- and block-stack
  */
-
-static blck *blkstk, *blktop, *blksp;
-static line *linestk, *linetop, *linesp;
-
-static void
-show_line_stack (void)
-{
-	char buf [65];
-
-	if (linesp == linetop)
-		memset (buf, '-', 64);
-	else
-		memcpy (buf, *linesp, 64);
-	buf [64] = '\0';
-	setcursor (16, -16);
-	reverse ();
-	cprintf ("line stack:  %2d %s", linetop - linesp, buf);
-	normal ();
-}
 
 static int
 push_to_linestk (char *p, int n)
@@ -534,7 +741,7 @@ pop_line (void)
 void
 push_line_end (void)
 {
-	if (push_to_linestk (buf [row] + col, 64 - col))
+	if (push_to_linestk (&buf [row][col], 64 - col))
 	{
 		clear_endl ();
 		show_line (row, col);
@@ -567,27 +774,65 @@ pop_line_end (void)
  * find and replace
  */
 
-static void
-search (void)
+static int
+search_string (int prompt)
 {
-	static struct lined l =
-	{
-		search_str,		NULL,
-		sizeof search_str,	0,
-		1
-	};
+	int i, n, l;
+	char *b, *p;
 
-	setcursor (16, -16);
-	reverse ();
-	cputs ("search string:  ");
-	lined (&l);
-	normal ();
-	show_line_stack ();
+	l = strlen (search_str);
+	if (prompt || l == 0)
+	{
+		l = prompt_for ("Search: ", search_str, sizeof search_str);
+		show_snr ();
+	}
+	if (l == 0)
+		return 0;
+	b = buf [0];
+	n = &buf [row][col] + 1 - b;
+	p = search (b + n, BPBUF - n, search_str, l);
+	if (!p)
+		for (i = sys.scr + 1; i < sys.file->siz; i++)
+		{
+			b = block (i);
+			p = search (b, BPBUF, search_str, l);
+			if (p)
+			{
+				changescr (i);
+				show_screen ();
+				break;
+			}
+		}
+	if (!p)
+		return 0;
+	n = p - b;
+	row = n / 64;
+	col = n % 64;
+	return 1;
 }
 
-static void
-replace (void)
+static int
+replace_string (int prompt)
 {
+	int i, lr, ls;
+
+	if (!search_string (prompt))
+		return 0;
+	ls = strlen (search_str);
+	lr = strlen (replace_str);
+	if (prompt || lr == 0)
+	{
+		lr = prompt_for ("Replace: ", replace_str, sizeof replace_str);
+		show_snr ();
+	}
+	if (lr == 0)
+		return 0;
+	for (i = 0; i < ls; i++)
+		deletec ();
+	for (i = lr; --i >= 0; )
+		insertc (replace_str [i]);
+	show_line (row, col);
+	return 1;
 }
 
 
@@ -626,23 +871,31 @@ do_ctlQ (void)
 		clear_endl ();
 		show_line (row, col);
 		break;
+	case 'Z':
+		memcpy (buf, blk, sizeof (blck));
+		show_screen ();
+		break;
 	case 'L':
 		memcpy (buf, blk, sizeof (blck));
 		show_all_lines (0);
 		break;
 	case 'R':
-		readbuf (0);
+		changescr (0);
 		show_screen ();
 		break;
 	case 'C':
-		readbuf (sys.file->siz - 1);
+		changescr (sys.file->siz - 1);
 		show_screen ();
 		break;
 	case 'F':
-		search ();
+		if (!search_string (1))
+			bell ();
+		was_replacing = 0;
 		break;
 	case 'A':
-		replace ();
+		if (!replace_string (1))
+			bell ();
+		was_replacing = 1;
 		break;
 	}
 	show_ctl (0);
@@ -677,6 +930,18 @@ do_ctlK (void)
 		break;
 	case 'T':
 		pop_line_end ();
+		break;
+	case 'D':
+		stamp_screen ();
+		show_line (0, 0);
+		row = 0;
+		col = 2;
+		overtype = 1;
+	case 'V':
+		inserts ();
+		break;
+	case 'G':
+		deletes ();
 		break;
 	}
 	show_ctl (0);
@@ -724,15 +989,17 @@ do_key (char c)
 		deletec ();
 		show_line (row, col);
 		break;
+	case 'I'-'@':
+		col += ED_TABW - col % ED_TABW;
+		break;
+	case 'W'-'@':
+		insertc (' ');
+		break;
 	case 'A'-'@':
 		back_word ();
 		break;
 	case 'F'-'@':
 		fwd_word ();
-		break;
-	case 'J'-'@':
-		show_help ();
-		show_all ();
 		break;
 	case 'T'-'@':
 		deletew ();
@@ -751,27 +1018,36 @@ do_key (char c)
 		deletel (row);
 		show_all_lines (row);
 		break;
+	case 'Z'-'@':
+		memset (buf, ' ', sizeof (blck));
+		show_screen ();
+		break;
+	case 'L'-'@':
+		if (!(was_replacing ? replace_string : search_string) (0))
+			bell ();
+		break;
 	case 'R'-'@':
 		if (sys.scr <= 0)
 		{
 			bell ();
 			break;
 		}
-		readbuf (sys.scr - 1);
+		changescr (sys.scr - 1);
 		show_screen ();
 		break;
 	case 'C'-'@':
-		if (sys.scr == sys.file->siz)
+		if (sys.scr == sys.file->siz && !scr_changed ())
 		{
 			bell ();
 			break;
 		}
-		readbuf (sys.scr + 1);
+		changescr (sys.scr + 1);
 		show_screen ();
 		break;
 	case 'U'-'@':
 		writebuf ();
 		setcursor (17, -16);
+		clrdown ();
 		return 1;
 	}
 	return 0;
@@ -798,9 +1074,11 @@ free_bufs (void)
 void
 edit (int n, int r, int c)
 {
+	char *logn = getenv ("LOGNAME");
+	strncpy (logname, logn ? logn : LOGNAME, sizeof logname);
 	alloc_bufs (32, 10);
 	sys.scr = NOBLK;
-	readbuf (n);
+	changescr (n);
 	row = r;
 	col = c;
 	show_all ();

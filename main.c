@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -148,15 +148,15 @@ init0 (void)
 					FMODE_RWB);
 }
 
-static void
-abosig (int sig)
-{
+static void			/* signal handler that leads to */
+abosig (int sig)		/* a throw. Install for all signaly you */
+{				/* can recover from in your system. */
 	char *s = sigmsg (sig);
 	throw (-2, s, strlen (s));
 }
 
-sighdl_fp hdl [17] =
-{
+sighdl_fp hdl [MAX_SIGNAL] =	/* Installed handlers for each signal, */
+{				/* first is SIGHUB */
 	NULL,	abosig,	NULL,	abosig,
 	NULL,	NULL,	NULL,	abosig,
 	NULL,	abosig,	abosig,	NULL,

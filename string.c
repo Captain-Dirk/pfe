@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -120,39 +120,20 @@ Code (compare)
 
 Code (search)
 {
-	char *p1 = (char *)sp [3];
-	uCell u1 = sp [2];
-	char *p2 = (char *)sp [1];
-	uCell u2 = sp [0];
+	char *p;
 
-	sp++;
-	if (u2 == 0)
-		goto found;
-	if (u2 > u1)
-		goto notfound;
-	u1 -= u2;
-	for (;;)
+	p = search ((char *)sp [3], sp [2], (char *)sp [1], sp [0]);
+	++sp;
+	if (p == NULL)
+		sp [0] = FALSE;
+	else
 	{
-		char *p = memchr (p1, *p2, u1 + 1);
-		if (p == NULL)
-			goto notfound;
-		u1 -= p - p1;
-		p1 = p;
-		if (memcmp (p1, p2, u2) == 0)
-			goto found;
-		if (u1 == 0)
-			goto notfound;
-		p1++, u1--;
+		sp [0] = TRUE;
+		sp [1] += p - (char *)sp [2];
+		sp [2] = (Cell)p;
 	}
- found:
-	sp [2] = (Cell)p1;
-	sp [1] = u1 + u2;
-	sp [0] = -1;
-	return;
- notfound:
-	*sp = 0;
-	return;
 }
+
 
 Code (sliteral)
 {

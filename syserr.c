@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -38,7 +38,7 @@
  *
  * EF ---	A FORTH-system based on ANSI-C
  *
- * signal.c	implements signal handling, handles errors from system
+ * syserr.c	implements signal handling, handles errors from system
  *
  * (DUZ 08Feb93)
  *
@@ -53,6 +53,7 @@
 #include <string.h>
 #include <signal.h>
 
+#include "efconst.h"
 #include "syserr.h"
 
 
@@ -99,6 +100,7 @@ fatal (char *msg, ...)
 void
 syserr (char *syscall)
 {
+	extern int errno;
 	fatal ("%s() %s", syscall, strerror (errno));
 }
 
@@ -113,7 +115,9 @@ setsig (int sig, void (*fcn) (int))
 	switch ((size_t)signal (sig, SIG_IGN))
 	{
 	case SIG_ERR:
+		#ifdef LINUX
 		syserr ("signal");
+		#endif
 	case SIG_IGN:
 		return;
 	case SIG_DFL:
@@ -122,7 +126,10 @@ setsig (int sig, void (*fcn) (int))
 		fatal ("signal already caught");
 	}
 	if (signal (sig, fcn) == SIG_ERR)
-		syserr ("signal");
+		#ifdef LINUX
+		syserr ("signal")
+		#endif
+		;
 }
 
 static void
@@ -179,7 +186,7 @@ install_signal_handlers (sighdl_fp *hdl)
 	int i;
 
 	sig_hdl = hdl;
-	for (i = SIGHUP; i <= SIGUSR2; i++)
+	for (i = SIGHUP; i < SIGHUP + MAX_SIGNAL; i++)
 		if (i != SIGKILL)
 			setsig (i, hdl [i - SIGHUP]
 				? dispatch_signal

@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -58,7 +58,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#if !(defined(AIX12)||defined(AIX31))
 #include <termcap.h>
+#endif
 
 #include "efmacros.h"
 #include "syserr.h"
@@ -110,9 +112,9 @@ no_waitchar (int fd)
 
 #define	INTR_CHAR	'';	/* sends a SIG_INT */
 
-#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON /*| BRKINT*/))
+#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON | BRKINT))
 #define C_OFLAGS	(~(0))
-#define C_LFLAGS	(~(ICANON /*| ISIG*/ | ECHO))
+#define C_LFLAGS	(~(ICANON | ISIG | ECHO))
 
 
 #if USE_IOCTL
@@ -236,28 +238,6 @@ kbd_init (void)
 /* initialization for termcap usage                                          */
 /*===========================================================================*/
 
-static int
-get_ospeed (void)
-{
-	struct termio t;
-
-	if (!isatty (0))
-		return 0;
-	ioctl (0, TCGETA, &t);
-	switch (t.c_cflag & CBAUD)
-	{
-	default:
-	case B0: return 0;		case B50: return 50;
-	case B75: return 75;		case B110: return 110;
-	case B134: return 134;		case B150: return 150;
-	case B200: return 200;		case B300: return 300;
-	case B600: return 600;		case B1200: return 1200;
-	case B1800: return 1800;	case B2400: return 2400;
-	case B4800: return 4800;	case B9600: return 9600;
-	case B19200: return 19200;	case B38400: return 38400;
-	}
-}
-
 enum				/* these constants serve as indices */
 {				/* to the vectors below. Same order! */
 	kl, kr, ku, kd,
@@ -267,7 +247,7 @@ enum				/* these constants serve as indices */
 	k0, k1, k2, k3, k4, k5, k6, k7, k8, k9,
 	MAX_KEY = k9,		/* mark the last key sequence */
 	cm, ho,
-	le, nd, up, dO,
+	bc, le, nd, up, dO,
 	cl, cd, ce, bl,
 	dc, dl,
 	sf, sr,
@@ -286,7 +266,7 @@ tccode [][3] =			/* to termcap data base */
 	"kA", "kE", "kL", "kC",
 	"k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9",
 	"cm", "ho",
-	"le", "nd", "up", "do",
+	"bc", "le", "nd", "up", "do",
 	"cl", "cd", "ce", "bl",
 	"dc", "dl",
 	"sf", "sr",
@@ -303,54 +283,42 @@ tccode [][3] =			/* to termcap data base */
 	"\x08",	"",	"",	"",
 	"",	"Y",	"",	"Z",
 
-	"",	"\012",	NULL,	"X",	"Z",
+	"",	NULL,	"D",	"X",	"Z",
 	"E",	"W",	NULL,	NULL,	NULL
 };
 
 static int
 init_termctrl (void)
 {
+	struct termio t;
 	char	*ttype = getenv ("TERM"),
-		*tcent,		/* for tgetent() */
+		tcent [4096],	/* for tcgetent() */
 		*tcbuf,		/* for tgetstr() */
-		*tctop;
-	char	*pc;
-	int	i, success;
+		*tctop,
+		*pc;		/* to inquire the "PC" character  */
+	int	i;
 
-	if (ttype == NULL)
+	if (ttype == NULL || tgetent (tcent, ttype) <= 0)
 		return 0;
-	tcent = malloc (4096);
-	success = tgetent (tcent, ttype);
-	if (success <= 0)
-	{
-		free (tcent);
-		return 0;
-	}
 	tctop = tcbuf = malloc (strlen (tcent));
 
+	/* inquire the "padding character" */
 	pc = tgetstr ("pc", &tctop);
 	if (pc != NULL)
-	{
-		PC = *pc;
-		tctop = tcbuf;
-		ospeed = get_ospeed ();
-	}
+		PC = *pc, tctop = tcbuf;
 	else
 		PC = 0;
+	ioctl (0, TCGETA, &t);
+	ospeed = t.c_cflag & CBAUD;
 
 	xmax = tgetnum ("co");
 	ymax = tgetnum ("li");
-
-	/* these are defined inside the termcap-library for use by tgoto() */
-	BC = tgetstr ("le", &tctop); /* move cursor left */
-	UP = tgetstr ("up", &tctop); /* move cursor up */
-
-	/* read the other termcap strings we need: */
+	/* read all termcap strings we need: */
 	for (i = 0; i < DIM (tccode); i++)
 		tcstring [i] = tgetstr (tccode [i], &tctop);
-
-	/* This memory is no longer needed: */
-	free (tcent);
+	/* these are defined inside the termcap-library for use by tgoto(): */
+	BC = tcstring [bc];
+	UP = tcstring [up];
 	return 1;
 }
 
@@ -481,25 +449,25 @@ getckey (void)
 /* Output to screen, control with termcap:				     */
 /*===========================================================================*/
 
-static int
-ct_putc (int c)			/* put control character to screen */
-{				/* not updating cursor position */
-	return putc (c, stdout);
-}
+static int			/* put control character to screen */
+ct_putc (int c)			/* not updating cursor position */
+{
+	return putchar (c);	/* putchar() is a macro, we need a */
+}				/* function for tputs() */
 
 static void
-ct_puts (int code, int n)
+ct_puts (int code, int n)	/* issue termcap string to terminal */
 {
-	if (tcstring [code] == NULL) /* no harm if feature not available */
+	if (!tcstring [code])	/* no harm if feature not available */
 		return;
 	tputs (tcstring [code], n, ct_putc);
 	fflush (stdout);
 }
 
-void
-_cputc (int c)
+void				/* output character and do the */
+_cputc (int c)			/* cursor position tracking */
 {
-	putc (c, stdout);
+	putchar (c);
 	switch (c)
 	{
 	case '\a':
@@ -524,8 +492,8 @@ _cputc (int c)
 	}
 }
 
-void
-cputc (char c)
+void				/* same as above, but make sure */
+cputc (char c)			/* the character is written immediately */
 {
 	_cputc (c);
 	fflush (stdout);
@@ -542,7 +510,7 @@ cputs (char *s)
 void
 cprintf (char *fmt, ...)
 {
-	char buf [0x100];
+	char buf [0x200];
 	va_list p;
 
 	va_start (p, fmt);
@@ -575,6 +543,7 @@ void godown (void)		{ ct_puts (dO, 1); }
 void home (void)		{ ct_puts (ho, 1); xpos = ypos = 0; }
 void clrscr (void)		{ ct_puts (cl, ymax); home (); }
 void clreol (void)		{ ct_puts (ce, 1); }
+void clrdown (void)		{ ct_puts (cd, 1); }
 void bell (void)		{ ct_puts (bl, 1); }
 
 void standout_on (void)		{ ct_puts (so, 1); }

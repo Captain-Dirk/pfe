@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -55,12 +55,17 @@
 #define BIG_ENDIAN	0	/* 0 means byte sex like ix86, 1 like M68k */
 #define MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
 #define MIN_PAD		0x400	/* minimum free space in PAD */
+#define MAX_SIGNAL	17	/* signals used in your system */
 #define EDITOR_IS	"emacs"	/* preferred editor for text files */
+
+#define LOGNAME		"duz"	/* if your machine has no env-variable */
+				/* LOGNAME, put your name here */
+#define ED_TABW		4	/* width of tab steps in block editor */
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.0"
-#define DATE		"26-Jul-93"
+#define VERSION		"0.7.1"
+#define DATE		"28-Jul-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -115,6 +120,7 @@
 #define	THROW_BLOCK_READ	-33
 #define	THROW_BLOCK_WRITE	-34
 #define	THROW_INVALID_BLOCK	-35
+#define THROW_FILE_ERROR	-37
 #define THROW_FILE_NEX		-38
 #define THROW_UNEXPECTED_EOF	-39
 #define	THROW_FSTACK_OVER	-44

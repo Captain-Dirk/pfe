@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -41,6 +41,10 @@
 
 #ifndef __SUPPORT_H
 #define __SUPPORT_H
+
+#ifndef __MISSING_H
+#include "missing.h"
+#endif
 
 #ifndef __EF_H
 #include "ef.h"
@@ -119,6 +123,10 @@ enum				/* to index the compile_table */
 
 #define	COMPILE(X) COMMA (compile_table + compile_code_##X)
 
+/* strings ================================================================= */
+
+char *search (char *p1, int u1, char *p2, int u2);
+
 /* floored divide and number i/o conversion ================================ */
 
 fdiv_t fdiv (Cell num, Cell denom);
@@ -185,6 +193,7 @@ int resize_file (char *fn, fpos_t size);
 
 code (query);
 int next_line (void);
+int use_block_file (char *name, int len);
 void read_write (File *f, char *p, uCell n, Flag readflag);
 char *buffer (uCell n, int *reload);
 char *block (uCell n);

@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -344,10 +344,27 @@ Code (off)			/* OFF */
 	*(Cell *)*sp++ = FALSE;
 }
 
-Code (on)			/* ONF */
+Code (on)			/* ON */
 {
 	*(Cell *)*sp++ = TRUE;
 }
+
+Code (r_from_drop)
+{
+	rp++;
+}
+
+Code (dup_to_r)
+{
+	RPUSH (*sp);
+}
+
+#if 0
+Code (i_tick)			/* I' */
+{
+	*--sp = RP [1];
+}
+#endif
 
 Code (runtime)			/* RUNTIME */
 {
@@ -506,6 +523,43 @@ Code (edit)
 	edit (*sp++, 0, 0);
 }
 
+Code (using)
+{
+	char *p, *name;
+	int len;
+
+	p = word (' ');
+	name = p + 1;
+	len = *(Byte *)p;
+	if (len == 0)
+		throw (THROW_INVALID_NAME);
+	if (!use_block_file (name, len))
+		throw (THROW_FILE_NEX);
+}
+
+Code (using_new)
+{
+	char *p, *name;
+	int len;
+	File *f;
+
+	p = word (' ');
+	name = p + 1;
+	len = *(Byte *)p;
+	if (len == 0)
+		throw (THROW_INVALID_NAME);
+	f = open_file (name, len, FMODE_ROB);
+	if (f == NULL)
+	{
+		f = create_file (name, len, FMODE_RWB);
+		if (f == NULL)
+			throw (THROW_FILE_ERROR);
+	}
+	close_file (f);
+	if (!use_block_file (name, len))
+		throw (THROW_FILE_NEX);
+}
+
 Code (edit_text_file)
 {
 	char *fn = word (' ');
@@ -612,6 +666,8 @@ LISTWORDS (misc) =
 	CO (".NAME",		dot_name),
 	CO ("OFF",		off),
 	CO ("ON",		on),
+	CO ("R>DROP",		r_from_drop),
+	CO ("DUP>R",		dup_to_r),
 	CO ("RUNTIME",		runtime),
 	CO ("VOCS",		vocs),
 /* implementation */
@@ -653,6 +709,9 @@ LISTWORDS (misc) =
 	CO ("NORMAL",		normal),
 /* the block editor */
 	CO ("EDIT",		edit),
+	SV ("BLOCK-FILE",	file),
+	CO ("USING",		using),
+	CO ("USING-NEW",	using_new),
 	CO ("EDT",		edit_text_file),
 	CO ("INCLUDE",		include),
 	CO ("SYSTEM",		system),

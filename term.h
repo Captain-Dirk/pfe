@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,6 +39,10 @@
  * (duz 09May93)
  */
 
+#ifndef __MISSING_H
+#include "missing.h"
+#endif
+
 extern int xmax, ymax;
 
 int init_term (void);
@@ -63,6 +67,7 @@ void godown (void);
 void home (void);
 void clrscr (void);
 void clreol (void);
+void clrdown (void);
 void bell (void);
 
 void standout_on (void);

@@ -1,0 +1,16 @@
+Thanks to your bug reports, I was able to fix these errors:
+===========================================================
+
+0.7.0 -- 0.7.01
+
+	- UNTIL now immediate
+	- including file from commandline "activated"
+	- POSTPONE fixed
+	- BLOCK/BUFFER/UPDATE more stable now
+	- the block editor learned
+		. how to search and replace
+		. how to insert (^KV) and delete (^KG) screens
+		. how to display some help - there will be more
+	- compressed the distribution with compress instead of gzip
+	- less strong error checking in signal handling
+	- runs with AIX 3.1 now

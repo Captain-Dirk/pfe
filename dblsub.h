@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -41,6 +41,13 @@
  * (duz 16Jul93)
  */
 
+#ifndef __DBLSUB_H
+#define __DBLSUB_H
+
+#ifndef __MISSING_H
+#include "missing.h"
+#endif
+
 #include "efconst.h"
 #include "eftypes.h"
 
@@ -59,3 +66,5 @@ ddiv_t uddiv (dCell num, dCell denom);
 fdiv_t umdiv (dCell num, uCell denom);
 fdiv_t fmdiv (dCell num, Cell denom);
 fdiv_t smrem (dCell num, Cell denom);
+
+#endif

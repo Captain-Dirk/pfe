@@ -1,4 +1,4 @@
-/* This file is version 0.7.0 of 26-Jul-93 */
+/* This file is version 0.7.1 of 28-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -339,6 +339,35 @@ pcode compile_table [] =	/* This table fakes the cfa's of words */
 };
 
 
+
+/*****************************************************************************/
+/* strings								     */
+/*****************************************************************************/
+
+char *
+search (char *p1, int u1, char *p2, int u2)
+{
+	if (u2 == 0)
+		return p1;
+	if (u2 > u1)
+		return NULL;
+	u1 -= u2;
+	for (;;)
+	{
+		char *p = memchr (p1, *(Byte *)p2, u1 + 1);
+		if (p == NULL)
+			return NULL;
+		if (memcmp (p, p2, u2) == 0)
+			return p;
+		u1 -= p - p1;
+		if (u1 == 0)
+			return NULL;
+		p1 = p + 1;
+		u1--;
+	}
+}
+
+
 /*****************************************************************************/
 /* number i/o conversion						     */
 /*****************************************************************************/
@@ -676,7 +705,7 @@ create_file (char *p, int n, int mode)
 	if ((f->f = fopen (f->name, f->mode)) == NULL)
 		return NULL;
 	f->siz = 0;
-	f->n = 0;
+	f->n = -1;
 	return f;
 }
 
@@ -691,7 +720,7 @@ open_file (char *p, int n, int mode)
 	if ((f->f = fopen (f->name, f->mode)) == NULL)
 		return NULL;
 	f->siz = fsize (f->f) / BPBUF;
-	f->n = 0;
+	f->n = -1;
 	return f;
 }
 
@@ -892,12 +921,27 @@ next_line (void)
 
 /* 3. read from block-file */
 
+int
+use_block_file (char *name, int len)
+{
+	File *f = open_file (name, len, FMODE_RWB);
+	if (f == NULL)
+		return FALSE;
+	if (sys.file)
+	{
+		save_buffers_();
+		close_file (sys.file);
+	}
+	sys.file = f;
+	return TRUE;
+}
+
 void
 read_write (File *f, char *p, uCell n, Flag readflag)
 /* very traditional block read/write primitive */
 {
 	fpos_t len;
-
+	
 	question_file_open (f);
 	clearerr (f->f);
 	if (n > f->siz)
@@ -1627,6 +1671,11 @@ code (quit)
 	rp = sys.r0;
 	sys.state = FALSE;
 	sys.catch = NULL;
+	if (option.incfile)
+	{
+		included (option.incfile, strlen (option.incfile));
+		option.incfile = NULL;
+	}
 	for (;;)
 	{
 		cr_();
