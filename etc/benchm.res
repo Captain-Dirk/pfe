@@ -14,6 +14,23 @@ RUNNING `25 FIB':    75025         TOOK 11516 ms
 RUNNING `SEARCHSP':                TOOK 32215 ms
 
 
+HP 9000/43S, HP-UX B.08.00 A, c89 -O
+------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK  2340 ms
+RUNNING `SIMPLE':                  TOOK  1080 ms
+RUNNING `OUTER':                   TOOK  2720 ms
+RUNNING `25 FIB':    75025         TOOK  1940 ms
+RUNNING `SEARCHSP':                TOOK  3780 ms
+
+HP 9000/43S, HP-UX B.08.00 A, gcc -O2 -fomit-frame-pointer -DUSE_REGS
+---------------------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK  1460 ms
+RUNNING `SIMPLE':                  TOOK   580 ms
+RUNNING `OUTER':                   TOOK  1600 ms
+RUNNING `25 FIB':    75025         TOOK  1180 ms
+RUNNING `SEARCHSP':                TOOK  3700 ms
+
+
 Intel 486DX33, FreeBSD-2.0-RELEASE
 ----------------------------------
 RUNNING `BENCHMARK': 1899 Primes   TOOK  1500 ms
@@ -79,7 +96,7 @@ RUNNING `BENCHMARK': 1899 Primes   TOOK   500 ms
 RUNNING `SIMPLE':                  TOOK   220 ms
 RUNNING `OUTER':                   TOOK   550 ms
 RUNNING `25 FIB':    75025         TOOK   440 ms
-RUNNING `SEARCHSP':                TOOK   830 ms ok
+RUNNING `SEARCHSP':                TOOK   830 ms
 
 Intel 486DX4/100, Windows 95, MS Visual C++ 4.2, /Ox /Ot /Ob2 /Gf /Gy
 ---------------------------------------------------------------------
@@ -105,23 +122,6 @@ RUNNING `SIMPLE':                  TOOK   265 ms
 RUNNING `OUTER':                   TOOK   765 ms
 RUNNING `25 FIB':    75025         TOOK   593 ms
 RUNNING `SEARCHSP':                TOOK  1718 ms
-
-
-HP 9000/43S, HP-UX B.08.00 A, c89 -O
-------------------------------------
-RUNNING `BENCHMARK': 1899 Primes   TOOK  2340 ms
-RUNNING `SIMPLE':                  TOOK  1080 ms
-RUNNING `OUTER':                   TOOK  2720 ms
-RUNNING `25 FIB':    75025         TOOK  1940 ms
-RUNNING `SEARCHSP':                TOOK  3780 ms
-
-HP 9000/43S, HP-UX B.08.00 A, gcc -O2 -fomit-frame-pointer -DUSE_REGS
----------------------------------------------------------------------
-RUNNING `BENCHMARK': 1899 Primes   TOOK  1460 ms
-RUNNING `SIMPLE':                  TOOK   580 ms
-RUNNING `OUTER':                   TOOK  1600 ms
-RUNNING `25 FIB':    75025         TOOK  1180 ms
-RUNNING `SEARCHSP':                TOOK  3700 ms
 
 
 HP 9000/735, HP-UX A.09.05 A, c89 -O
@@ -173,3 +173,12 @@ RUNNING `SIMPLE':                  TOOK   133 ms
 RUNNING `OUTER':                   TOOK   383 ms
 RUNNING `25 FIB':    75025         TOOK   283 ms
 RUNNING `SEARCHSP':                TOOK   716 ms
+
+
+Cyrix 6x86L PR200 (150 MHz) in Asus TX97E, Linux
+------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK   360 ms
+RUNNING `SIMPLE':                  TOOK   120 ms
+RUNNING `OUTER':                   TOOK   410 ms
+RUNNING `25 FIB':    75025         TOOK   310 ms
+RUNNING `SEARCHSP':                TOOK   350 ms
