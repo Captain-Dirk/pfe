@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * support.h ---	declare types and prototypes for support.c
  * (duz 09Jul93)
@@ -46,8 +34,8 @@
 #include "sysdep.h"
 #endif
 
-#ifndef __EF_H
-#include "ef.h"
+#ifndef __FORTH_H
+#include "forth.h"
 #endif
 
 #ifndef FILE
@@ -72,9 +60,21 @@ code (dot_memory);
 
 /* runtimes and execution semantics ======================================== */
 
+extern pcode
+	literal_execution_cfa,
+	two_literal_execution_cfa,
+	f_literal_execution_cfa,
+	local_execution_cfa,
+	local_paren_execution_cfa,
+	to_local_cfa,
+	local_exit_cfa,
+	noop_cfa;
+
 void compile (void);
+code (noop);
 code (if_execution);
 code (else_execution);
+code (local_exit);
 
 void create_runtime (void);
 void constant_runtime (void);
@@ -93,6 +93,16 @@ code (f_literal_execution);
 code (s_quote_execution);
 code (postpone_execution);
 
+/* compiler ================================================================ */
+
+code (ahead);
+code (backward_mark);		/* FORTH-83 style system extension words */
+code (backward_resolve);	/* in misc.c */
+code (forward_mark);
+code (forward_resolve);
+code (bracket_compile);		/* to implement COMPILE in misc.c */
+code (smudge);
+code (unsmudge);
 
 /* strings ================================================================= */
 
@@ -162,6 +172,7 @@ int lengthen_file (char *fn, fpos_t n);
 int resize (char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
 int file_access (char *fn, int n);
+int systemf (char *s, ...);
 
 /* source input ============================================================ */
 
@@ -173,8 +184,8 @@ char *buffer (uCell n, int *reload);
 char *block (uCell n);
 int refill (void);
 
-void save_input (Input **p);
-void restore_input (Input **p);
+void save_input (Iframe **p);
+void restore_input (Iframe **p);
 void source (char **p, int *n);
 int parse (char del, char **p, uCell *l);
 char *word (char del);
@@ -228,13 +239,9 @@ void load (uCell blk);
 void include_file (File *f);
 void included (char *fn, int n);
 
-/* QUIT, ABORT and exception handling ====================================== */
+/* ABORT and exception handling ============================================ */
 
-code (quit);
-
-extern jmp_buf abort_dest;
 void do_abort (void);
-void abortq (char *fmt, ...);
 int catch (CFA xt);
 void throw (int code, ...);
 
@@ -247,16 +254,5 @@ code (question_loading);
 code (question_stack);
 void question_pairs (Cell n);
 void question_file_open ();
-
-/* compiler ================================================================ */
-
-code (ahead);
-code (backward_mark);		/* FORTH-83 style system extension words */
-code (backward_resolve);	/* in misc.c */
-code (forward_mark);
-code (forward_resolve);
-code (bracket_compile);		/* to implement COMPILE in misc.c */
-code (smudge);
-code (unsmudge);
 
 #endif

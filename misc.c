@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * misc.c ---	Compatiblity with former standards, miscellaneous useful words.
  * (duz 09Jul93)
@@ -46,7 +34,7 @@
 #include <string.h>
 
 #include "term.h"
-#include "ef.h"
+#include "forth.h"
 #include "support.h"
 
 
@@ -96,7 +84,7 @@ code (question_file)		/* ?FILE */
 
 code (question_loading)		/* ?LOADING */
 {
-	if (sys.blk == 0)
+	if (sys.in.blk == 0)
 		throw (THROW_INVALID_BLOCK);
 }
 
@@ -357,8 +345,8 @@ code (close_all_files)		/* CLOSE-ALL-FILES */
 
 code (dot_version)
 {
-	fputs (	"A Forth-environment written in C. "
-		"Version "VERSION" of "DATE"", stderr);
+	fputs (	"A portable Forth environment written in C. "
+		"Version "VERSION" of "DATE"", stdout);
 }
 
 code (dot_memory)
@@ -408,13 +396,6 @@ Code (question_xy)		/* ?XY (-- x y) */
 /* hooks to editors and os services					     */
 /*****************************************************************************/
 
-void edit (int n, int r, int c);
-
-Code (edit)
-{
-	edit (*sp++, 0, 0);
-}
-
 Code (using)
 {
 	char *p, *name;
@@ -452,12 +433,38 @@ Code (using_new)
 		throw (THROW_FILE_NEX);
 }
 
-Code (edit_text_file)
+void edit (int n, int r, int c);
+
+Code (edit_block)
+{
+	edit (*sp++, 0, 0);
+}
+
+Code (edit_text)
 {
 	char *fn = word (' ');
-	char buf [0x80];
-	sprintf (buf, "%s %.*s", option.editor, *(Byte *)fn, fn + 1);
-	system (buf);
+	systemf ("%s %.*s", option.editor, *(Byte *)fn, fn + 1);
+}
+
+Code (edit_error)
+{
+	switch (sys.err.srcid)
+	{
+	case 0:
+		if (sys.err.blk)
+		{
+			edit (sys.err.blk, sys.err.in / 64, sys.err.in % 64);
+			break;
+		}
+	case -1:
+		bell ();
+		break;
+	default:
+	{
+		File *f = (File *)sys.err.srcid;
+		systemf ("%s +%d %s", option.editor, f->n + 1, f->name);
+		break;
+	}}
 }
 
 Code (include)
@@ -468,18 +475,16 @@ Code (include)
 
 Code (system)
 {
-	char buf [0x100];
-	store_asciiz ((char *)sp [1], sp [0], buf, sizeof buf);
-	system (buf);
+	sp [1] = systemf ("%.*s", (int)sp [0], (char *)sp [1]);
+	sp++;
 }
 
 Code (system_quote_execution)
 {
-	char buf [0x100], *p = (char *)ip;
+	char *p = (char *)ip;
 
 	ADD (ip, aligned (*p + 1));
-	store_asciiz (p+1, *(Byte *)p, buf, sizeof buf);
-	system (buf);
+	*--sp = systemf ("%.*s", *p, p + 1);
 }
 
 Code (system_quote)
@@ -491,12 +496,11 @@ Code (system_quote)
 	}
 	else
 	{
-		char buf [0x100], *p;
+		char *p;
 		uCell l;
 
 		parse ('"', &p, &l);
-		store_asciiz (p, l, buf, sizeof buf);
-		system (buf);
+		*--sp = systemf ("%.*s", l, p);
 	}
 }
 COMPILES (system_quote, system_quote_execution);
@@ -525,6 +529,7 @@ LISTWORDS (misc) =
 	CO ("SMUDGE",		smudge),
 	CO ("UNSMUDGE",		unsmudge),
 /* words without pedigree */
+	CO ("NOOP",		noop),
 	CO ("UD.R",		u_d_dot_r),
 	CO ("UD.",		u_d_dot),
 	CO (".NAME",		dot_name),
@@ -586,11 +591,12 @@ LISTWORDS (misc) =
 	CO ("-REVERSE",		minus_reverse),
 	CO ("NORMAL",		normal),
 /* the block editor */
-	CO ("EDIT",		edit),
-	SV ("BLOCK-FILE",	sys.file),
+	SC ("BLOCK-FILE",	BLKF),
 	CO ("USING",		using),
 	CO ("USING-NEW",	using_new),
-	CO ("EDT",		edit_text_file),
+	CO ("EDIT-BLOCK",	edit_block),
+	CO ("EDIT-TEXT",	edit_text),
+	CO ("EDIT-ERROR",	edit_error),
 	CO ("INCLUDE",		include),
 	CO ("SYSTEM",		system),
 	CS ("SYSTEM\"",		system_quote),

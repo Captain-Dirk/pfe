@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * floating.c ---	The Optional Floating-Point Word Set
  * (duz 25Jul93)
@@ -46,7 +34,7 @@
 #include <float.h>
 #include <limits.h>
 
-#include "ef.h"
+#include "forth.h"
 #include "support.h"
 #include "dblsub.h"
 
@@ -173,25 +161,19 @@ code (f_literal_execution)
 	POP (double, ip, *--fp);
 }
 
-Code (f_literal)
+code (f_literal)
 {
 	if (sys.state)
 	{
+		#if DFLOAT_ALIGN > CELL_ALIGN
+		if (DFALIGNED (sys.dp))
+			COMPILE (noop);
+		#endif
 		compile ();
 		FCOMMA (*fp++);
 	}
 }
 COMPILES (f_literal, f_literal_execution);
-
-Code (float_plus)
-{
-	*sp += sizeof (double);
-}
-
-Code (floats)
-{
-	*sp *= sizeof (double);
-}
 
 Code (floor)
 {
@@ -278,21 +260,43 @@ Code (represent)
 /* Floating point extension words:					     */
 /*****************************************************************************/
 
+Code (d_f_align)
+{
+	while (!DFALIGNED (sys.dp))
+		*sys.dp++ = 0;
+}
+
+Code (d_f_aligned)
+{
+	while (!DFALIGNED (sp [0]))
+		++sp [0];
+}
+
+Code (d_float_plus)
+{
+	*sp += sizeof (double);
+}
+
+Code (d_floats)
+{
+	*sp *= sizeof (double);
+}
+
 Code (f_star_star)
 {
 	fp [1] = pow (fp [1], fp [0]);
 	fp++;
 }
 
+Code (f_dot)
+{
+	outf ("%.*f ", sys.fprec, *fp++);
+}
+
 Code (f_abs)
 {
 	if (*fp < 0)
 		*fp = -*fp;
-}
-
-Code (f_dot)
-{
-	outf ("%.*f ", sys.fprec, *fp++);
 }
 
 Code (f_e_dot)
@@ -401,15 +405,15 @@ LISTWORDS (floating) =
 	CO ("F<",		f_less_than),
 	CO ("F>D",		f_to_d),
 	CO ("F@",		f_fetch),
-	CO ("FALIGN",		align),
-	CO ("FALIGNED",		aligned),
+	CO ("FALIGN",		d_f_align),
+	CO ("FALIGNED",		d_f_aligned),
 	CO ("FCONSTANT",	f_constant),
 	CO ("FDEPTH",		f_depth),
 	CO ("FDROP",		f_drop),
 	CO ("FDUP",		f_dup),
 	CS ("FLITERAL",		f_literal),
-	CO ("FLOAT+",		float_plus),
-	CO ("FLOATS",		floats),
+	CO ("FLOAT+",		d_float_plus),
+	CO ("FLOATS",		d_floats),
 	CO ("FLOOR",		floor),
 	CO ("FMAX",		f_max),
 	CO ("FMIN",		f_min),
@@ -423,10 +427,10 @@ LISTWORDS (floating) =
 /* floating point extension words */
 	CO ("DF!",		f_store),
 	CO ("DF@",		f_fetch),
-	CO ("DFALIGN",		align),
-	CO ("DFALIGNED",	aligned),
-	CO ("DFLOAT+",		float_plus),
-	CO ("DFLOATS",		floats),
+	CO ("DFALIGN",		d_f_align),
+	CO ("DFALIGNED",	d_f_aligned),
+	CO ("DFLOAT+",		d_float_plus),
+	CO ("DFLOATS",		d_floats),
 	CO ("F**",		f_star_star),
 	CO ("F.",		f_dot),
 	CO ("FABS",		f_abs),

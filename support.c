@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * support.c ---	Subroutines for the Forth-System
  * (duz 09Jul93)
@@ -49,11 +37,12 @@
 #include <ctype.h>
 #include <setjmp.h>
 #include <limits.h>
+
 #include <unistd.h>
 
 #include "term.h"
 #include "lined.h"
-#include "ef.h"
+#include "forth.h"
 #include "support.h"
 #include "dblsub.h"
 
@@ -61,6 +50,19 @@
 /*****************************************************************************/
 /* miscellaneous execution semantics and runtimes			     */
 /*****************************************************************************/
+
+PROVIDE_CFA (literal_execution);
+PROVIDE_CFA (two_literal_execution);
+PROVIDE_CFA (f_literal_execution);
+
+PROVIDE_CFA (local_execution);
+PROVIDE_CFA (local_paren_execution);
+PROVIDE_CFA (to_local);
+PROVIDE_CFA (local_exit);
+
+PROVIDE_CFA (noop);
+
+code (noop) {}
 
 void
 sysvar_runtime (void)
@@ -331,7 +333,7 @@ void
 dot_line (Cell n, Cell l)
 {
 	char *p = block (n);
-	outf ("%64.64s", p + l * 64);
+	type (p + l * 64, 64);
 }
 
 
@@ -503,6 +505,7 @@ open_file (char *p, int n, int mode)
 	File *f = free_file_slot ();
 	if (f == NULL)
 		return NULL;
+	ZERO (*f);
 	store_asciiz (p, n, f->name, sizeof f->name);
 	f->mode = mode;
 	strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
@@ -719,6 +722,23 @@ file_access (char *fn, int n)
 	return 0;
 }
 
+int
+systemf (char *s, ...)		/* issue a system() call after formatting */
+{
+	char buf [0x100];
+	va_list p;
+	int r;
+
+	va_start (p, s);
+	vsprintf (buf, s, p);
+	system_terminal ();
+	r = system (buf);
+	interactive_terminal ();
+	normal ();
+	va_end (p);
+	return r;
+}
+
 
 /*****************************************************************************/
 /* source input								     */
@@ -728,12 +748,12 @@ file_access (char *fn, int n)
 
 code (query)
 {
-	sys.srcid = 0;
-	sys.blk = 0;
-	sys.in = 0;
-	sys.tib = membot.tib;
-	sys.ntib = (option.noterm ? expect : accept) (sys.tib, TIB_SIZE);
-	sys.span = sys.ntib;
+	IN.srcid = 0;
+	IN.blk = 0;
+	IN.in = 0;
+	IN.tib = membot.tib;
+	sys.span = (option.noterm ? expect : accept) (IN.tib, TIB_SIZE);
+	IN.ntib = sys.span;
 }
 
 /* 2. read from text-file */
@@ -743,13 +763,13 @@ next_line (void)
 {
 	Cell ior;
 
-	SRC->len = sizeof SRC->buffer;
-	if (!read_line (SRC->buffer, &SRC->len, SRC, &ior))
+	SRCF->len = sizeof SRCF->buffer;
+	if (!read_line (SRCF->buffer, &SRCF->len, SRCF, &ior))
 		return 0;
-	sys.tib = SRC->buffer;
-	sys.ntib = SRC->len;
-	sys.blk = 0;
-	sys.in = 0;
+	IN.tib = SRCF->buffer;
+	IN.ntib = SRCF->len;
+	IN.blk = 0;
+	IN.in = 0;
 	return 1;
 }
 
@@ -767,12 +787,12 @@ use_block_file (char *name, int len)
 	f = open_file (name, len, mode + FMODE_BIN);
 	if (f == NULL)
 		return FALSE;
-	if (sys.file)
+	if (BLKF)
 	{
 		save_buffers_();
-		close_file (sys.file);
+		close_file (BLKF);
 	}
-	sys.file = f;
+	BLKF = f;
 	return TRUE;
 }
 
@@ -816,7 +836,7 @@ buffer (uCell n, int *reload)
 {
 	File *f;
 
-	f = sys.file;
+	f = BLKF;
 	if (f->n != n)
 	{
 		if (f->updated)
@@ -837,7 +857,7 @@ block (uCell n)
 
 	p = buffer (n, &reload);
 	if (reload)
-		read_write (sys.file, p, n, TRUE);
+		read_write (BLKF, p, n, TRUE);
 	return p;
 }
 
@@ -846,72 +866,62 @@ block (uCell n)
 void
 source (char **p, int *n)
 {
-	switch (sys.srcid)
+	switch (SRC)
 	{
 	case -1:		/* string from EVALUATE */
-		*p = sys.tib;
-		*n = sys.ntib;
+		*p = IN.tib;
+		*n = IN.ntib;
 		break;
 	case 0:			/* string from QUERY or BLOCK */
-		if (sys.blk)
+		if (IN.blk)
 		{
-			*p = block (sys.blk);
+			*p = block (IN.blk);
 			*n = BPBUF;
 		}
 		else
 		{
-			*p = sys.tib;
-			*n = sys.ntib;
+			*p = IN.tib;
+			*n = IN.ntib;
 		}
 		break;
 	default:		/* source line from text file */
-		*p = SRC->buffer;
-		*n = SRC->len;
+		*p = SRCF->buffer;
+		*n = SRCF->len;
 	}
 }
 
 void
-save_input (Input **p)
+save_input (Iframe **p)
 {
-	DEC (*p, Input);
+	DEC (*p, Iframe);
+	(*p)->magic = INPUT_MAGIC;
+	(*p)->in = IN;
 	(*p)->prev = sys.saved_input;
 	sys.saved_input = (*p);
-	(*p)->magic = INPUT_MAGIC;
-	(*p)->srcid =	sys.srcid;
-	(*p)->file =	sys.file;
-	(*p)->blk =	sys.blk;
-	(*p)->tib =	sys.tib;
-	(*p)->ntib =	sys.ntib;
-	(*p)->in =	sys.in;
 }
 
 void
-restore_input (Input **p)
+restore_input (Iframe **p)
 {
 	if ((*p)->magic != INPUT_MAGIC)
 		throw (THROW_ARG_TYPE);
-	sys.srcid =	(*p)->srcid;
-	sys.file =	(*p)->file;
-	sys.blk =	(*p)->blk;
-	sys.tib =	(*p)->tib;
-	sys.ntib =	(*p)->ntib;
-	sys.in =	(*p)->in;
+	IN = (*p)->in;
 	sys.saved_input = (*p)->prev;
-	INC (*p, Input);
+	INC (*p, Iframe);
 }
 
 int
 refill (void)
 {
-	switch (sys.srcid)
+	switch (SRC)
 	{
 	case -1:
 		return 0;
 	case 0:
-		if (sys.blk)
+		if (IN.blk)
 		{
-			sys.blk++;
-			sys.in = 0;
+			IN.blk++;
+			IN.in = 0;
 		}
 		else
 			query_();
@@ -928,15 +938,15 @@ parse (char del, char **p, uCell *l)
 	int i, n;
 
 	source (&q, &n);
-	q += sys.in;
-	n -= sys.in;
+	q += IN.in;
+	n -= IN.in;
 	for (i = 0; i < n && q [i] != del; i++);
 	*p = q;
 	*l = i;
-	sys.in += i;
+	IN.in += i;
 	if (i == n)
 		return 0;
-	sys.in++;
+	IN.in++;
 	return 1;
 }
 
@@ -947,16 +957,16 @@ word (char del)
 	int n, i;
 
 	source (&q, &n);
-	q += sys.in;
-	n -= sys.in;
+	q += IN.in;
+	n -= IN.in;
 	for (i = 0; i < n && *q == del; i++)
 		q++;
 	n -= i;
-	sys.in += i;
+	IN.in += i;
 	p = (char *)sys.dp + 1;
 	for (i = 0; i < n && *q != del; i++)
 		*p++ = *q++;
-	sys.in += i + (i < n);
+	IN.in += i + (i < n);
 	*p = '\0';
 	*sys.dp = i;
 	return (char *)sys.dp;
@@ -983,9 +993,6 @@ find_local (char *nm, int l)
 			return *sys.locals - i + 1;
 	return 0;
 }
-
-PROVIDE_CFA (local_execution);
-PROVIDE_CFA (local_paren_execution);
 
 code (local_paren_execution)
 {
@@ -1482,11 +1489,6 @@ run_forth (CFA xt)		/* Run a forth word from within C-code. */
 	}
 }
 
-
-PROVIDE_CFA (literal_execution);
-PROVIDE_CFA (two_literal_execution);
-PROVIDE_CFA (f_literal_execution);
-
 code (interpret)
 {
 	char *s, *p;
@@ -1501,7 +1503,7 @@ code (interpret)
 			p = word (' ');
 			if ((len = *(Byte *)p++) != 0)
 				break;
-			switch (sys.srcid)
+			switch (SRC)
 			{
 			default:
 				if (next_line ())
@@ -1541,6 +1543,10 @@ code (interpret)
 			}
 			if (sys.base == 10 && to_float (p, len, &f))
 			{
+				#if DFLOAT_ALIGN > CELL_ALIGN
+				if (DFALIGNED (sys.dp))
+					COMPILE (noop);
+				#endif
 				COMPILE (f_literal_execution);
 				FCOMMA (f);
 				continue;
@@ -1577,12 +1583,12 @@ load (uCell blk)
 {
 	if (blk == 0)
 		throw (THROW_INVALID_BLOCK);
-	save_input ((Input **)&rp);
-	sys.srcid = 0;
-	sys.blk = blk;
-	sys.in = 0;
+	save_input ((Iframe **)&rp);
+	SRC = 0;
+	IN.blk = blk;
+	IN.in = 0;
 	interpret_();
-	restore_input ((Input **)&rp);
+	restore_input ((Iframe **)&rp);
 }
 
 void
@@ -1590,12 +1596,12 @@ include_file (File *f)
 {
 	if (f == NULL || f->f == NULL)
 		throw (THROW_FILE_NEX);
-	save_input ((Input **)&rp);
-	sys.srcid = (Cell)f;
-	sys.blk = 0;
-	sys.in = 0;
+	save_input ((Iframe **)&rp);
+	SRC = (Cell)f;
+	IN.blk = 0;
+	IN.in = 0;
 	interpret_();
-	restore_input ((Input **)&rp);
+	restore_input ((Iframe **)&rp);
 }
 
 void
@@ -1604,8 +1610,27 @@ included (char *fn, int n)
 	File *f;
 
 	f = open_file (fn, n, FMODE_RO);
+	if (!f)	throw (THROW_FILE_NEX);
 	include_file (f);
 	close_file (f);
+}
+
+static void
+unnest_input (Iframe *p)
+{
+	while (sys.saved_input && sys.saved_input != p)
+	{
+		switch (IN.srcid)
+		{
+		case -1:
+		case 0:
+			break;
+		default:
+			close_file (SRCF);
+		}
+		rp = (CFA **)sys.saved_input;
+		restore_input ((Iframe **)&rp);
+	}
 }
 
 
@@ -1613,9 +1638,16 @@ included (char *fn, int n)
 /* QUIT, ABORT and exception handling					     */
 /*****************************************************************************/
 
-code (quit)
+jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which jmps here */
+jmp_buf abort_dest;		/* thus C-stack gets cleaned up too */
+
+static void
+do_quit (void)
 {
+	setjmp (quit_dest);
+	unnest_input (NULL);
 	rp = sys.r0;
+	lp = NULL;
 	sys.state = FALSE;
 	sys.catch = NULL;
 	if (option.incfile)
@@ -1634,21 +1666,18 @@ code (quit)
 	}
 }
 
-jmp_buf abort_dest;
-
 void
 do_abort (void)
 {
 	setjmp (abort_dest);
 	sp = sys.s0;
 	fp = sys.f0;
-	lp = NULL;
 	only_runtime ();
 	sys.context [0] = sys.forth;
 	also_();
 	definitions_();
 	decimal_();
-	quit_();
+	do_quit ();
 }
 
 void
@@ -1656,29 +1685,39 @@ abortq (char *fmt, ...)
 {
 	char buf [80];
 	va_list p;
-	int r;
+	int n;
 
+	sys.err = IN;	/* save input specification where the error was */
 	va_start (p, fmt);
-	r = vsprintf (buf, fmt, p);
+	vsprintf (buf, fmt, p);
 	va_end (p);
 	outf ("\nError: \"%.*s\" %s\n", *sys.dp, sys.dp + 1, buf);
-	if (sys.blk)
+	switch (SRC)
 	{
-		dot_line (sys.blk, sys.in / 64);
-		outf ("\n%*s", sys.in % 64, "^");
+	case 0:
+		if (IN.blk)
+		{
+			dot_line (IN.blk, IN.in / 64);
+			n = IN.in % 64;
+			break;
+		}
+	case -1:
+		type (IN.tib, IN.ntib);
+		n = IN.in;
+		break;
+	default:
+		outf ("File %s line %d\n", SRCF->name, SRCF->n);
+		type (IN.tib, IN.ntib);
+		n = IN.in;
 	}
-	else
-	{
-		type (sys.tib, sys.ntib);
-		outf ("\n%*s", sys.in, "^");
-	}
+	outf ("\n%*s", n, "^");
 	longjmp (abort_dest, 2);
 }
 
 static char *throw_code_explanation [] =
 {
-	/*  -1 */ "ABORT",
-	/*  -2 */ "ABORT\"",
+	/*  -1 */ "", /* ABORT */
+	/*  -2 */ "", /* ABORT" */
 	/*  -3 */ "stack overflow",
 	/*  -4 */ "stack underflow",
 	/*  -5 */ "return stack overflow",
@@ -1732,7 +1771,7 @@ static char *throw_code_explanation [] =
 	/* -53 */ "exception stack overflow",
 	/* -54 */ "floating-point underflow",
 	/* -55 */ "floating-point unidentified fault",
-	/* -56 */ "QUIT",
+	/* -56 */ "", /* QUIT */
 	/* -57 */ "error in sending or receiving a character",
 	/* -58 */ "[IF], [ELSE] or [THEN] error"
 };
@@ -1746,7 +1785,7 @@ catch (CFA xt)
 	x->magic = EXCEPTION_MAGIC;
 	x->ip = ip;
 	x->sp = sp;
-	x->input = sys.saved_input;
+	x->iframe = sys.saved_input;
 	x->prev = sys.catch;
 	sys.catch = x;
 	code = setjmp (x->jmp);
@@ -1766,16 +1805,12 @@ throw (int code, ...)
 	{
 		ip = x->ip;
 		sp = x->sp;
-		while (sys.saved_input != x->input)
-		{
-			rp = (CFA **)sys.saved_input;
-			restore_input ((Input **)&rp);
-		}
+		unnest_input (x->iframe);
 		longjmp (x->jmp, code);
 	}
-	if (-1 == code)
-		longjmp (abort_dest, 2);
-	if (-2 == code)
+	switch (code)
+	{
+	case -2:
 	{
 		va_list p;
 		char *msg;
@@ -1787,11 +1822,16 @@ throw (int code, ...)
 		va_end (p);
 		abortq ("%.*s", len, msg);
 	}
-	if (-3 - DIM (throw_code_explanation) < code && code <= -1)
+	case -1:
+		longjmp (abort_dest, 2);
+	case -56:
+		longjmp (quit_dest, 1);
+	}
+	if (-1 - DIM (throw_code_explanation) < code && code <= -1)
 		abortq (throw_code_explanation [-1 - code]);
 	if (-4096 < code && code <= -256)
 		abortq ("[%d] %s", -256 - code,	strerror (-256 - code));
-	abortq ("throw %d unassigned", code);
+	abortq ("%d THROW unassigned", code);
 }
 
 void

@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * core.c ---		Core words and Core extension words
  * (duz 09Jul93)
@@ -46,7 +34,7 @@
 #include <float.h>
 
 #include "term.h"
-#include "ef.h"
+#include "forth.h"
 #include "dblsub.h"
 #include "support.h"
 
@@ -103,7 +91,7 @@ Code (paren)
 	char *p;
 	uCell n;
 
-	switch (sys.srcid)
+	switch (SRC)
 	{
 	case -1:
 	case 0:
@@ -303,8 +291,6 @@ Code (semicolon_execution)
 	ip = *rp++;
 }
 
-PROVIDE_CFA (local_exit);
-
 Code (semicolon)
 {
 	if (sys.locals)
@@ -373,7 +359,7 @@ code (fetch)
 
 Code (abort)
 {
-	throw (-1);
+	throw (THROW_ABORT);
 }
 
 Code (abort_quote_execution)
@@ -697,17 +683,15 @@ Code (environment_query)
 
 Code (evaluate)
 {
-	int n = *sp++;
-	char *p = (char *)*sp++;
-
-	save_input ((Input **)&rp);
-	sys.srcid = -1;
-	sys.blk = 0;
-	sys.tib = p;
-	sys.ntib = n;
-	sys.in = 0;
+	save_input ((Iframe **)&rp);
+	IN.srcid = -1;
+	IN.blk = 0;
+	IN.tib = (char *)sp [1];
+	IN.ntib = sp [0];
+	IN.in = 0;
+	sp += 2;
 	interpret_();
-	restore_input ((Input **)&rp);
+	restore_input ((Iframe **)&rp);
 }
 
 Code (execute)
@@ -917,6 +901,11 @@ Code (postpone)
 	COMMA (xt);
 }
 COMPILES (postpone, postpone_execution);
+
+Code (quit)
+{
+	throw (THROW_QUIT);
+}
 
 Code (r_from)
 {
@@ -1143,7 +1132,7 @@ Code (dot_paren)
 	char *p;
 	uCell n;
 
-	switch (sys.srcid)
+	switch (IN.srcid)
 	{
 	case -1:
 	case 0:
@@ -1249,8 +1238,17 @@ Code (c_quote_execution)
 
 Code (c_quote)
 {
-	compile ();
-	alloc_parsed_string ('"');
+	if (sys.state)
+	{
+		compile ();
+		alloc_parsed_string ('"');
+	}
+	else
+	{
+		s_quote_();
+		drop_();
+		--*sp;
+	}
 }
 COMPILES (c_quote, c_quote_execution);
 
@@ -1368,9 +1366,9 @@ Code (refill)
 
 Code (restore_input)
 {
-	if (*sp++ != sizeof (Input) / sizeof (Cell))
+	if (*sp++ != sizeof (Iframe) / sizeof (Cell))
 		throw (THROW_ARG_TYPE);
-	restore_input ((Input **)&sp);
+	restore_input ((Iframe **)&sp);
 }
 
 Code (roll)
@@ -1384,16 +1382,14 @@ Code (roll)
 
 Code (save_input)
 {
-	save_input ((Input **)&sp);
-	*--sp = sizeof (Input) / sizeof (Cell);
+	save_input ((Iframe **)&sp);
+	*--sp = sizeof (Iframe) / sizeof (Cell);
 }
 
 Code (to_execution)
 {
 	*TO_BODY (*ip++) = *sp++;
 }
-
-PROVIDE_CFA (to_local);
 
 Code (to)
 {
@@ -1474,16 +1470,16 @@ code (bracket_compile)
 
 Code (backslash)
 {
-	switch (sys.srcid)
+	switch (IN.srcid)
 	{
 	case 0:
-		if (sys.blk)
+		if (IN.blk)
 		{
-			sys.in += 64 - sys.in % 64;
+			IN.in += 64 - IN.in % 64;
 			break;
 		}
 	case -1:
-		sys.in = sys.ntib;
+		IN.in = IN.ntib;
 		break;
 	default:
 		refill ();
@@ -1531,7 +1527,7 @@ LISTWORDS (core) =
 	CO ("=",		equals),
 	CO (">",		greater_than),
 	CO (">BODY",		to_body),
-	SV (">IN",		sys.in),
+	SV (">IN",		IN.in),
 	CO (">NUMBER",		to_number),
 	CO (">R",		to_r),
 	CO ("?DUP",		question_dupe),
@@ -1628,7 +1624,7 @@ LISTWORDS (core) =
 	CS ("[CHAR]",		bracket_char),
 	CO ("]",		right_bracket),
 /* core extension words */
-	SV ("#TIB",		sys.ntib),
+	SV ("#TIB",		IN.ntib),
 	CI (".(",		dot_paren),
 	CO (".R",		dot_r),
 	CO ("0<>",		zero_not_equals),
@@ -1642,7 +1638,7 @@ LISTWORDS (core) =
 	CS ("AGAIN",		again),
 	CS ("C\"",		c_quote),
 	CI ("CASE",		case),
-	CI ("COMPILE,",		compile_comma),
+	CO ("COMPILE,",		compile_comma),
 	CO ("CONVERT",		convert),
 	CS ("ENDCASE",		endcase),
 	CS ("ENDOF",		endof),
@@ -1661,9 +1657,9 @@ LISTWORDS (core) =
 	CO ("RESTORE-INPUT",	restore_input),
 	CO ("ROLL",		roll),
 	CO ("SAVE-INPUT",	save_input),
-	SC ("SOURCE-ID",	sys.srcid),
+	SC ("SOURCE-ID",	IN.srcid),
 	SV ("SPAN",		sys.span),
-	SC ("TIB",		sys.tib),
+	SC ("TIB",		IN.tib),
 	CS ("TO",		to),
 	OC ("TRUE",		TRUE),
 	CO ("TUCK",		tuck),

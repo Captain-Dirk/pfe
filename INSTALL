@@ -1,24 +1,20 @@
 
-How to install the Forth-package
-================================
+How to install the portable Forth environment
+=============================================
 
 This is a preliminary version. I haven't had the time yet to provide
 serious documentation.
 
 I tried to make porting as easy as possible by using ANSI-C features
 whereever possible.
-Currently the system is tested under Linux and AIX version 3 only.
-
-Unfortunately there is still a dependency from gcc (vs. 2.x or greater)
-because double number arithmetics utilizes the nonstandard "long long" type.
-So you can't build the system with another compiler. I'll try to change this.
+Currently the system is tested under Linux, AIX 3.x and HP-UX.
 
 Please check the following files:
 
   - Makefile		compiler options and dependencies
   - sysdep.h		place to add any neccessary declarations
   - sysdep.c		place to add any neccessary definitions
-  - efconst.h		some configurable #defines related to the
+  - const.h		some configurable #defines related to the
 			Forth-language provided, not to your system
   - main.c		command-line options. Try -h!
 

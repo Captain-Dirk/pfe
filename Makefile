@@ -1,50 +1,70 @@
-  LINUX =	1
+#==============================================================================
+# Makefile for the portable Forth environment written in C.
+# (duz 11Aug93)
+#==============================================================================
+
+  NAME =	pfe#		# name of executable
+
+  FINAL =	1		# remove comment after debugging
+
+  LINUX =	1		# comment out other systems than your's
 # AIX3 =	1
 # HPUX =	1
 
 ifdef LINUX
-  CC =		gcc
-  CFLAGS =	-Wall -O2 -fomit-frame-pointer -ansi -pedantic
-  LDFLAGS =	-s
-  LIBS =	-lm -ltermcap -N
   SYSTEM =	LINUX
+  CC =		gcc -pipe
+  OPTIMIZE =	-O2 -fomit-frame-pointer
+  DEBUG =	-g -O
+  STRICT =	-ansi -pedantic -Wall
+  STRIPPED =	-s
+  LIBS =	-lm -ltermcap -N
 endif
 ifdef AIX3
-  CC =		cc
-  CFLAGS =	-O
-  LDFLAGS =	-s
-  LIBS =	-lm -lcurses
   SYSTEM =	AIX3
+  CC =		cc
+  OPTIMIZE =	-O
+  DEBUG =	-g
+  STRICT =
+  STRIPPED =	-s
+  LIBS =	-lm -lcurses
 endif
 ifdef HPUX
-  CC =		cc
-  CFLAGS =	-O
-  LDFLAGS =	-s
-  LIBS =	-lm -lcurses
   SYSTEM =	HPUX
+  CC =		c89
+  OPTIMIZE =	+O3
+  DEBUG =	-g
+  STRICT =
+  STRIPPED =	-s
+  LIBS =	-lm -lcurses
 endif
 
+ifdef FINAL
+  CFLAGS =	$(STRICT) $(OPTIMIZE) -D$(SYSTEM)
+  LDFLAGS =	$(STRIPPED)
+else
+  CFLAGS =	$(STRICT) $(DEBUG) -D$(SYSTEM)
+  LDFLAGS =	$(DEBUG)
+endif
 
-EF =		core.o block.o double.o exception.o facility.o file.o \
+#==============================================================================
+# dependencies
+#==============================================================================
+
+OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
-		forth-83.o misc.o support.o dblsub.o 4ed.o lined.o main.o
+		forth-83.o misc.o dblsub.o support.o 4ed.o lined.o main.o \
+		term.o syserr.o sysdep.o
 
-DRIVERS =	term.o syserr.o sysdep.o
-
-HEADERS =	ef.h efconst.h eftypes.h efmacros.h efpreload.h \
+HEADERS =	forth.h const.h types.h macros.h preload.h \
 		support.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
 
-ef:		$(EF) $(DRIVERS)
-		$(CC) $(LDFLAGS) -o ef $(EF) $(DRIVERS) $(LIBS)
+$(NAME):	$(OBJECTS)
+		$(CC) $(LDFLAGS) -o $(NAME) $(OBJECTS) $(LIBS)
 
-test:		ef
-		ef test.4
+$(OBJECTS):	$(HEADERS)
 
-.c.o:
-		$(CC) -c $(CFLAGS) -D$(SYSTEM) $<
+clean: ;	rm -rf $(OBJECTS) $(NAME) core $(NAME)-?.?.?* #*#
 
-$(EF):		$(HEADERS)
-$(DRIVERS):	$(HEADERS)
-ef.h:		efconst.h eftypes.h efmacros.h efpreload.h
-
-clean: ;	rm -rf $(EF) $(DRIVERS) ef core #*#
+testit:		$(NAME)
+		$(NAME) test.4

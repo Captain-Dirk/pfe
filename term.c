@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * term.c ---	basic terminal I/O using termcap
  * (duz 09May93)
@@ -48,14 +36,15 @@
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
-
-#define _INCLUDE_POSIX_SOURCE
+#include <errno.h>
 
 #include <unistd.h>
 #include <fcntl.h>
-#include <termios.h>
+#ifdef USE_IOCTL
 #include <sys/ioctl.h>
-#include <errno.h>
+#else
+#include <termios.h>
+#endif
 
 #ifdef LACKS_TERMCAP
 #include "termcap.h"
@@ -63,11 +52,31 @@
 #include <termcap.h>
 #endif
 
-#include "efmacros.h"
-#include "efconst.h"
+#include "macros.h"
+#include "const.h"
 #include "syserr.h"
 #include "term.h"
 
+
+#ifdef USE_IOCTL
+
+typedef struct termio tmode;
+#define set_tmode(F,M) ioctl (F, TCSETAW, M)
+#define get_tmode(F,M) ioctl (F, TCGETA, M)
+
+#define	VMIN	4
+#define	VTIME	5
+#define	VINTR	0
+#define	VQUIT	1
+#define	VSUSP	3 /* there is no suspend in old systems, but 3 does no harm */
+
+#else
+
+typedef struct termios tmode;
+#define set_tmode(F,M) tcsetattr (F, TCSAFLUSH, M)
+#define get_tmode(F,M) tcgetattr (F, M)
+
+#endif
 
 /*****************************************************************************/
 /* initialization for usage of screen package				     */
@@ -76,128 +85,7 @@
 int xmax, ymax;
 static int xpos, ypos;		/* of curser, is tracked */
 
-
-/* 1. input */
-
-/*=============================================================================
- * initialize standard input FILE
- *===========================================================================*/
-
-static void
-waitchar (int fd)
-/* set file associated with fd to "wait for character" */
-{
-	int flags;
-
-	flags = fcntl (fd, F_GETFL, 0);
-	fcntl (fd, F_SETFL, flags & ~O_NDELAY);
-}
-
-static void
-no_waitchar (int fd)
-/* set file associated with fd to "don't wait for character" */
-{
-	int flags;
-
-	flags = fcntl (fd, F_GETFL, 0);
-	fcntl (fd, F_SETFL, flags | O_NDELAY);
-}
-
-/*===========================================================================*/
-/* initialize standard input DEVICE (terminal)				     */
-/*===========================================================================*/
-
-#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON))
-#define C_OFLAGS	(~(0))
-#define C_LFLAGS	(~(ICANON | ECHO))
-
-static struct termios termios_save;
-
-static void
-reset_term_device (void)
-{
-	if (!isatty (0))
-		return;
-	tcsetattr (0, TCSAFLUSH, &termios_save);
-}
-
-static int
-init_terminal_mode (void)
-{
-	struct termios t;
-
-	if (!isatty (0))
-		return 0;
-	tcgetattr (0, &t);
-	termios_save = t;
-	t.c_iflag &= C_IFLAGS;
-	t.c_oflag &= C_OFLAGS;
-	t.c_lflag &= C_LFLAGS;
-	t.c_cc [VMIN] = 1;
-	t.c_cc [VTIME] = 0;
-	t.c_cc [VINTR] = INTR_KEY;
-	t.c_cc [VQUIT] = QUIT_KEY;
-	t.c_cc [VSUSP] = /* SUSP_KEY */0xFF;
-	return tcsetattr (0, TCSAFLUSH, &t) != -1;
-}
-
-int
-set_interrupt_key (char ch)
-/* if ch != 0 enables SIG_INT on key ch, else disables SIG_INT */
-/* returns old break key */
-{
-	struct termios t;
-	char old;
-
-	if (!isatty (0))
-		return -1;
-	tcgetattr (0, &t);
-	if (ch)
-		t.c_iflag |= BRKINT;
-	else
-		t.c_iflag &= ~BRKINT;
-	old = t.c_cc [VINTR];
-	t.c_cc [VINTR] = ch;
-	tcsetattr (0, TCSAFLUSH, &t);
-	return old;
-}
-
-
-/*===========================================================================*/
-/* initialize standard input altogether					     */
-/*===========================================================================*/
-
-static int saved_fcntl [3];
-
-static void
-kbd_close (void)
-/* resets all changed attributes to prior state */
-{
-	int fd;
-
-	for (fd = 0; fd < 3; fd++)
-		fcntl (fd, F_SETFL, saved_fcntl [fd]);
-}
-
-static int
-kbd_init (void)
-{
-	int fd;
-
-	for (fd = 0; fd < 3; fd++)
-		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
-	no_waitchar (0);
-	atexit (kbd_close);
-	if (!init_terminal_mode ())
-		return 0;
-	atexit (reset_term_device);
-	return 1;
-}
-
-
-/*===========================================================================*/
-/* initialization for termcap usage                                          */
-/*===========================================================================*/
+/* 1. prepare for termcap usage */
 
 enum				/* these constants serve as indices */
 {				/* to the vectors below. Same order! */
@@ -241,13 +129,13 @@ tccode [][3] =			/* to termcap data base */
 *tcstring [DIM (tccode)],	/* interrogated strings */
 *tc2ws [MAX_KEY + 1] =		/* replacement strings for those key codes */
 {				/* wordstar-like version for block editor */
-	NULL,	"D",	"X",	"Z",	"E",
-	"W",	NULL,	NULL,	NULL,	"",
+	NULL,	"\013D","\013X","\013Z","\013E",
+	"\013W",NULL,	NULL,	NULL,	"",
 
-	"",	"",	"",	"",
-	"S",	"D",	"",	"",
-	"\x08",	"",	"",	"",
-	"",	"Y",	"",	"Z"
+	"\023",	"\004",	"\005",	"\030",
+	"\021S","\021D","\003",	"\022",
+	"\008",	"\007",	"\026",	"\026",
+	"\016",	"\021Y","\031",	"\021Z"
 },
 *tc2ekey [MAX_KEY + 1] =	/* version for EKEY */
 {
@@ -261,9 +149,9 @@ tccode [][3] =			/* to termcap data base */
 };
 
 static int
-init_termctrl (void)
+query_termcap (void)
 {
-	struct termios t;
+	tmode	t;
 	char	*ttype = getenv ("TERM"),
 		tcent [4096],	/* for tcgetent() */
 		*tcbuf,		/* for tgetstr() */
@@ -281,7 +169,7 @@ init_termctrl (void)
 		PC = *pc, tctop = tcbuf;
 	else
 		PC = 0;
-	tcgetattr (0, &t);
+	get_tmode (0, &t);
 	ospeed = t.c_cflag & CBAUD;
 
 	xmax = tgetnum ("co");
@@ -295,23 +183,107 @@ init_termctrl (void)
 	return 1;
 }
 
+/* 2. input mode setting, line control and non blocking io */
 
-/*****************************************************************************/
-/* the terminal I/O-Primitives themselves				     */
-/*****************************************************************************/
+static void			/* set file associated with fd to */
+waitchar (int fd)		/* "wait for character" */
+{
+	int flags;
+
+	flags = fcntl (fd, F_GETFL, 0);
+	fcntl (fd, F_SETFL, flags & ~O_NDELAY);
+}
+
+static void			/* set file associated with fd to */
+no_waitchar (int fd)		/* "don't wait for character" */
+{
+	int flags;
+
+	flags = fcntl (fd, F_GETFL, 0);
+	fcntl (fd, F_SETFL, flags | O_NDELAY);
+}
+
+#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON))
+#define C_OFLAGS	(~(0))
+#define C_LFLAGS	(~(ICANON | ECHO))
+
+static tmode saved_tmode;	/* state prior to initialization */
+static tmode intra_tmode;	/* changed state used inside this system */
+static int saved_fcntl [3];
+
+static void
+init_tmode (void)
+{
+	tmode t;
+
+	get_tmode (0, &t);
+	saved_tmode = t;
+	t.c_iflag &= C_IFLAGS;
+	t.c_oflag &= C_OFLAGS;
+	t.c_lflag &= C_LFLAGS;
+	t.c_cc [VMIN] = 1;
+	t.c_cc [VTIME] = 0;
+	t.c_cc [VINTR] = INTR_KEY;
+	t.c_cc [VQUIT] = QUIT_KEY;
+	t.c_cc [VSUSP] = SUSP_KEY;
+	intra_tmode = t;
+}
 
 int
-init_term (void)
-/*
- * Initializes terminal, reads termcap-data, 
- * prepares usage of all other functions. CALL ONLY ONCE!!
- */
+set_interrupt_key (char ch)
+/* if ch != 0 enables SIGINT on key ch, else disables SIGINT */
+/* returns old break key */
 {
+	tmode t;
+	char old;
+
+	if (!isatty (0))
+		return -1;
+	get_tmode (0, &t);
+	if (ch)
+		t.c_iflag |= BRKINT;
+	else
+		t.c_iflag &= ~BRKINT;
+	old = t.c_cc [VINTR];
+	t.c_cc [VINTR] = ch;
+	set_tmode (0, &t);
+	return old;
+}
+
+void				/* set the terminal to interactive */
+interactive_terminal (void)
+{
+	if (!isatty (0))
+		return;
+	set_tmode (0, &intra_tmode);
+	no_waitchar (0);
+}
+
+void				/* resets terminal state to */
+system_terminal (void)		/* as it was before */
+{
+	int fd;
+
+	if (!isatty (0))
+		return;
+	set_tmode (0, &saved_tmode);
+	for (fd = 0; fd < 3; fd++)
+		fcntl (fd, F_SETFL, saved_fcntl [fd]);
+}
+
+int				/* prepares usage of all other functions. */
+prepare_terminal (void)		/* call only once at startup */
+{
+	int fd;
+
 	if (!isatty (0))	/* no terminal? */
 		return 0;
-	if (!kbd_init ())	/* initialize keyboard */
+	for (fd = 0; fd < 3; fd++)
+		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
+	init_tmode ();
+	if (!query_termcap ())
 		return 0;
-	return init_termctrl ();/* initialize screen */
+	return 1;
 }
 
 
@@ -325,13 +297,14 @@ init_term (void)
 static unsigned short		/* the next character when read by */
 	nxch = NOCH;		/* keypressed () */
 
-int
-getch (void)
+static int
+nextch (void)
 /*
  * Read a single character from standard input.
  */
 {
 	unsigned char c = 0;
+	int err;
 
 	if (nxch != NOCH)
 	{
@@ -341,8 +314,10 @@ getch (void)
 	else
 	{
 		waitchar (0);
-		while (read (0, &c, 1) == -1 && errno == EINTR);
+		err = read (0, &c, 1);
 		no_waitchar (0);
+		if (err == -1)
+			return -1;
 	}
 	return c;
 }
@@ -363,6 +338,17 @@ keypressed (void)
 	nxch = c;
 	return 1;
 }
+
+int
+getch (void)
+{
+	int c;
+
+	do c = nextch ();
+	while (c == -1 && errno == EINTR);
+	return c;
+}
+
 
 /*
  * map function and cursor keys to wordstar key sequences or to EKEY codes:

@@ -28,7 +28,7 @@ CR .( testing F~) CR .(    )
 -1.000000E10	-1.000001E10	-0.0000006E0	F~ Y
  1.000000E10	 1.000001E10	-0.0000004E0	F~ N
 -1.000000E10	 1.000001E10	-0.0000006E0	F~ N
- 1.000000E10	-1.000001E10	-0.0000006E0	F~ N SPACE FD
+ 1.000000E10	-1.000001E10	-0.0000006E0	F~ N SPACE D FD
 
 : F=	0E F~ ;			\ identity
 : FEX	F= Y ;			\ 0 if two floats exactly identical
@@ -37,7 +37,7 @@ CR .( testing F~) CR .(    )
 CR .( floating point number input) CR .(    )
 1E0	FDEPTH 1 = Y		\ interpreted floating number
 1. D>F	FDEPTH 2 = Y		\ converted floating number from double
-F=	FD			\ should be exactly identical
+FEX	D FD			\ should be exactly identical
 
 : TEST>FLOAT	S" "		>FLOAT Y 0E		FEX
 		S"      "	>FLOAT Y 0E0		FEX
@@ -54,7 +54,7 @@ F=	FD			\ should be exactly identical
 		S" +1234.56E-9"	>FLOAT Y +1234.56E-9	FEQ
 		S" -1234.56E-9"	>FLOAT Y -1234.56E-9	FEQ ;
 
-CR .(    ) TEST>FLOAT SPACE FD
+CR .(    ) TEST>FLOAT SPACE D FD
 
 CR .( floating point constants and variables) CR .(    )
 +.1234567E+09 FCONSTANT FC1 FD	FC1 123456700. D>F FEX	FD
@@ -65,13 +65,13 @@ FVARIABLE FV2	FC2 FV2 F! FD	SPACE FD
 FV1 F@ FC1 FEX
 FV2 F@ FC2 FEX
 FC2 FV1 F!  FV1 F@ FC2 FEX
-FC1 FV2 F!  FV2 F@ FC1 FEX	SPACE FD
+FC1 FV2 F!  FV2 F@ FC1 FEX	SPACE D FD
 
 CR .( floating point stack operations) CR .(    )
-FC1 FC2		FDROP	FC1 F=				  Y FD	SPACE
-FC1 FC2		FDUP	FC2 F=  FC2 F=  AND  FC1 F=  AND  Y FD	SPACE
-FC1 FC2		FSWAP	FC1 F=  FC2 F=  AND		  Y FD	SPACE
-FC1 FC2		FOVER	FC1 F=  FC2 F=  AND  FC1 F=  AND  Y FD  SPACE
-FC1 FC2	1E0	FROT	FC1 F=  1E0 F=  AND  FC2 F=  AND  Y FD	SPACE
+FC1 FC2		FDROP	FC1 F=				  Y FD	D SPACE
+FC1 FC2		FDUP	FC2 F=  FC2 F=  AND  FC1 F=  AND  Y FD	D SPACE
+FC1 FC2		FSWAP	FC1 F=  FC2 F=  AND		  Y FD	D SPACE
+FC1 FC2		FOVER	FC1 F=  FC2 F=  AND  FC1 F=  AND  Y FD  D SPACE
+FC1 FC2	1E0	FROT	FC1 F=  1E0 F=  AND  FC2 F=  AND  Y FD	D SPACE
 
 FORGET-FLOAT-TESTS

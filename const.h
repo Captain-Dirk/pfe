@@ -1,46 +1,34 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * efconst.h ---	constants determining size of system
  * (duz 09Jul93)
  */
 
-#ifndef __EFCONST_H
-#define __EFCONST_H
+#ifndef __CONST_H
+#define __CONST_H
 
 /* Configuration defaults, change to taste */
 
@@ -68,8 +56,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.6"
-#define DATE		"09-Aug-93"
+#define VERSION		"0.8.0"
+#define DATE		"11-Aug-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -126,6 +114,7 @@
 #define	THROW_STACK_UNDER	-4
 #define	THROW_RSTACK_OVER	-5
 #define	THROW_RSTACK_UNDER	-6
+#define THROW_INVALID_MEMORY	-9
 #define	THROW_ARG_TYPE		-12
 #define	THROW_UNDEFINED		-13
 #define	THROW_COMPILE_ONLY	-14
@@ -136,6 +125,8 @@
 #define	THROW_NAME_TOO_LONG	-19
 #define	THROW_UNSUPPORTED	-21
 #define	THROW_CONTROL_MISMATCH	-22
+#define	THROW_ADDRESS_ALIGNMENT	-23
+#define THROW_USER_INTERRUPT	-28
 #define	THROW_COMPILER_NESTING	-29
 #define	THROW_INVALID_NAME	-32
 #define	THROW_BLOCK_READ	-33
@@ -149,6 +140,8 @@
 #define	THROW_CURRENT_DELETED	-47
 #define	THROW_SEARCH_OVER	-49
 #define	THROW_SEARCH_UNDER	-50
+#define THROW_FLOATING_POINT	-55
+#define THROW_QUIT		-56
 #define THROW_IF_ELSE		-58
 
 #endif

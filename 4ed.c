@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /*
  * 4ed.c --- simple FORTH-screenfile editor
  * (duz 28May93)
@@ -45,14 +33,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include <signal.h>
 #include <time.h>
+
+#include <signal.h>
 #include <unistd.h>		/* alarm() */
 
 #include "support.h"
 #include "term.h"
 #include "lined.h"
-#include "ef.h"
+#include "forth.h"
 
 
 typedef char line [64];
@@ -128,7 +117,7 @@ static void
 scr_copy (int dst, int src)
 {
 	block (src);
-	sys.file->n = dst;
+	BLKF->n = dst;
 	update_();
 	save_buffers_();
 }
@@ -137,10 +126,10 @@ static void
 truncate_file (void)
 {
 	int n;
-	for (n = sys.file->size; n; n--)
+	for (n = BLKF->size; n; n--)
 		if (!scr_empty (n - 1))
 			break;
-	resize_file (sys.file, n * BPBUF);
+	resize_file (BLKF, n * BPBUF);
 }
 
 static void
@@ -254,7 +243,6 @@ primary_help [] =
 	{  2, 41, "^G char right" },
 	{  3, 41, "^T word right" },
 	{  4, 41, "^Y line" },
-	{  4, 41, "^Z wipe screen" },
 
 	{  0, 60, "SCREEN CHANGE" },
 	{  1, 61, "^R previous" },
@@ -280,6 +268,7 @@ ctl_k_help [] =
 	{  1, 41, "V insert block" },
 	{  2, 40, "DELETE" },
 	{  3, 41, "G delete block" },
+	{  4, 41, "H delete block" },
 
 	{  0, 60, "OTHER" },
 	{  1, 61, "M set mark" },
@@ -313,7 +302,7 @@ ctl_q_help [] =
 	{  3, 60, "OTHER" },
 	{  4, 61, "M goto mark" },
 	{  5, 61, "L redraw screen" },
-	{  6, 61, "Z restore block" },
+	{  6, 61, "H restore block" },
 };
 
 static void
@@ -460,7 +449,7 @@ show_frame (void)
 	int i;
 
 	setcursor ( 0, -16); cputs ("blk #");
-	setcursor ( 1, -16); cprintf ("%-10.10s", sys.file->name);
+	setcursor ( 1, -16); cprintf ("%-10.10s", BLKF->name);
 	setcursor ( 3, -16); cputs ("row  col");
 	setcursor ( 5, -16); cputs ("hex");
 	setcursor ( 7, -16); cputs ("find:");
@@ -674,7 +663,7 @@ inserts (void)
 	int n;
 
 	writebuf ();
-	for (n = sys.file->size; n > sys.scr; n--)
+	for (n = BLKF->size; n > sys.scr; n--)
 		if (!scr_empty (n - 1))
 			break;
 	for (; n > sys.scr; n--)
@@ -694,9 +683,9 @@ deletes (void)
 	    && !yesno ("delete screen"))
 		return 0;
 	writebuf ();
-	for (n = sys.scr + 1; n < sys.file->size; n++)
+	for (n = sys.scr + 1; n < BLKF->size; n++)
 		scr_copy (n - 1, n);
-	memset (buffer (sys.file->size - 1, &n), ' ', BPBUF);
+	memset (buffer (BLKF->size - 1, &n), ' ', BPBUF);
 	update_();
 	readbuf (sys.scr);
 	show_screen ();
@@ -886,7 +875,7 @@ search_string (int prompt)
 	n = &buf [row][col] + 1 - b;
 	p = search (b + n, BPBUF - n, search_str, l);
 	if (!p)
-		for (i = sys.scr + 1; i < sys.file->size; i++)
+		for (i = sys.scr + 1; i < BLKF->size; i++)
 		{
 			b = block (i);
 			p = search (b, BPBUF, search_str, l);
@@ -1091,7 +1080,7 @@ do_ctlQ (void)
 		show_screen ();
 		break;
 	case 'C':
-		changescr (sys.file->size - 1);
+		changescr (BLKF->size - 1);
 		show_screen ();
 		break;
 	case 'M':
@@ -1220,7 +1209,7 @@ do_key (char c)
 		show_screen ();
 		break;
 	case 'C'-'@':
-		if (sys.scr == sys.file->size && !scr_changed ())
+		if (sys.scr == BLKF->size && !scr_changed ())
 		{
 			bell ();
 			break;
@@ -1256,6 +1245,31 @@ free_bufs (void)
 	free (blkstk);
 }
 
+#ifdef _POSIX_JOB_CONTROL
+
+static void (*saved_sigtstp_hdl)(int);
+static void (*saved_sigcont_hdl)(int);
+jmp_buf after_stop;
+
+static void
+sigtstp_hdl (int sig)
+{
+	clrscr ();
+	system_terminal ();
+	raise (SIGTSTP);
+}
+
+static void
+sigcont_hdl (int sig)
+{
+	signal (SIGCONT, sigcont_hdl);
+	signal (SIGTSTP, sigtstp_hdl);
+	interactive_terminal ();
+	set_interrupt_key (0);
+	longjmp (after_stop, 1);
+}
+#endif
+
 void
 edit (int n, int r, int c)
 {
@@ -1264,7 +1278,7 @@ edit (int n, int r, int c)
 
 	logn = getenv ("LOGNAME");
 	strncpy (log_name, logn ? logn : LOGNAME, sizeof log_name);
-	switch (sys.file->mode)
+	switch (BLKF->mode)
 	{
 	case FMODE_RO:
 	case FMODE_ROB:
@@ -1279,19 +1293,27 @@ edit (int n, int r, int c)
 	changescr (n);
 	row = r;
 	col = c;
+	#ifdef _POSIX_JOB_CONTROL
+	saved_sigtstp_hdl = signal (SIGTSTP, sigtstp_hdl);
+	saved_sigcont_hdl = signal (SIGCONT, sigcont_hdl);
+	setjmp (after_stop);
+	#endif
+	displayed_help = NULL;
 	show_all ();
 	for (;;)
 	{
 		int key;
 
-		show_status ();
 		setcursor (row, col);
 		key = getwskey ();
 		if (caps)
 			key = caps_key (key);
 		if (do_key (key))
 			break;
+		show_status ();
 	}
 	free_bufs ();
 	set_interrupt_key (intkey);
+	signal (SIGTSTP, saved_sigtstp_hdl);
+	signal (SIGCONT, saved_sigcont_hdl);
 }

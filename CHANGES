@@ -83,6 +83,19 @@ a)
 	- separated file `forth-83.c' from `misc.c'
 	- independent from gcc now, no usage of `long long' any more
 
+0.7.6 -- 0.8.0
+
+	- fixed DNEGATE with HP-UX' c89-compiler
+	- fixed floating point alignment problem
+	- modified term.c, supports optionally ioctl() instead of tcsetattr()
+	- cooperates with job control now
+	- connected QUIT to THROW
+	- executable name selectable in the Makefile (changed it to `pfe')
+	- changed EDT to EDIT-TEXT and EDIT to EDIT-BLOCK
+	- after an error during compilation:
+		EDIT-ERROR jumps to the source line.
+	- C" can be used outside definitions
+	- fixed `COMPILE,' and `[IF]' with `LOWER-CASE ON'
 
 If I haven't fixed the bug you've seen, please drop a line to
 

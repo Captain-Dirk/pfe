@@ -1,9 +1,8 @@
-
-These are my current plans with that system. They are divided into
-short term and long term plans. The long term plans are more or less
-vague ideas.
+This file describes the future of the system.
+=============================================
 
 1. Short term plans:
+--------------------
 
 After the following things are achieved I'll increment the version
 number of this package to 1.0:
@@ -11,13 +10,9 @@ number of this package to 1.0:
   - provide a test-suite that ensures proper operation of those
     hundreds of words
 
-  - make signal and terminal handling POSIX-conforming
+  - configurable function keys for the command line
 
-  - handle more signals:
-	. make it work with job-control
-	. provide break key for endless loops
-
-  - finish the block editor
+  - more features to the block editor
 
   - a debugger
 
@@ -25,15 +20,11 @@ number of this package to 1.0:
 
   - ability to save a set of compiled words
 
-  - independance from gcc, i.e. writing clean ANSI-C code for 64 bit
-    integer arithmetics
-
   - some documentation
 
 
 2. Long term projects / plans / ideas:
-
-  - suggestion from Kevin: make C-library functions callable from within Forth
+--------------------------------------
 
   - provide or adapt a metacompiler for a simple Forth-kernel in Forth source
 
@@ -48,3 +39,11 @@ number of this package to 1.0:
 
   - build a native code compiler, maybe by stealing the object code
     from existing primitives created by the C-compiler.
+
+
+3. Contributions
+----------------
+
+  - Kevin Haddock currently makes C-library functions callable
+    from within Forth.
+

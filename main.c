@@ -1,39 +1,27 @@
-/*****************************************************************************/
-/*  This is a preliminary version. It's provided for evaluation and comment  */
-/*  only. It's updated weekly!						     */
-/*****************************************************************************/
-/*									     */
-/*  This file belongs to the portable Forth-Environment written in C.	     */
-/*  It is copyright Dirk Uwe Zoller 1993.				     */
-/*									     */
-/*  You are welcome to use and modify it and to copy and share it with	     */
-/*  others on disks, via e-mail, ftp or bulletin board systems		     */
-/*  PROVIDED THAT:							     */
-/*									     */
-/*	- you leave THIS MESSAGE INTACT on every file			     */
-/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
-/*	- you CHARGE NO FEE for copying it				     */
-/*	- if you choose to give away a changed version:			     */
-/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
-/*	  you started from						     */
-/*									     */
-/*  I want this system to be a working, really usable piece of software.     */
-/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
-/*  Also tell me if you would like to have more features implemented. Of     */
-/*  cause: I can't promise to implement everything.			     */
-/*  Please send your comments via internet to				     */
-/*									     */
-/*		duz@roxi.rz.fht-mannheim.de				     */
-/*									     */
-/*  This file is version 0.7.6 of 09-Aug-93.				     */
-/*  Check for the latest version of this package via anonymous ftp at	     */
-/*									     */
-/*		roxi.rz.fht-mannheim.de					     */
-/*		/pub/unix/languages/ef-VERSION.tar.z			     */
-/*									     */
-/*  Thank You.								     */
-/*									     */
-/*****************************************************************************/
+/* Copyright (C) 1993 Dirk Uwe Zoller.
+This file is part of the portable Forth environment written in ANSI C.
+
+The Forth environment is free software; you can redistribute it and/or
+modify it under the terms of the GNU Library General Public License as
+published by the Free Software Foundation; either version 2 of the
+License, or (at your option) any later version.
+
+The Forth environment is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+Library General Public License for more details.
+
+You should have received a copy of the GNU Library General Public License
+along with this file; see the file COPYING. If not, write to the
+Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+
+This file is version 0.8.0 of 11-Aug-93
+Check for the latest version of this package via anonymous ftp at
+	roxi.rz.fht-mannheim.de
+	/pub/unix/languages/ef-VERSION.tar.z
+Please direct any comments via internet to
+	duz@roxi.rz.fht-mannheim.de.
+Thank You.  */
 /* 
  * main.c ---	basic initializations, startup
  * (duz 15Jul93)
@@ -43,12 +31,14 @@
 
 #include <stdlib.h>
 #include <string.h>
+
+#include <unistd.h>
 #include <signal.h>
 
 #include "syserr.h"
 #include "term.h"
 #include "lined.h"
-#include "ef.h"
+#include "forth.h"
 #include "support.h"
 
 
@@ -87,8 +77,6 @@ struct options option =		/* initialized with defaults */
 		? RET_STACK_SIZE
 		: (TOTAL_SIZE >> 4) / sizeof (Cell),
 	MAX_FILES,		/* files */
-	ORDER_LEN,		/* length of search order */
-	LD_THREADS,		/* threads in dictionary */
 	EDITOR_IS,		/* preferred text file editor */
 	NULL,			/* blkfile */
 	NULL,			/* incfile */
@@ -149,7 +137,7 @@ init0 (void)
 	sys.fprec = 6;
 	sys.lower_case = option.lower;
 	sys.dp = membot.pfa;
-	sys.tib = membot.tib;
+	sys.in.tib = membot.tib;
 	sys.local = (char (*) [32])membot.stack;
 	dictionary_preload ();
 	sys.fence = sys.dp;
@@ -157,7 +145,7 @@ init0 (void)
 	{
 		char *fn = option.blkfile;
 		int n = strlen (option.blkfile);
-		sys.file = open_file (fn, n, FMODE_BIN + file_access (fn, n));
+		BLKF = open_file (fn, n, FMODE_BIN + file_access (fn, n));
 	}
 }
 
@@ -192,9 +180,41 @@ abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
 	char *s;
 
 	signal (sig, abort_on_sig);
-	s = sigmsg (sig);
-	throw (-2, s, strlen (s));
+	switch (sig)
+	{
+	default:	s = sigmsg (sig);
+			throw (-2, s, strlen (s));
+	#ifdef SIGSEGV
+	case SIGSEGV:	throw (THROW_INVALID_MEMORY);
+	#endif
+	#ifdef SIGBUS
+	case SIGBUS:	throw (THROW_ADDRESS_ALIGNMENT);
+	#endif
+	#ifdef SIGINT
+	case SIGINT:	throw (THROW_USER_INTERRUPT);
+	#endif
+	#ifdef SIGFPE
+	case SIGFPE:	throw (THROW_FLOATING_POINT);
+	#endif
+	}
 }
+
+#ifdef _POSIX_JOB_CONTROL
+static void
+sigtstp_hdl (int sig)
+{
+	system_terminal ();
+	raise (SIGTSTP);
+}
+
+static void
+sigcont_hdl (int sig)
+{
+	signal (SIGCONT, sigcont_hdl);
+	signal (SIGTSTP, sigtstp_hdl);
+	interactive_terminal ();
+}
+#endif
 
 static void
 install_signal_handlers (void)
@@ -205,11 +225,16 @@ install_signal_handlers (void)
 	int i;
 
 	for (i = 0; i < DIM (sigs_to_ignore); i++)
-		signal (sigs_to_ignore [i], SIG_IGN);
+		if (sigs_to_ignore [i])
+			signal (sigs_to_ignore [i], SIG_IGN);
 	for (i = 0; i < DIM (sigs_to_abort); i++)
 		signal (sigs_to_abort [i], abort_on_sig);
 	for (i = 0; i < DIM (sigs_to_quit); i++)
 		signal (sigs_to_quit [i], graceful_exit);
+	#ifdef _POSIX_JOB_CONTROL
+	signal (SIGCONT, sigcont_hdl);
+	signal (SIGTSTP, sigtstp_hdl);
+	#endif
 }
 
 void
@@ -217,6 +242,7 @@ main (int argc, char *argv [])
 {
 	char *t;
 
+	additional_initializations ();
 	argv0 = *argv++;
 	for (argc--; argc && *(t = *argv) == '-'; argc--, argv++)
 	{
@@ -266,11 +292,13 @@ main (int argc, char *argv [])
 		dot_version_();
 		outf ("\n\nHi there, enjoy Forth!\n\n");
 	}
-	if (!init_term ())
+	if (!prepare_terminal ())
 	{
 		fputs ("Warning: screen control not operating!\n", stderr);
 		option.noterm = 1;
 	}
+	interactive_terminal ();
+	atexit (system_terminal);
 	allocate (t, option.total_size);
 	init0 ();
 	if (option.verbose)
