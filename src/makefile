@@ -45,7 +45,8 @@ endif
 STRICT =
 STRIPPED =	-s
 LIBS =		-lm -ltermcap
-TERMO =		term-ux.o
+SYSTEM_O =	unix.o
+TERM_SYS_O =	term-ux.o
 
 #
 # These defaults are changed below if neccessary:
@@ -71,10 +72,11 @@ ifdef EMX
   NAME =	pfe.exe
   SYSTEM =	EMX
   CC =		gcc -m486
-  STRICT =	-Wall
+  STRICT =	-Wall -ansi -pedantic
   OPTIMIZE =	-O6 -fomit-frame-pointer
   DEBUG =	-g -O
-  LIBS =	-lm -ltermc
+  LIBS =	-lm -lvideo
+  TERM_SYS_O =	term-emx.o
 endif
 ifdef AIX3
   SYSTEM =	AIX3
@@ -147,17 +149,16 @@ endif
 
 OBJECTS =	core.o block.o double.o xception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
-		forth-83.o lpf83.o misc.o debug.o dblsub.o support.o \
-		dictionary.o 4ed.o lined.o main.o term.o $(TERMO) syserr.o \
-		sysdep.o version.o
+		forth-83.o lpf83.o misc.o debug.o $(SYSTEM_O) yours.o \
+		dblsub.o support.o dictnry.o 4ed.o lined.o main.o \
+		term.o $(TERM_SYS_O) syserr.o sysdep.o version.o
 
 HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
 		compiler.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
 
-
 $(NAME):	$(OBJECTS)
 		ifdef EMX
-		  $(CC) $(LDFLAGS) -o $(NAME) *.o $(LIBS)
+		  $(CC) $(LDFLAGS) -o $(NAME) '*.o' $(LIBS)
 		else
 		  $(CC) $(LDFLAGS) -o $(NAME) $(OBJECTS) $(LIBS)
 		endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -119,8 +119,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.1c"
-#define	DATE		"24-Feb-94"
+#define	VERSION		"0.9.2"
+#define	DATE		"25-Feb-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)
@@ -155,6 +155,7 @@
 #define	LOOP_MAGIC	MAKE_MAGIC('L','O','O','P')
 #define	CASE_MAGIC	MAKE_MAGIC('C','A','S','E')
 #define	OF_MAGIC	MAKE_MAGIC('O','F','O','F')
+#define SEMANT_MAGIC	MAKE_MAGIC('S','E','M','A')
 
 /* some THROW codes */
 

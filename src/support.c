@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -46,9 +46,8 @@
 #include <ctype.h>
 #include <setjmp.h>
 #include <stdio.h>
-
+#include <unistd.h>	/* F_OK etc, access() */
 #include <signal.h>
-#include <unistd.h>
 
 
 Cell
@@ -1464,75 +1463,88 @@ show_error (char *fmt, ...)
   longjmp (abort_dest, 2);
 }
 
-static char *
-throw_code_explanation [] =
+static void
+throw_msg (int code, char *msg)
 {
-  /*  -1 */ NULL, /* ABORT */
-  /*  -2 */ NULL, /* ABORT" */
-  /*  -3 */ "stack overflow",
-  /*  -4 */ "stack underflow",
-  /*  -5 */ "return stack overflow",
-  /*  -6 */ "return stack underflow",
-  /*  -7 */ "do-loops nested too deeply during execution",
-  /*  -8 */ "dictionary overflow",
-  /*  -9 */ "invalid memory address",
-  /* -10 */ "division by zero",
-  /* -11 */ "result out of range",
-  /* -12 */ "argument type mismatch",
-  /* -13 */ "undefined word",
-  /* -14 */ "interpreting a compile-only word",
-  /* -15 */ "invalid FORGET",
-  /* -16 */ "attempt to use a zero-length string as a name",
-  /* -17 */ "pictured numeric output string overflow",
-  /* -18 */ "parsed string overflow",
-  /* -19 */ "word name too long",
-  /* -20 */ "write to a read-only location",
-  /* -21 */ "unsupported operation",
-  /* -22 */ "control structure mismatch",
-  /* -23 */ "address alignment exception",
-  /* -24 */ "invalid numeric argument",
-  /* -25 */ "return stack imbalance",
-  /* -26 */ "loop parameters unavailable",
-  /* -27 */ "invalid recursion",
-  /* -28 */ "user interrupt",
-  /* -29 */ "compiler nesting",
-  /* -30 */ "obsolescent feature",
-  /* -31 */ ">BODY used on non-CREATEDd definition",
-  /* -32 */ "invalid name argument",
-  /* -33 */ "block read exception",
-  /* -34 */ "block write exception",
-  /* -35 */ "invalid block number",
-  /* -36 */ "invalid file position",
-  /* -37 */ "file I/O exception",
-  /* -38 */ "non-existent file",
-  /* -39 */ "unexpected end of file",
-  /* -40 */ "invalid BASE for floating-point conversion",
-  /* -41 */ "loss of precision",
-  /* -42 */ "floating-point divide by zero",
-  /* -43 */ "floating-point result out of range",
-  /* -44 */ "floating-point stack overflow",
-  /* -45 */ "floating-point stack underflow",
-  /* -46 */ "floating-point invalid argument",
-  /* -47 */ "compilation word list deleted",
-  /* -48 */ "invalid POSTPONE",
-  /* -49 */ "search-order overflow",
-  /* -50 */ "search-order underflow",
-  /* -51 */ "compilation word list changed",
-  /* -52 */ "control flow stack overflow",
-  /* -53 */ "exception stack overflow",
-  /* -54 */ "floating-point underflow",
-  /* -55 */ "floating-point unidentified fault",
-  /* -56 */ NULL, /* QUIT */
-  /* -57 */ "error in sending or receiving a character",
-  /* -58 */ "[IF], [ELSE] or [THEN] error"
-},
-*pfe_throw_code_explanation [] =
-{
-  /* -2048 */ "no or not matching binary image",
-  /* -2049 */ "binary image too big",
-  /* -2050 */ "out of memory",
-  /* -2051 */ "index out of range",
-};
+  static char
+    *throw_code_explanation [] =
+      {
+	/*  -1 */ NULL, /* ABORT */
+	/*  -2 */ NULL, /* ABORT" */
+	/*  -3 */ "stack overflow",
+	/*  -4 */ "stack underflow",
+	/*  -5 */ "return stack overflow",
+	/*  -6 */ "return stack underflow",
+	/*  -7 */ "do-loops nested too deeply during execution",
+	/*  -8 */ "dictionary overflow",
+	/*  -9 */ "invalid memory address",
+	/* -10 */ "division by zero",
+	/* -11 */ "result out of range",
+	/* -12 */ "argument type mismatch",
+	/* -13 */ "undefined word",
+	/* -14 */ "interpreting a compile-only word",
+	/* -15 */ "invalid FORGET",
+	/* -16 */ "attempt to use a zero-length string as a name",
+	/* -17 */ "pictured numeric output string overflow",
+	/* -18 */ "parsed string overflow",
+	/* -19 */ "word name too long",
+	/* -20 */ "write to a read-only location",
+	/* -21 */ "unsupported operation",
+	/* -22 */ "control structure mismatch",
+	/* -23 */ "address alignment exception",
+	/* -24 */ "invalid numeric argument",
+	/* -25 */ "return stack imbalance",
+	/* -26 */ "loop parameters unavailable",
+	/* -27 */ "invalid recursion",
+	/* -28 */ "user interrupt",
+	/* -29 */ "compiler nesting",
+	/* -30 */ "obsolescent feature",
+	/* -31 */ ">BODY used on non-CREATEDd definition",
+	/* -32 */ "invalid name argument",
+	/* -33 */ "block read exception",
+	/* -34 */ "block write exception",
+	/* -35 */ "invalid block number",
+	/* -36 */ "invalid file position",
+	/* -37 */ "file I/O exception",
+	/* -38 */ "non-existent file",
+	/* -39 */ "unexpected end of file",
+	/* -40 */ "invalid BASE for floating-point conversion",
+	/* -41 */ "loss of precision",
+	/* -42 */ "floating-point divide by zero",
+	/* -43 */ "floating-point result out of range",
+	/* -44 */ "floating-point stack overflow",
+	/* -45 */ "floating-point stack underflow",
+	/* -46 */ "floating-point invalid argument",
+	/* -47 */ "compilation word list deleted",
+	/* -48 */ "invalid POSTPONE",
+	/* -49 */ "search-order overflow",
+	/* -50 */ "search-order underflow",
+	/* -51 */ "compilation word list changed",
+	/* -52 */ "control flow stack overflow",
+	/* -53 */ "exception stack overflow",
+	/* -54 */ "floating-point underflow",
+	/* -55 */ "floating-point unidentified fault",
+	/* -56 */ NULL, /* QUIT */
+	/* -57 */ "error in sending or receiving a character",
+	/* -58 */ "[IF], [ELSE] or [THEN] error"
+      },
+    *pfe_throw_code_explanation [] =
+      {
+	/* -2048 */ "no or not matching binary image",
+	/* -2049 */ "binary image too big",
+	/* -2050 */ "out of memory",
+	/* -2051 */ "index out of range",
+      };
+
+  if (-1 - DIM (throw_code_explanation) < code && code <= -1)
+    strcpy (msg, throw_code_explanation [-1 - code]);
+  else if (-2048 < code && code <= -256)
+    sprintf (msg, "[%d] %s", -256 - code, strerror (-256 - code));
+  else if (-2048 - DIM (pfe_throw_code_explanation) < code && code <= -2048)
+    strcpy (msg, pfe_throw_code_explanation [-2048 - code]);
+  else
+    sprintf (msg, "%d THROW unassigned", code);
+}
 
 int
 cAtch (CFA xt)
@@ -1557,7 +1569,7 @@ cAtch (CFA xt)
 static void
 preliminary_throw (int code, ...)
 /*
- * This should never happen, but if it happens while porting pfe
+ * This should not happen, but if it happens while porting pfe
  * to a new machine it prevents a very very unpleasant exit.
  */
 {
@@ -1568,6 +1580,7 @@ static void
 real_throw (int code, ...)
 {
   Except *x = sys.cAtch;
+  char msg [80];
 
   if (x && x->magic == EXCEPTION_MAGIC)
     {
@@ -1581,27 +1594,22 @@ real_throw (int code, ...)
     case THROW_ABORT_QUOTE:
       {
 	va_list p;
-	char *msg;
+	char *addr;
 	int len;
 
 	va_start (p, code);
-	msg = va_arg (p, char *);
+	addr = va_arg (p, char *);
 	len = va_arg (p, int);
 	va_end (p);
-	show_error ("%.*s", len, msg);
+	show_error ("%.*s", len, addr);
       }
     case THROW_ABORT:
       longjmp (abort_dest, 1);
     case THROW_QUIT:
       longjmp (quit_dest, 1);
     }
-  if (-1 - DIM (throw_code_explanation) < code && code <= -1)
-    show_error (throw_code_explanation [-1 - code]);
-  if (-2048 < code && code <= -256)
-    show_error ("[%d] %s", -256 - code, strerror (-256 - code));
-  if (-2048 - DIM (pfe_throw_code_explanation) < code && code <= -2048)
-    show_error (pfe_throw_code_explanation [-2048 - code]);
-  show_error ("%d THROW unassigned", code);
+  throw_msg (code, msg);
+  show_error (msg);
 }
 
 void (*throw) (int, ...) = preliminary_throw;

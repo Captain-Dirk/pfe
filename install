@@ -31,14 +31,13 @@ If you make a port to a UNIX-like system, please try to gather the
 necessary changes in Makefile, sysdep.h and sysdep.c and send them to
 me. I'll include them in the distribution.
 
-If you make a port to another system (like Mac, Amiga, Atari...), you
-better don't even look at the terminal stuff like it is done in
-`src/term-ux.c'. Controlling the screen and keyboard on UNIX is
-complex and probably on your system things are much easier. Check
+If you make a port to another system (like Mac, Amiga, Atari...),
+write at least one new source file for the terminal stuff. Check
 `src/term.h' for which definitions are exported by the terminal driver
-and rewrite them from scratch in another C source file, e.g.
-`src/term-st.c', then set the variable TERMO in Makefile to your
-file's name, e.g. `term-st.o'.
+and rewrite them from scratch e.g. in a file called `src/term-st.c'.
+Then set the variable TERM_O in Makefile to your file's name,
+e.g. `term-st.o'. For an example you better refer to `src/term-emx.c'
+since it is much simpler than `src/term-ux.c'.
 
 Some of the configurable options in `const.h' can be overridden by
 command-line options. You should however set convenient defaults at

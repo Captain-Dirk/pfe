@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -71,28 +71,25 @@ enum ekey_codes			/* The function keys known to pfe */
 };
 
 #define NO_OF_KEYS (EKEY_kC - EKEY_k1 + 1)
-extern char *rawkey_string [];	/* what all those keys really send */
+extern unsigned char *rawkey_string [];	/* what all those keys really send */
 
 /*
- * These variables are physically defined in the terminal driver and
- * initialized by prepare_terminal().
+ * These variables are physically defined in the term.c and
+ * initialized by term-xxx:prepare_terminal().
  * If window size can change, it would be nice if they were kept up to date.
  */
 extern int rows, cols;		/* size of text screen */
 extern int xmax, ymax;		/* size of graphics window in pixels */
 
-int set_interrupt_key (char ch);
-
-void show_tc_strings (void);
+/* Refer to term-ux.c for what these functions are expected to do: */
 
 void interactive_terminal (void);
 void system_terminal (void);
+int set_interrupt_key (char ch);
 int prepare_terminal (void);
 
 int keypressed (void);
 int getch (void);
-int getekey (void);
-int getwskey (void);
 
 void _cputc (int c);
 void cputc (char c);
@@ -120,11 +117,13 @@ void normal (void);
 void underline_on (void);
 void underline_off (void);
 
-/* these are not part of the driver, but system independent, in term.c */
+/* These are not part of the driver, but system independent, in term.c */
 
 int printable (int c);		/* like isprint() for ISO-characters */
 void cputc_printable (char c);	/* like cputc() but certainly visible */
 int change_case (int key);	/* exchange lower case with upper case char */
+int getekey (void);		/* get a character like EKEY */
+int getwskey (void);		/* get a character, for block editor */
 int getckey (void);		/* get a control character mapping it to A-Z */
 
 #endif

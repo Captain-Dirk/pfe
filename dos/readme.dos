@@ -1,0 +1,103 @@
+How to compile and run the Portable Forth Environment for DOS and OS/2
+======================================================================
+
+PFE runs on DOS boxes if
+
+	- a numerical coprocessor is installed (x387 or 486DX)
+	- no DPMI memory management is installed,
+	  i.e. it doesn't work in DOS Boxes of Windows
+
+
+Compilation
+-----------
+
+You don't need to compile PFE for DOS or OS/2 since I did this
+already. If you want to incorporate changes however you can.
+
+To compile the portable Forth environment for use with MS-DOS or
+OS/2 2.x I used the following software:
+
+	emx-0.8g	Eberhard Mattes' port of gcc 2.4.5 to
+			MS-DOS and OS/2 including a DOS extender
+	mak358bx.zip	GNU make 3.58 ported to DOS with djgpp
+	dem120e.zip	DEMACS 1.20 executables i.e.
+			GNU emacs 18.57 ported to DOS with djgpp
+
+On a machine with plenty of extended memory and a huge disk cache this
+set of tools worked quite nicely.
+
+You might want to use the same software although there might be newer
+ports of make and emacs which presumably work even better. You don't
+need the emacs to compile, but if there are any corrections to be
+made, it is handy to have it since it leads you to the compilation
+errors gcc might report.
+
+Armed with all that stuff you should be able to compile the program
+just as the installation hints in the file `INSTALL' describe it,
+i.e. after at least setting the option `EMX' in the MAKEFILE.
+
+Not being an operating system DOS has a restriction on the command
+line length. It forced me to a quick and dirty patch in the makefile:
+Using EMX the final link step is done like this:
+
+$(NAME):	$(OBJECTS)
+		$(CC) $(LDFLAGS) -o $(NAME) '*.o' $(LIBS)
+
+i.e. any object in the directory is linked to pfe. So if you have
+object files in the src-directory you don't want to be linked to pfe,
+remove them.
+
+
+Installation
+------------
+
+PFE now comes with a dedicated EMX terminal driver. So forget about
+termcap. Screen control and function keys should work reliably now.
+
+DOS:
+....
+
+Either put EMX.EXE somewhere in the path or:
+
+	SET EMX=path_to_emx\EMX.EXE
+
+In order for pfe to work it is VERY IMPORTANT that you set the
+following environment variable:
+
+	SET EMXOPT=-acm -p
+
+Fortunately, if you omit it pfe will crash immediately. As far as
+I understood their meaning is:
+	-acm enables the system() call allowing to call external
+	 programs (`EDIT-TEXT', `SYSTEM" DIR"' etc.)
+	-p allows BIOS access for console output
+
+Put PFE.EXE somewhere in the PATH. That's it.
+
+
+OS/2:
+.....
+
+I don't have OS/2. So I quote Eberhard Mattes' EMXRT.DOC:
+
+>>4.1 Summary for impatient OS/2 users
+  ------------------------------------
+
+  1.  Add \emx\dll to LIBPATH (always use the latest copy of the .dll
+      files!)
+
+  2.  Add \emx\bin to PATH
+
+  3.  Reboot<<
+
+Probably if you just want to run pfe (vs. install the whole
+EMX-package with compiler, debugger...) it would suffice if you
+moved EMX.DLL to your existing library directory and reboot.
+
+For full instructions get the package `emxrt.zip' e.g. from
+
+	roxi.rz.fht-mannheim.de:/pub/msdos/gnuish/emx-0.8g/emxrt.zip
+
+
+Enjoy!
+Dirk Zoller

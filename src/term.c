@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -35,6 +35,10 @@
 #include "forth.h"
 #include "term.h"
 
+/* global variables exported by the terminal stuff: */
+
+int rows, cols;			/* size of text screen */
+int xmax, ymax;			/* size of graphics window in pixels */
 
 /* map function and cursor keys to wordstar key sequences or to EKEY codes: */
 
@@ -87,7 +91,7 @@ get_remap_key (Byte *replace [])
     {
       keybuf [n++] = getch ();
       m = -1;
-      for (i = m; ++i <= NO_OF_KEYS; )
+      for (i = m; ++i < NO_OF_KEYS; )
 	{
 	  if (!rawkey_string [i] || !replace [i])
 	    continue;

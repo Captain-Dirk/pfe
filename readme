@@ -128,11 +128,7 @@ If you try this system, please keep in mind that it is still an early
 release. I appreciate every hint to a bug.  Please check for the
 latest version via anonymous ftp from
 
-	roxi.rz.fht-mannheim.de
-
-where the latest version is updated every two weeks or so in the file
-
-	/pub/unix/languages/pfe-?.?.?.tar.Z
+	roxi.rz.fht-mannheim.de:/pub/unix/languages/forth/pfe-?.?.?.tar.Z
 
 Please send suggestions and bug reports via e-mail to
 
@@ -203,7 +199,7 @@ I want to express my gratitude to the people who put their efforts in
 the precise descriptions I found in these documents:
 
  - draft proposed American National Standard -- Programming Languages
-   -- Forth (X3J14 dpANS-6, June ?, 1993)
+   -- Forth (X3J14 dpANS-6, June 30, 1993)
 
  - FORTH-83 Standard (August 1983)
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -36,8 +36,6 @@
 typedef struct Decomp	Decomp;	/* informations for the decompiler */
 typedef struct Semant	Semant;	/* pointer set for state smart words */
 typedef struct Seman2	Seman2;	/* dito for even smarter words like TO */
-
-#define SEMANT_MAGIC	0xAAB9C8D7
 
 enum				/* encodings for what information */
 {				/* follows the compiled word inline */

@@ -11,10 +11,6 @@ I was able to fix these errors and do the following improvements:
 	- Fixed `FLUSH-FILE' now returning the status.
 	- Fixed `BRANCH' and `?BRANCH'.
 	- Fixed `SEE' refusing to show words after `DEBUG word'.
-	- C-source: renamed several variables and structure components
-		for better readability, added macros to access Forth-
-		variables more easily.
-	- Split file support.c in support.c and dictionary.c.
 	- Removed `SAVE' and `RELOAD'. Sorry. They were incorrect.
 	- Added command line options -D to save a dictionary image
 		containing compiled Forth code to a file.
@@ -30,12 +26,21 @@ I was able to fix these errors and do the following improvements:
 		startup.
 	- In const.h: added ISO_CHARSET to enable accents and "umlauts"
 		on all machines supporting them, not only on Linux.
-	- In Makefile: common options separated.
-	- Renamed file term.c to term-ux.c. When porting, please write
-		separate files for completely different machines and set
+	- Added file `unix.c' and moved some unix-idosycrasies there.
+	- Added file `yours.c' for your own primitives.
+	- Added terminal driver for DOS-OS/2-EMX in file `term-emx.c'.
+	- Updated installation hints for DOS users -- please read.
+	- Split file support.c in support.c and dictnry.c.
+	- Split file term.c in term.c and term-ux.c separating system
+		dependencies. When porting, please write separate files
+		term-xxx.c for completely different machines xxx and set
 		variable TERMO in Makefile accordingly.
-	- Renamed catch() to cAtch() since "catch" might become a
-		keyword in C++.
+	- C-source: renamed several variables and structure components
+		for better readability, added macros to access Forth-
+		variables more easily.
+	- C-source: Renamed catch() to cAtch() since "catch" becomes
+		a keyword in C++.
+	- Makefile: common options made default options.
 
 0.9.0 -- 0.9.1
 

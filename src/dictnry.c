@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -109,9 +109,7 @@ forget (char *above)
   if ((Byte *)above < FENCE)
     throw (THROW_INVALID_FORGET);
   /* unchain words in all threads of all word lists: */
-  for (wl = VOC_LINK;		/* i.e. for all word lists */
-       wl != NULL;
-       wl = wl->prev)
+  for (wl = VOC_LINK; wl; wl = wl->prev)
     {
       char **p = wl->thread;
       int i;
@@ -518,7 +516,8 @@ preload_dictionary (void)
     memory_words,	toolkit_words,
     search_words,	string_words,
     forth_83_words,	lpf83_words,
-    misc_words,		debug_words;
+    misc_words,		debug_words,
+    system_words,	your_words;
   static struct words *set [] =
     {
       &core_words,	&block_words,
@@ -528,7 +527,8 @@ preload_dictionary (void)
       &memory_words,	&toolkit_words,
       /*&search_words,*/&string_words,
       &forth_83_words,	&lpf83_words,
-      &misc_words,	&debug_words
+      &misc_words,	&debug_words,
+      &system_words,	&your_words
       };
   Wordl only;			/* scratch ONLY word list */
   char *nfa;			/* to find the real ONLY and FORTH */
@@ -712,7 +712,7 @@ long
 save_dictionary (Dict *d1, Dict *d2, char *fn)
 /*
  * Save entire dictionary to file, return file size.
- * Clobbers the dictionary d2.
+ * Clobbers the dictionary d2. So don't use it afterwards.
  */
 {
   FILE *f;
@@ -740,6 +740,27 @@ save_dictionary (Dict *d1, Dict *d2, char *fn)
   return len;
 }
 
+static void
+fixnames (void)
+{
+  Wordl *wl;
+  int i;
+  char *nfa;
+  Head *hd;
+  Semant *s;
+
+  for (wl = VOC_LINK; wl; wl = wl->prev)
+    for (i = 0; i < THREADS; i++)
+      for (nfa = wl->thread [i]; nfa; nfa = hd->link)
+	/* now nfa runs for all words in the dictionary */
+	{
+	  hd = (Head *)name_to_link (nfa);
+	  s = (Semant *)hd->aux;
+	  if (*nfa & IMMEDIATE && s && s->magic == SEMANT_MAGIC)
+	    ((Semant *)hd->aux)->name = nfa;
+	}
+}
+
 int
 reload_dictionary (char *fn, Dict *dict)
 {
@@ -758,5 +779,6 @@ reload_dictionary (char *fn, Dict *dict)
   if (len != sizeof svhd + svhd.size + svhd.reloc_size)
     return 0;
   relocate ((uCell *)dict, (Byte *)dict + svhd.size, svhd.reloc_size);
+  fixnames ();
   return 1;
 }

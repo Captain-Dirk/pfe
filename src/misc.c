@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1c of 24-Feb-94
+ * This file is version 0.9.2 of 25-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -40,72 +40,6 @@
 #include <string.h>
 #include <setjmp.h>
 #include <errno.h>
-#include <time.h>
-#include <sys/time.h>		/* i -tho */
-
-
-#if defined (LINUX)
-
-/*****************************************************************************/
-/* Linux shared library calls -- KAH 930824				     */
-/*****************************************************************************/
-
-code (uselibrary)
-{
-  *sp = uselib((char *)*sp);
-}
-
-void
-call_c (pcode *sub)
-{
-  int i, high, low, result_type;
-  udCell *tmp;
-  control_word x = *(control_word *)sp++;
-
-  i = x.nargs;
-  result_type = x.restype;
-  tmp = (udCell *)fp;
-  while (i--)
-    {
-      switch (x.argtype)
-	{
-	case DYN_LONGINT:
-	  cpush (*sp++);
-	case DYN_INTEGER:
-	  cpush (*sp++);
-	  break;
-	case DYN_LONGFLOAT:
-	  cpush (tmp->hi);
-	case DYN_FLOAT:
-	  cpush (tmp++->lo);
-	}
-      *(uCell *)&x >>= 2;
-    }
-  exec (sub, high, low);
-  switch (result_type)
-    {
-    case DYN_INTEGER:
-      *--sp = low;
-      break;
-    case DYN_LONGINT:
-      *--sp = low;
-      *--sp = high;
-      break;
-    case DYN_FLOAT:
-      lowfresult (*--tmp);
-      break;
-    case DYN_LONGFLOAT:
-      lowfresult (*--tmp);
-      highfresult (*--tmp);
-    }
-}
-
-code (call_c)
-{
-  call_c ((pcode *)*sp++);
-}
-
-#endif
 
 
 /*****************************************************************************/
@@ -568,6 +502,12 @@ code (standard_io)
 /* more advanced screen control						     */
 /*****************************************************************************/
 
+Code (gotoxy)			/* GOTOXY (x y --) */
+{
+  gotoxy (sp [1], sp [0]);
+  sp += 2;
+}
+
 Code (question_xy)		/* ?XY (-- x y) */
 {				/* returns cursor position on screen */
   int x, y;
@@ -581,7 +521,6 @@ Code (question_xy)		/* ?XY (-- x y) */
 /* these are defined in the driver term.c. */
 /* They are renamed here to satisfy the macro CO(char *, pcode) */
 
-#define termcap_		show_tc_strings
 #define	cls_			clrscr
 #define	clreol_			clreol
 #define	home_			home
@@ -648,23 +587,6 @@ COMPILES (executes, executes_execution,
 /*****************************************************************************/
 
 Cell _argc, _argv;		/* initialized from main.c */
-
-/* defining `#!' to support pfe scripts executed by the kernel: */
-#define ignore_line_ (pcode)refill
-
-Code (clock)			/* CLOCK ( --- ticks )	return clock() */
-{
-  *--sp = clock ();
-}
-
-Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
-{
-  struct timeval tv;
-  struct timezone tz;
-
-  gettimeofday (&tv, &tz);
-  *--sp = (uCell)(tv.tv_sec * 1000000UL + tv.tv_usec);
-}
 
 Code (expand_fn)		/* EXPAND-FN */
 {				/* ( addr1 cnt1 addr2 --- addr2 cnt2 ) */
@@ -801,11 +723,6 @@ COMPILES (system_quote, system_quote_execution,
 
 LISTWORDS (misc) =
 {
-#if defined (LINUX)
-  /* shared libraries */
-  CO ("CALL-C",		call_c),
-  CO ("USELIBRARY",	uselibrary),
-#endif
   /* FIG-Forth */
   OC ("0",		0),
   OC ("1",		1),
@@ -895,7 +812,7 @@ LISTWORDS (misc) =
   SC ("COLS",		cols),
   SC ("XMAX",		xmax),
   SC ("YMAX",		ymax),
-  CO ("TERMCAP",	termcap),
+  CO ("GOTOXY",		gotoxy),
   CO ("?XY",		question_xy),
   CO ("CLS",		cls),
   CO ("CLREOL",		clreol),
@@ -924,15 +841,11 @@ LISTWORDS (misc) =
   OC ("K10",		EKEY_k0),
   CS ("EXECUTES",	executes),
   /* the editors and system hooks: */
-  CO ("#!",		ignore_line),
   SC ("STDIN",		sys.stdIn),
   SC ("STDOUT",		sys.stdOut),
   SC ("STDERR",		sys.stdErr),
   SC ("ARGC",		_argc),
   SC ("ARGV",		_argv),
-  CO ("CLOCK",		clock),
-  OC ("CLK_TCK",	CLOCKS_PER_SEC),
-  CO ("U-SEC",		u_sec),	/* i -tho */
   SC ("BLOCK-FILE",	BLOCK_FILE),
   CO ("EXPAND-FN",	expand_fn),
   CO ("USING",		using),
