@@ -1,4 +1,6 @@
-COMPILING THE PORTABLE FORTH ENVIRONMENT		-*- indented-text -*-
+$Id: INSTALL,v 1.2 1997/01/19 20:34:24 duz Exp $ -*- indented-text -*-
+
+COMPILING THE PORTABLE FORTH ENVIRONMENT
 ########################################
 
 I tried to make porting easy by using ANSI-C or POSIX features
@@ -616,7 +618,7 @@ machines:
 >   # ONLY WITH CC UNDER 4.0.1.  If you are using gcc, then
 >   # you don't need the fix.	spc@pineal.math.fau.edu
 >   ######################################################
-> 
+>
 90a98,103
 >   # CC =	cc
 >   # CC = 	gcc
@@ -632,18 +634,18 @@ machines:
 > *	to work properly.  This bug, is of course, fixed for 4.0.5,
 > *	but we (where I work) can't afford to get the upgrade (at least
 > *	yet), so this patch is here for that.
-> *	
+> *
 > *	But, if you have gcc running under 4.0.1, it will compile this
 > *	correctly, so you don't need the fix in that case.  Since I
 > *	really don't like gcc all that much, I need to use this.
 > *
 > *			spc@pineal.math.fau.edu
 > *********************************************************************/
-> 
+>
 > #ifdef SGIFIX
 >   void sgifix(uCell hi,uCell lo) { uCell c1 = hi; uCell c2 = lo; }
 > #endif
-> 
+>
 178a197,199
 > #       ifdef SGIFIX
 > 	  sgifix(ud->hi,ud->lo);
