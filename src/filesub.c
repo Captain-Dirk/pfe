@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -40,12 +40,11 @@
 #include "nonansi.h"
 #include "missing.h"
 
-
 #if !defined HAVE_ACCESS
 int
 access (const char *fn, int how)
 {
-# if defined HAVE_STAT
+#if defined HAVE_STAT
 
   struct stat st;		/* version using stat() */
 
@@ -53,18 +52,26 @@ access (const char *fn, int how)
     return -1;
   switch (how)
     {
-    case F_OK: return 0;
-    case R_OK: return (st.st_mode & S_IREAD)  ? 0 : -1;
-    case W_OK: return (st.st_mode & S_IWRITE) ? 0 : -1;
-    case X_OK: return (st.st_mode & S_IEXEC)  ? 0 : -1;
+    default:
+      return -1;
+    case F_OK:
+      return 0;
+    case R_OK:
+      return (st.st_mode & S_IREAD) ? 0 : -1;
+    case W_OK:
+      return (st.st_mode & S_IWRITE) ? 0 : -1;
+    case X_OK:
+      return (st.st_mode & S_IEXEC) ? 0 : -1;
     }
 
-# else
+#else
 
   FILE *f;			/* limited version using ANSI-C fopen() */
 
   switch (how)
     {
+    default:
+      return -1;
     case F_OK:
     case R_OK:
       if ((f = fopen (fn, "r")) == NULL)
@@ -80,12 +87,12 @@ access (const char *fn, int how)
       return -1;
     }
 
-# endif
+#endif
 }
 #endif
 
 fpos_t
-fsize (FILE *f)			/* Result: file length, -1 on error */
+fsize (FILE * f)		/* Result: file length, -1 on error */
 {
 #if defined HAVE_FSTAT && defined HAVE_FILENO
 
@@ -99,6 +106,7 @@ fsize (FILE *f)			/* Result: file length, -1 on error */
 #else
 
   fpos_t pos, len;		/* ANSI-C version using fseek()/ftell() */
+
   clearerr (f);
   pos = ftell (f);
   if (pos == -1)
@@ -152,15 +160,15 @@ copy (const char *src, const char *dst, fpos_t limit)
   fpos_t m;
 
   if ((f = fopen (src, "rb")) == NULL)
-    return 0;
+    return (fpos_t)-1;
   if ((g = fopen (dst, "wb")) == NULL)
     {
       fclose (f);
-      return 0;
+      return (fpos_t)-1;
     }
   for (m = limit; m; m -= n)
     {
-      n = (size_t)(BUFSIZ < m ? BUFSIZ : m);
+      n = (size_t) (BUFSIZ < m ? BUFSIZ : m);
       n = fread (buf, 1, n, f);
       if (n == 0 || n != fwrite (buf, 1, n, g))
 	break;
@@ -179,7 +187,7 @@ move (const char *src, const char *dst)
 {
   if (rename (src, dst) == 0)
     return 0;
-  if (copy (src, dst, LONG_MAX) == 0)
+  if (copy (src, dst, LONG_MAX) != -1)
     {
       return remove (src);
     }
@@ -191,7 +199,7 @@ move (const char *src, const char *dst)
 }
 
 static int
-fextend (FILE *f, fpos_t size)	/* make file longer */
+fextend (FILE * f, fpos_t size)	/* make file longer */
 {
   fpos_t n;
 
@@ -219,16 +227,16 @@ extend (const char *fn, fpos_t size)
 
 #ifndef HAVE_TRUNCATE
 int
-truncate (const char *fn, long size)
+truncate (const char *path, long length)
 {
   char tfn[L_tmpnam];
   fpos_t len;
 
   tmpnam (tfn);
-  len = copy (fn, tfn, size);
-  if (len == size && remove (fn) == 0)
+  len = copy (path, tfn, length);
+  if (len == length && remove (path) == 0)
     {
-      return move (tfn, fn);
+      return move (tfn, path);
     }
   else
     {
@@ -248,7 +256,7 @@ resize (const char *fn, fpos_t new_size)
   fpos_t old_size;
 
   old_size = size (fn);
-  if (old_size == (fpos_t)-1)
+  if (old_size == (fpos_t) - 1)
     return -1;
   if (old_size <= new_size)
     return extend (fn, new_size);

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -33,9 +33,12 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <signal.h>
 
 #define OFFSET(X,C)	(int)((char *)&(X.C) - (char *)&(X))
 #define CELLSIZE	(sizeof (void *))
+
+void sig_hdl (int sig) {}
 
 int
 main ()
@@ -45,28 +48,33 @@ main ()
       char c[sizeof (long)];
       int i;
       long l;
-    } t;
+    }
+  t;
   struct
     {
       char c;
       int i;
-    } ti;
+    }
+  ti;
   struct
     {
       char c;
       long l;
-    } tl;
+    }
+  tl;
   struct
     {
       char c;
       float f;
-    } tf;
+    }
+  tf;
   struct
     {
       char c;
       double d;
-    } td;
-  int cellalign;
+    }
+  td;
+  int cellalign, sfloatalign, dfloatalign;
 
   memset (t.c, 0, sizeof t.c);
   /*
@@ -79,6 +87,7 @@ main ()
       puts ("#define CELL_TYPE int");
       if (sizeof (short) == sizeof (int) / 2)
 	  puts ("#define HALF_CELL_TYPE short");
+
       else
 	puts ("#define HALF_CELL_TYPE char");
     }
@@ -91,6 +100,7 @@ main ()
 	  puts ("#define HALF_CELL_TYPE int");
       else if (sizeof (short) == sizeof (long) / 2)
 	  puts ("#define HALF_CELL_TYPE short");
+
       else
 	puts ("#define HALF_CELL_TYPE char");
     }
@@ -108,11 +118,31 @@ main ()
   /*
    * Determine alignment restrictions:
    */
+  printf ("#define CELLSIZE %d\n", (int)CELLSIZE);
+  printf ("#define SFLOATSIZE %d\n", (int)sizeof (float));
+  printf ("#define DFLOATSIZE %d\n", (int)sizeof (double));
+
+  sfloatalign = OFFSET (tf, f);
+  dfloatalign = OFFSET (td, d);
+
+  if (cellalign < CELLSIZE)
+    cellalign = CELLSIZE;
+  if (sfloatalign < cellalign)
+    sfloatalign = cellalign;
+  if (dfloatalign < sfloatalign)
+    dfloatalign = sfloatalign;
+
   printf ("#define CELL_ALIGN %d\n", cellalign);
-  printf ("#define SFLOAT_ALIGN %d\n",
-	  cellalign < OFFSET (tf, f) ? OFFSET (tf, f) : cellalign);
-  printf ("#define DFLOAT_ALIGN %d\n",
-	  cellalign < OFFSET (td, d) ? OFFSET (td, d) : cellalign);
+  printf ("#define SFLOAT_ALIGN %d\n", sfloatalign);
+  printf ("#define DFLOAT_ALIGN %d\n", dfloatalign);
+
+  /*
+   * Determine if signals must be reinstalled:
+   */
+  signal (SIGTERM, sig_hdl);
+  raise (SIGTERM);
+  if (signal (SIGTERM, SIG_DFL) == sig_hdl)
+    puts ("#define KEEPS_SIGNALS 1");
 
   return 0;
 }

@@ -1,16 +1,5 @@
-@node , Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
-@chapter 
-@c #####################################################################
-@cindex 
+@node Handling Files, Using block files, Strings, Top
+@chapter Handling Files
+@cindex Files
 
-
-@node , , , 
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
-@section 
-@c =====================================================================
-@cindex highlighting
-@cindex 
 

@@ -29,10 +29,10 @@ rem ------------------------------
 
 c:
 rm -rf /pfe
-md \pfe
-md \pfe\lib
-md \pfe\lib\help
-cd \pfe\lib\help
+md \lib
+md \lib\pfe
+md \lib\pfe\help
+cd \lib\pfe\help
 copy e:help\*.hlp
 bash -c "e:bin/EMX/helpidx -o index *.hlp"
 copy index e:bin\EMX

@@ -3,14 +3,16 @@
 #
 
 # My FreeBSD came with gcc-2.4.5 which dies in floating.c when register
-# variables are enabled. Enable them if you have another gcc.
+# variables are enabled. Comment out -DUSE_REGS if you use this compiler.
 
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 SYSTEM	= FreeBSD
 
 CC	= gcc -pipe -Wall
-OPTIM	= -m486 -O2 -fomit-frame-pointer# -DUSE_REGS
+OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS
 DEBUG	= -g
 
 CL	= $(CC)
@@ -18,7 +20,7 @@ CPP	= $(CC) -E
 
 OPTIONS	= -D_BSD -DUSE_TERMCAP
 STRIP	= -s
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= -static
 LIBS	= -ltermcap -lm

@@ -7,8 +7,8 @@
 #
 #	sh ./config.sh [system]
 #
-#   If your `sh' doesn't know shell functions, then use ksh, ash,
-#   bash or zsh.
+#   If your `sh' doesn't know shell functions, then use ksh or one of
+#   the many free shells ash, bash, pd-ksh or zsh.
 #   On OS/2 I used bash112 (ms_shell doesn't work) but I got errors as
 #   long as this script contained carriage returns. After changing all
 #   CF/LF to LF only (recode ibmpc:latin1) everything was fine.
@@ -29,7 +29,7 @@
 #	  WATCOM	Watcom C, set TARGET in the Makefile!
 #	* AIX1		AIX version 1.2 on PS/2
 #	* AIX3		AIX version 3.x on RS/6000
-#	* HPUX		HP-UX 8.x or later
+#	* HPUX		HP-UX 8.x or later on HP900/4x or HP9000/[78]x
 #	* NeXTstep	for Intel
 #	* SunOS		SunOS 4.3, maybe also Solaris 2.3
 #	* ULTRIX	DEC ULTRIX RISC 4.3 on DecStation
@@ -80,14 +80,23 @@ esac
 
 case $system in
   AIX)
+    # two versions are supported
     case `uname -m` in
       i?86) system=AIX1 ;;
       *)    system=AIX3 ;;
-    esac ;;
+    esac
+    ;;
   HP-UX)
-    system=HPUX ;;
+    case `uname -m` in
+      9000/[34]*) system=HPUX68K  ;;
+      9000/[78]*) system=HPUXRISC ;;
+    esac
+    ;;
+  NeXTStep)
+    # Convert uname output for NeXTStep on Next hardware.
+    system=NeXTstep ;;
 esac
-echo "Configuring pfe for $system." >&2
+echo "Configuring pfe for $system..." >&2
 
 
 #
@@ -116,5 +125,5 @@ else
   . ./guesscfg.sh $system > config.h
 fi
 
-echo "config finished" >&2
+echo "Configuration created." >&2
 exit 0

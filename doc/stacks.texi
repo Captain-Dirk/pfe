@@ -1,16 +1,11 @@
-@node , Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
-@chapter 
-@c #####################################################################
-@cindex 
+@node The Stacks, Variables and Memory, Talk to Forth, Top
+@chapter The Stacks
 
 
-@node , , , 
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
-@section 
-@c =====================================================================
-@cindex highlighting
-@cindex 
+@menu
+* The data stack::              
+@end menu
+
+@node The data stack,  , The Stacks, The Stacks
+@section The data stack
 

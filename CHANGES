@@ -10,6 +10,15 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.11 -- 0.9.12
+
+	- Extracted the glossary parts from dpANS6 for online help.
+	- Fixed install target in Makefile.
+	- Fixed several of the rewritten file access words.
+	- Fixed several details in guesscfg.sh
+	- Finally runs on NeXTstep (without -posix option).
+	- Uses global register variables on M68K CPU now.
+
 0.9.10 -- 0.9.11
 
 	- Completely rewrote configuration, hopefully more reliable now.

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,6 +31,7 @@
  * (duz 09Oct94)
  */
 
+/* *INDENT-OFF* */
 
 #ifndef __VIRTUAL_H
 #define __VIRTUAL_H
@@ -60,7 +61,15 @@
 #   define REGLP "17"
 #   define REGFP "18"
 
-# elif defined HPUX
+# elif defined HPUX68K
+
+#   define REGIP "%a3"
+#   define REGSP "%a4"
+#   define REGRP "%a5"
+#   define REGW  "%d4"
+#   define REGLP "%d5"
+
+# elif defined HPUXRISC
 
 #   define REGIP "%r13"
 #   define REGSP "%r14"
@@ -100,9 +109,9 @@
 typedef CELL_TYPE		Cell;	/* a stack item */
 typedef unsigned CELL_TYPE	uCell;	/* dito unsigned */
 typedef struct
-	{ uCell hi, lo; }	udCell;	/* dito, double precision unsigned */
-typedef struct
 	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
+typedef struct
+	{ uCell hi, lo; }	udCell;	/* dito, double precision unsigned */
 
 typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,8 +27,8 @@
  * Thank You.
  */
 /*
- * file.c ---		The Optional File-Access Word Set and
- *			File-Access Extension Words.
+ * file.c ---         The Optional File-Access Word Set and
+ *                      File-Access Extension Words.
  * (duz 12Jul93)
  */
 
@@ -40,7 +40,6 @@
 
 #include "missing.h"
 
-
 Code (bin)
 {
   *sp += FMODE_BIN;
@@ -48,25 +47,26 @@ Code (bin)
 
 Code (close_file)
 {
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
+
   sp[0] = close_file (fid) ? errno : 0;
 }
 
 Code (create_file)
 {
-  char *fn = (char *)sp[2];	/* c-addr, name */
+  char *fn = (char *) sp[2];	/* c-addr, name */
   uCell u = sp[1];		/* length of name */
   Cell fam = sp[0];		/* file access mode */
   File *fid = create_file (fn, u, fam);
 
   sp += 1;
-  sp[1] = (Cell)fid;
+  sp[1] = (Cell) fid;
   sp[0] = fid ? 0 : errno;
 }
 
 Code (delete_file)
 {
-  char *fn = (char *)sp[1];	/* c-addr, name */
+  char *fn = (char *) sp[1];	/* c-addr, name */
   uCell u = sp[0];		/* length of name */
   char fnz[PATH_LENGTH];	/* to store name in ascii-z format */
 
@@ -77,7 +77,7 @@ Code (delete_file)
 
 Code (file_position)
 {
-  File *fid = (File *)sp[0];	/* file-id */
+  File *fid = (File *) sp[0];	/* file-id */
   fpos_t pos = ftell (fid->f);
   udCell ud;
 
@@ -92,12 +92,12 @@ Code (file_position)
       ud.lo = ud.hi = UCELL_MAX;
       sp[0] = errno;		/* ior */
     }
-  *(udCell *)&sp[1] = ud;	/* ud */
+  *(udCell *) &sp[1] = ud;	/* ud */
 }
 
 Code (file_size)
 {
-  File *fid = (File *)sp[0];	/* fileid */
+  File *fid = (File *) sp[0];	/* fileid */
   fpos_t size = fsize (fid->f);
   udCell ud;
 
@@ -112,39 +112,40 @@ Code (file_size)
       ud.lo = ud.hi = UCELL_MAX;
       sp[0] = errno;		/* ior */
     }
-  *(udCell *)&sp[1] = ud;	/* ud */
+  *(udCell *) &sp[1] = ud;	/* ud */
 }
 
 Code (include_file)
 {
-  include_file ((File *)*sp++);
+  include_file ((File *) *sp++);
 }
 
 Code (included)
 {
-  char *fn = (char *)sp[1];	/* c-addr, name */
+  char *fn = (char *) sp[1];	/* c-addr, name */
   uCell u = sp[0];		/* length of name */
+
   sp += 2;
   included (fn, u);
 }
 
 Code (open_file)
 {
-  char *fn = (char *)sp[2];	/* c-addr, name */
+  char *fn = (char *) sp[2];	/* c-addr, name */
   uCell u = sp[1];		/* length of name */
   Cell fam = sp[0];		/* file access mode */
   File *fid = open_file (fn, u, fam);
 
   sp += 1;
-  sp[1] = (Cell)fid;
+  sp[1] = (Cell) fid;
   sp[0] = fid ? 0 : errno;
 }
 
 Code (read_file)
 {
-  char *c_addr = (char *)sp[2];
+  char *c_addr = (char *) sp[2];
   uCell u = sp[1];
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
   Cell r = read_file (c_addr, &u, fid);
 
   sp += 1;
@@ -154,9 +155,9 @@ Code (read_file)
 
 Code (read_line)
 {
-  char *c_addr = (char *)sp[2];
+  char *c_addr = (char *) sp[2];
   uCell u = sp[1];
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
   Cell ior;
   int r = read_line (c_addr, &u, fid, &ior);
 
@@ -167,7 +168,7 @@ Code (read_line)
 
 Code (reposition_file)
 {
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
   fpos_t pos = UDC2UL (sp[1], sp[2]);
 
   sp += 2;
@@ -176,21 +177,21 @@ Code (reposition_file)
 
 Code (resize_file)
 {
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
   fpos_t size = UDC2UL (sp[1], sp[2]);
 
   sp += 2;
   if (resize_file (fid, size) != 0)
     *sp = errno;
   else
-    *sp = 0, fid->size = (uCell)(size / BPBUF);
+    *sp = 0, fid->size = (uCell) (size / BPBUF);
 }
 
 Code (write_file)
 {
-  char *c_addr = (char *)sp[2];
+  char *c_addr = (char *) sp[2];
   uCell u = sp[1];
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
 
   sp += 2;
   sp[0] = write_file (c_addr, u, fid);
@@ -198,9 +199,9 @@ Code (write_file)
 
 Code (write_line)
 {
-  char *c_addr = (char *)sp[2];
+  char *c_addr = (char *) sp[2];
   uCell u = sp[1];
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
 
   sp += 2;
   if ((sp[0] = write_file (c_addr, u, fid)) == 0)
@@ -209,7 +210,8 @@ Code (write_line)
 
 Code (file_status)
 {
-  int mode = file_access ((char *)sp[1], sp[0]);
+  int mode = file_access ((char *) sp[1], sp[0]);
+
   if (mode == -1)
     {
       sp[1] = 0;
@@ -224,11 +226,11 @@ Code (file_status)
 
 Code (flush_file)
 {
-  File *fid = (File *)sp[0];
+  File *fid = (File *) sp[0];
 
   if (BLOCK_FILE == fid)
     {
-      save_buffers_();
+      save_buffers_ ();
       sp[0] = 0;
     }
   else
@@ -244,13 +246,13 @@ Code (rename_file)
 {
   char oldnm[PATH_LENGTH], newnm[PATH_LENGTH];
 
-  store_filename ((char *)sp[3], sp[2], oldnm, sizeof oldnm);
-  store_filename ((char *)sp[1], sp[0], newnm, sizeof newnm);
+  store_filename ((char *) sp[3], sp[2], oldnm, sizeof oldnm);
+  store_filename ((char *) sp[1], sp[0], newnm, sizeof newnm);
   sp += 3;
   *sp = rename (oldnm, newnm) ? errno : 0;
 }
 
-
+/* *INDENT-OFF* */
 LISTWORDS (file) =
 {
   CO ("BIN",		bin),

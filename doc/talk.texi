@@ -1,0 +1,191 @@
+@node Talk to Forth, The Stacks, Top, Top
+@chapter The dialog with the Forth system
+
+Forth is interactive, you can talk to it. You can enter definitions that
+can be used immediately after they are entered completely.
+
+@menu
+* The "ok"-prompt::             How Forth prompts for input.
+* Words and Numbers::           What Forth looks for in your input.
+* Words are executed::          How to do simple actions.
+* Compiling new words::         How to build simple new definitions.
+@end menu
+
+@node The "ok"-prompt, Words and Numbers, Talk to Forth, Talk to Forth
+@subsection The "ok"-prompt
+
+One peculiarity of Forth is that it doesn't prompt you for input.
+Instead it praises you for entering a good line of input with the
+@code{ok}
+@cindex ok-Prompt
+prompt. An empty line is a good line. So if you want to check if your
+Forth system is alive and well, simply type @key{<return>}. If it prints
+-- on the same line -- one space and @code{ok} then it is ready for
+you. Your next input is expected on the next line.
+
+@example
+@key{<return>} ok
+_
+@end example
+
+@node Words and Numbers, Words are executed, The "ok"-prompt, Talk to Forth
+@subsection Words and Numbers
+
+When reading your input Forth looks for tokens separated by
+whitespace. Almost no further syntax
+@cindex syntax, basics
+analysis takes place. Basically such a token can be one of two things:
+A @dfn{word} or a number.
+
+@dfn{Word}
+@cindex word
+is the term for a definition of any kind. Words are stored in the
+@dfn{Dictionary}
+@cindex dictionary
+where they can be looked up by the Forth system.
+
+Having read a token, Forth tries to look it up in the dictionary. Not
+the whole dictinary is searched but only a subset defined by the active
+@dfn{search order}.
+@cindex search order
+The first occurrence of the token in the search order of the dictionary
+is taken as the definition of the entered word.
+
+If the token cannot be found in the active search order of the
+dictionary then it is not considered a word. Next Forth tries to convert
+it to a number. If the token can be converted to a number then this
+number is placed on the data stack.
+
+If the token is neither a word nor a number then it is an error and
+reported as such.
+
+@node Words are executed, Compiling new words, Words and Numbers, Talk to Forth
+@subsection Executing Words
+
+When numbers are put on the stack, what happens to the words found in
+the input stream? Unless you are about defining a new word (see below)
+they are @emph{executed}.
+
+Each word is associated a meaning, i.e. an action it performs when
+executed, the word's @dfn{execution semantics}.
+@cindex execution semantics
+@cindex semantics, execution
+
+When the only syntax analysis a Forth systems performs is separating
+space-delimited tokens then a word can contain any character with the
+exception of white-space. For instance @code{+} is a good name for a
+word. The word @code{+} in fact exists and its execution semantics is to
+add the two topmost items in the data stack and replace them by their
+result.
+
+Let's put two numbers on the data stack and add them.
+
+@example
+@b{1234 8765 +} ok
+_
+@end example
+
+Where is the result? On top of the data stack. To print the topmost
+number from the data stack and remove it use the word @code{.}:
+@findex . ( n -- )
+
+@example
+@b{.} 9999 ok
+_
+@end example
+
+Let's see if the operands are still on the stack:
+
+@example
+@b{.} 0 
+Error: "." stack underflow
+.
+^
+_
+@end example
+
+Obviously not. Forth tried however to print and remove a number from the
+stack (the @code{0} above) and ran into the error condition that the
+stack contained -1 elements. After an error is reported the stack is
+reset to empty.
+
+A better way to see what's on the stack is the word @code{.S}
+@findex .S ( -- )
+
+@example
+.s <stacks empty> ok
+1 2 3 ok
+.s 
+          3 [00000003] 
+          2 [00000002] 
+          1 [00000001] ok
++ + . 6 ok
+.s <stacks empty> ok
+_
+@end example
+
+@code{.S} @emph{nondestructively} prints all numbers on the stack. In
+@b{pfe} the numbers are printed both in decimal and in hex. The topmost
+stack element is printed first.
+
+Try the following:
+
+@example
+9 8 7 6 5 4 3 2 1 ok
+* .S
+@end example
+
+reenter the second line several times.
+
+@node Compiling new words,  , Words are executed, Talk to Forth
+@subsection Compiling new words
+
+Programming in Forth means adding words to the dictionary. When adding a
+new word every word already in the dictionary can be used by adding it's
+execution semantics to the execution semantics of the newly created
+word.
+
+Programming an application in Forth means building bottom up a
+hierarchy of words until a single word or a small set of application
+specific words solves the problem.
+
+When Forth is about building a new word it's in @dfn{compiling}
+state. The usual way to build a new word and enter compiling state is
+using the word @code{:} (``colon'') like this:
+
+@example
+: PRINT-SUM  + . ;
+@end example
+
+In this example
+
+@table @code
+@item :
+reads the following white-space delimited token and creates a new
+definition named @code{PRINT-SUM}. Then enters compilation state. From
+now on each word is not executed but compiled.
+@cindex compilation semantics
+This means that not the execution semantics is performed but an
+alternative compilation semantics.
+@item +
+@itemx .
+the compilation semantics of @code{+} and @code{.} is to add their
+respective execution semantics to the word in creation.
+@item ;
+the compilation semantics of @code{;} is to finish compilation of the
+word defined by the preceeding @code{:}.
+@end table
+
+The compilation semantics of most words is to add their execution
+semantics to the compiled word. There must be some special words too
+with other compilation semantics like @code{;} in order to control the
+compilation.
+
+Now we have a new word named @code{PRINT-SUM} which has both the
+execution semantics of @code{+} and @code{.}. Instead of the sequence
+@code{+ .} we can furtheron say @code{PRINT-SUM}:
+
+@example
+@b{1234 8765 + .} 9999 ok
+@b{1234 8765 PRINT-SUM} 9999 ok
+@end example

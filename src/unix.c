@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -36,6 +36,8 @@
 
 #include "forth.h"
 #include "support.h"
+
+#include <time.h>
 
 #include "nonansi.h"
 #include "missing.h"
@@ -140,7 +142,7 @@ Code (call_c)
 #endif /* Linux shared library calls */
 
 
-#if !defined EMX
+#if !(defined(EMX) || defined(WATCOM))
 
 /* defining `#!' to support forth scripts executed by the unix kernel: */
 #define ignore_line_ (pCode)refill
@@ -168,7 +170,7 @@ LISTWORDS (system) =
   CO ("USELIBRARY",	uselibrary),
 #endif
 
-#if !defined EMX
+#if !(defined(EMX) || defined(WATCOM))
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
 #endif

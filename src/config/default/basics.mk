@@ -17,7 +17,8 @@ x	= /
 RM	= rm -f
 CP	= cp -p
 MV	= mv
+MD	= mkdir -p
 
-TRASH	= core *.core a.out *.bak *~ '\#'*'\#'
+TRASH	= core *.core a.out *.bak *~
 
 

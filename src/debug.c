@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * debug.c ---	analyze compiled code
+ * debug.c ---        analyze compiled code
  * (duz 26Aug93)
  */
 
@@ -40,16 +40,15 @@
 #include <string.h>
 
 #include "missing.h"
-
 
 /************************************************************************/
-/* decompiler								*/
+/* decompiler                                                           */
 /************************************************************************/
 
 #ifdef WRONG_SPRINTF		/* provision for buggy sprintf (SunOS) */
-# define SPRFIX(X) strlen(X)
+#define SPRFIX(X) strlen(X)
 #else
-# define SPRFIX(X) X
+#define SPRFIX(X) X
 #endif
 
 static int debugging, level, maxlevel;
@@ -57,7 +56,7 @@ static long opcounter;
 static short locals[10];
 
 static Xt *
-decompile_word (Xt * ip, char *p, Decomp * d)
+decompile_word (Xt *ip, char *p, Decomp *d)
 {
   static Decomp default_style = {SKIPS_NOTHING, 0, 0, 0, 0, 0};
   Xt xt = *ip++;
@@ -125,6 +124,7 @@ decompile_word (Xt * ip, char *p, Decomp * d)
     case SKIPS_CELL:
     case SKIPS_OFFSET:
       INC (ip, Cell);
+
     default:
       sprintf (p, "%.*s ", *nfa & 0x1F, nfa + 1);
       return ip;
@@ -132,6 +132,7 @@ decompile_word (Xt * ip, char *p, Decomp * d)
       sprintf (p, "%s. ",
 	       str_d_dot_r (*(dCell *) ip, buf + sizeof buf, 0, BASE));
       INC (ip, dCell);
+
       return ip;
     case SKIPS_FLOAT:
 #if DFLOAT_ALIGN > CELL_ALIGN
@@ -140,6 +141,7 @@ decompile_word (Xt * ip, char *p, Decomp * d)
 #endif
       sprintf (p, "%g ", *(double *) ip);
       INC (ip, double);
+
       return ip;
     case SKIPS_STRING:
       sprintf (p, "%.*s %.*s\" ",
@@ -150,6 +152,7 @@ decompile_word (Xt * ip, char *p, Decomp * d)
     case SKIPS_2STRINGS:
       {
 	Byte *s1 = (Byte *) ip;
+
 	SKIP_STRING;
 	sprintf (p, "%.*s %.*s %.*s ",
 		 *nfa & 0x1F, nfa + 1, (int) *s1, s1 + 1,
@@ -161,7 +164,7 @@ decompile_word (Xt * ip, char *p, Decomp * d)
 }
 
 static void
-decompile_rest (Xt * ip, int nl, int indent)
+decompile_rest (Xt *ip, int nl, int indent)
 {
   char buf[0x80];
   Seman2 *s;
@@ -277,32 +280,29 @@ decompile (char *nfa, Xt xt)
     outs ("IMMEDIATE ");
 }
 
-
 /************************************************************************/
-/* debugger								*/
+/* debugger                                                             */
 /************************************************************************/
 
 char
 category (pCode p)
 {
-  if (p == colon_runtime
-      || p == debug_colon_runtime)
+  if (p == colon_runtime || p == debug_colon_runtime)
     return ':';
   if (p == create_runtime)
-    return 'v';
-  if (p == constant_runtime)
-    return 'c';
+    return 'V';
+  if (p == constant_runtime || p == two_constant_runtime)
+    return 'C';
   if (p == sysvar_runtime)
-    return 's';
+    return 'v';
   if (p == sysconst_runtime)
     return 'c';
   if (p == vocabulary_runtime)
-    return 'w';
-  if (p == does_defined_runtime
-      || p == debug_does_defined_runtime)
-    return 'd';
+    return 'W';
+  if (p == does_defined_runtime || p == debug_does_defined_runtime)
+    return 'D';
   if (p == marker_runtime)
-    return 'm';
+    return 'M';
   /* must be primitive */ return 'p';
 }
 
@@ -313,7 +313,7 @@ prompt_col (void)
 }
 
 static void
-display (Xt * ip)
+display (Xt *ip)
 {
   Decomp style;
   char buf[80];
@@ -333,7 +333,7 @@ display (Xt * ip)
 }
 
 static void
-interaction (Xt * ip)
+interaction (Xt *ip)
 {
   int c;
 
@@ -400,14 +400,14 @@ interaction (Xt * ip)
 	  continue;
 	case 'h':
 	case '?':
-	  outf ("\nDown,  'x', 'k', CR\t""execute word"
-		"\nRight, 'd', 'l'\t\t"	 "single step word"
-		"\nLeft,  's', 'j'\t\t"	 "finish word w/o single stepping"
-		"\nSpace\t\t\t"		 "SEE word to be executed"
-		"\n'C'\t\t\t"		 "display operation counter"
-		"\n'R'\t\t\t"		 "reset operation counter"
-		"\n'Q'\t\t\t"		 "QUIT"
-		"\n'?', 'H'\t\t"	 "this message"
+	  outf ("\nDown,  'x', 'k', CR\t" "execute word"
+		"\nRight, 'd', 'l'\t\t" "single step word"
+		"\nLeft,  's', 'j'\t\t" "finish word w/o single stepping"
+		"\nSpace\t\t\t" "SEE word to be executed"
+		"\n'C'\t\t\t" "display operation counter"
+		"\n'R'\t\t\t" "reset operation counter"
+		"\n'Q'\t\t\t" "QUIT"
+		"\n'?', 'H'\t\t" "this message"
 		"\n");
 	  continue;
 	}
@@ -466,6 +466,7 @@ single_step (void)		/* single stepping */
       {
 #ifdef W
 	Xt w = *ip++;		/* ip is register but W isn't */
+
 	(*w) ();
 #else
 	W = *ip++;		/* ip and W are same: register or not */

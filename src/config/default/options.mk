@@ -6,7 +6,9 @@
 # Read file `TUNING' for the meaning of -DUSE_REGS.
 
 # Where you store online help files and other stuff. Defaults to
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 SYSTEM	= UNIX
 
@@ -17,9 +19,9 @@ DEBUG	= -g
 CL	= $(CC)
 CPP	= $(CC) -E
 
-OPTIONS	= # -D_BSD
+OPTIONS	=# -D_BSD
 STRIP	= -s
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 
 LIBS	= -ltermcap -lm

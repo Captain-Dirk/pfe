@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * search.c ---	The Optional Search Order Word Set
+ * search.c ---       The Optional Search Order Word Set
  * (duz 09Jul93)
  */
 
@@ -39,15 +39,14 @@
 
 #include "missing.h"
 
-
 code (definitions)
 {
-  CURRENT = CONTEXT [0];
+  CURRENT = CONTEXT[0];
 }
 
 Code (get_current)
 {
-  *--sp = (Cell)CURRENT;
+  *--sp = (Cell) CURRENT;
 }
 
 Code (get_order)
@@ -55,9 +54,9 @@ Code (get_order)
   Wordl **p;
   Cell n = 0;
 
-  for (p = &CONTEXT [ORDER_LEN]; --p >= CONTEXT; )
+  for (p = &CONTEXT[ORDER_LEN]; --p >= CONTEXT;)
     if (*p)
-      *--sp = (Cell)*p, n++;
+      *--sp = (Cell) *p, n++;
   *--sp = n;
 }
 
@@ -65,23 +64,23 @@ Code (search_wordlist)
 {
   char *nfa;
 
-  nfa = search_wordlist ((char *)sp [2], sp [1], (Wordl *)sp [0]);
+  nfa = search_wordlist ((char *) sp[2], sp[1], (Wordl *) sp[0]);
   if (nfa == NULL)
     {
       sp += 2;
-      sp [0] = 0;
+      sp[0] = 0;
     }
   else
     {
       sp += 1;
-      sp [0] = *nfa & IMMEDIATE ? 1 : -1;
-      sp [1] = (Cell)name_from (nfa);
+      sp[0] = *nfa & IMMEDIATE ? 1 : -1;
+      sp[1] = (Cell) name_from (nfa);
     }
 }
 
 Code (set_current)
 {
-  CURRENT = (Wordl *)*sp++;
+  CURRENT = (Wordl *) *sp++;
 }
 
 Code (set_order)
@@ -90,17 +89,17 @@ Code (set_order)
 
   if (n == -1)			/* minimum search order */
     n = 0;			/* equals cleared search order */
-  if ((uCell)n > ORDER_LEN)
+  if ((uCell) n > ORDER_LEN)
     tHrow (THROW_SEARCH_OVER);
   for (i = 0; i < n; i++)
-    CONTEXT [i] = (Wordl *)*sp++;
-  for ( ; i < ORDER_LEN; i++)
-    CONTEXT [i] = NULL;
+    CONTEXT[i] = (Wordl *) *sp++;
+  for (; i < ORDER_LEN; i++)
+    CONTEXT[i] = NULL;
 }
 
 Code (wordlist)
 {
-  *--sp = (Cell)word_list ();
+  *--sp = (Cell) word_list ();
 }
 
 /* Search order extension words ============================================ */
@@ -109,30 +108,31 @@ code (also)
 {
   int i;
 
-  if (CONTEXT [ORDER_LEN - 1])
+  if (CONTEXT[ORDER_LEN - 1])
     tHrow (THROW_SEARCH_OVER);
-  for (i = ORDER_LEN; --i > 0; )
-    CONTEXT [i] = CONTEXT [i - 1];
+  for (i = ORDER_LEN; --i > 0;)
+    CONTEXT[i] = CONTEXT[i - 1];
 }
 
 void
 only_runtime (void)
 {
   ZERO (CONTEXT);
-  CONTEXT [0] = CURRENT = ONLY;
+  CONTEXT[0] = CURRENT = ONLY;
 }
 
 Code (order)
 {
   int i;
 
-  get_order_();
-  for (i = *sp++; --i >= 0; )
+  get_order_ ();
+  for (i = *sp++; --i >= 0;)
     {
-      Wordl *w = (Wordl *)*sp++;
+      Wordl *w = (Wordl *) *sp++;
+
       dot_name (to_name (BODY_FROM (w)));
     }
-  cr_();
+  cr_ ();
   dot_name (to_name (BODY_FROM (ONLY)));
   dot_name (to_name (BODY_FROM (CURRENT)));
 }
@@ -142,10 +142,10 @@ Code (previous)
   int i;
 
   for (i = 0; i < ORDER_LEN - 1; i++)
-    CONTEXT [i] = CONTEXT [i + 1];
-  CONTEXT [i] = NULL;
+    CONTEXT[i] = CONTEXT[i + 1];
+  CONTEXT[i] = NULL;
   for (i = 0; i < ORDER_LEN; i++)
-    if (CONTEXT [i])
+    if (CONTEXT[i])
       return;
   tHrow (THROW_SEARCH_UNDER);
 }
@@ -160,6 +160,7 @@ code (reset_order)
   memcpy (CONTEXT, DEFAULT_ORDER, sizeof (CONTEXT));
 }
 
+/* *INDENT-OFF* */
 LISTWORDS (search) =
 {
   CO ("DEFINITIONS",	definitions),

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -45,25 +45,6 @@
 #include "missing.h"
 
 
-static void
-strpush (const char *s)
-{
-  if (s)
-    *--sp = (Cell)s, *--sp = strlen (s);
-  else
-    *--sp = 0, *--sp = 0;
-}
-
-Code (argv)
-{
-  uCell n = *sp++;
-
-  if (n < app_argc)
-    strpush (app_argv [n]);
-  else
-    strpush (NULL);
-}
-
 #ifdef HAVE_PID
 Code (getpid)	{ *--sp = (Cell)getpid (); }
 #endif
@@ -83,6 +64,7 @@ Code (umask)	{ *sp = (Cell)umask (*sp); }
 
 Code (home)	{ strpush (getenv ("HOME")); }
 Code (user)	{ strpush (getenv ("USER")); }
+
 Code (cwd)	{ strpush (getcwd (pocket (), PATH_LENGTH)); }
 
 Code (pwd)
@@ -149,8 +131,9 @@ Code (X)					\
     }						\
   else						\
     {						\
-      strcpy (pocket (), word (' '));		\
-      do_two (pocket (), word (' '), X);	\
+      char *p = pocket ();			\
+      strcpy (p, word (' '));			\
+      do_two (p, word (' '), X);		\
     }						\
 }						\
 COMPILES (X, APPEND(X,_execution),		\
@@ -245,8 +228,6 @@ SHWORD2(link);
 
 LISTWORDS (shell) =
 {
-  SC ("ARGC",           app_argc),
-  CO ("ARGV",           argv),
 #ifdef HAVE_PID
   CO ("$$",		getpid),
 #endif

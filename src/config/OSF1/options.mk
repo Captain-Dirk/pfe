@@ -2,7 +2,9 @@
 # OSF1/options.mk ---	part of Makefile PFE, compiler options for DEC OSF/1
 #			on an Alpha workstation.
 
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 # No problems with the DEC compiler or gcc.
 # Global register variables work fine. Thus gcc is recommended.
@@ -22,7 +24,7 @@ CPP	= $(CC) -E
 
 STRIP	= -s
 OPTIONS	= -D_BSD -DUSE_TERMCAP
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 
 LIBS	= -ltermlib -lm

@@ -10,7 +10,7 @@
 # Please read file INSTALL for the constants you should define in `config.h'.
 #
 
-echo "guessing config.h for ${system=$1}" >&2
+echo "guessing config.h for ${system:=$1}" >&2
 
 if [ $system = WATCOM ]
 then
@@ -42,9 +42,9 @@ esac
 #
 
 tmpc=tmp$$
-trap "rm -f $tmpc.*" 0 1 2 3 15
+trap "rm -f $tmpc.*; exit 0" 0 1 2 3 15
 
-if [ `echo -n asdf`="asdf" ]
+if [ "`echo -n asdf`" = "asdf" ]
 then
   echo_n ()
   {
@@ -53,7 +53,7 @@ then
 else
   echo_n ()
   {
-    echo "$@" '\c'
+    echo "$@"'\c'
   }
 fi
 
@@ -62,13 +62,17 @@ define ()		# a shortcut to add #define-lines to config.h
   echo '#define' $1 1
 }
 
+includes=""
+
 hasinc ()		# test if an include file is available
 {
+  rm -f $tmpc.i
   echo_n "$1 ... " >&2
   echo "#include <$1>" > $tmpc.c
   if $make $tmpc.i >$null 2>&1
   then
     echo "yes" >&2
+    includes=$includes" $1"
     rm -f $tmpc.c $tmpc.i
     return 0
   else
@@ -96,12 +100,8 @@ grepinc ()		# search strings in system include files
 {
   gi_text="$1"
   shift
-  if [ `cppinc $* | grep -c $gi_text` -gt 0 ]
-  then
-    return 0
-  else
-    return 1
-  fi
+  test `cppinc $* | grep -c $gi_text` -gt 0
+  return $?
 }
 
 has ()			# search identifier in system include files
@@ -166,7 +166,7 @@ define $system
 if [ -n "$PATH" ]
 then
   case $PATH in
-    */*)
+    ""|*/*)
       # PATH variable looks unix-like:
       # Assume UNIX file name conventions and ISO-latin1 character set.
       define UNIX_FILENAMES
@@ -207,7 +207,7 @@ fi
 
 if compile const \
    "const char *p;"
-then :
+then : # ok, compiler did grok const.
 else
   echo "#define const"
 fi
@@ -215,7 +215,7 @@ fi
 if compile "ANSI cpp" \
    "#define STR(X) #X" \
    "char s [] = STR(asdf);"
-then :
+then : # ok, compiler did understand #X substitution.
 else
   define OLDCPP
 fi
@@ -241,6 +241,7 @@ if hasinc sys/poll.h;	then define HAVE_SYS_POLL_H;	fi
 if hasinc sys/select.h;	then define HAVE_SYS_SELECT_H;	fi
 if hasinc unistd.h;	then define HAVE_UNISTD_H;	fi
 if hasinc io.h;		then define HAVE_IO_H;		fi
+if hasinc libc.h;	then define HAVE_LIBC_H;	fi
 if hasinc dos.h;	then define HAVE_DOS_H;		fi
 if hasinc mem.h;	then define HAVE_MEM_H;		fi
 if hasinc memory.h;	then define HAVE_MEMORY_H;	fi
@@ -251,13 +252,29 @@ if hasinc locale.h;	then define HAVE_LOCALE_H;	fi
 
 if hasinc termios.h;	then define HAVE_TERMIOS_H;	fi 
 if hasinc termio.h;	then define HAVE_TERMIO_H;	fi
+if hasinc sgtty.h;	then define HAVE_SGTTY_H;	fi
+if hasinc curses.h;	then define HAVE_CURSES_H;	fi
+if hasinc term.h;	then define HAVE_TERM_H;	fi
 if hasinc termcap.h;	then define HAVE_TERMCAP_H;	fi
 if hasinc conio.h;	then define HAVE_CONIO_H;	fi
 
+# echo $includes >&2
 
 #
 # check for individual features or lack thereof inside include files.
 #
+
+funnyincs=""
+for inc in unistd.h io.h libc.h direct.h sys/ndir.h
+do
+  case $includes in
+    *$inc*)
+      funnyincs=$funnyincs" $inc"
+      ;;
+  esac
+done
+
+# echo $funnyincs >&2
 
 if has atexit stdlib.h
 then
@@ -279,6 +296,11 @@ if grepinc fpos_t stdio.h sys/types.h
 then :
 else
   echo "#define fpos_t long"
+fi
+
+if has random stdlib.h $funnyincs
+then
+  define HAVE_RANDOM
 fi
 
 if has acosh math.h
@@ -333,108 +355,121 @@ else
   echo "#define strerror(x) sys_errlist [x]"
 fi
 
-if has remove stdio.h unistd.h io.h
+if has remove stdio.h $funnyincs
 then
   echo "#define HAVE_REMOVE 1"
 else
   echo "#define remove unlink"
 fi
 
-if has rename stdio.h unistd.h io.h
+if has rename stdio.h $funnyincs
 then
   define HAVE_RENAME
 else
   echo "int rename (const char *, const char *);"
 fi
 
-if has access unistd.h io.h
+if has access $funnyincs
 then
   define HAVE_ACCESS
 else
   echo "int access (const char *fn, int how);"
 fi
 
-if has stat unistd.h sys/stat.h io.h
+if has getcwd $funnyincs
+then :
+else
+  echo "#define getcwd(P,L) getwd(P)"
+fi
+
+if has stat sys/stat.h $funnyincs
 then
   define HAVE_STAT
 fi
 
-if has fstat unistd.h sys/stat.h io.h
+if has fstat sys/stat.h $funnyincs
 then
   define HAVE_FSTAT
 fi
 
-if has fileno stdio.h unistd.h io.h
+if has fileno stdio.h $funnyincs
 then
   define HAVE_FILENO
 fi
 
-if has truncate unistd.h io.h
+if has truncate $funnyincs
 then
   define HAVE_TRUNCATE
 else
-  echo "int truncate (const char *fn, long size);"
+  echo "int truncate (const char *path, long length);"
 fi
 
-if has umask sys/stat.h unistd.h io.h
+if has umask sys/stat.h $funnyincs
 then
   define HAVE_UMASK
 fi
 
-if has link unistd.h io.h
+if has link $funnyincs
 then
   define HAVE_LINK
 fi
 
-if has getpid unistd.h process.h sys/process.h
+if has getpid $funnyincs process.h sys/process.h
 then
   define HAVE_PID
 fi
 
-if has getuid unistd.h process.h sys/process.h
+if has getuid $funnyincs process.h sys/process.h
 then
   define HAVE_UID
 fi
 
-if has getgid unistd.h process.h sys/process.h
+if has getgid $funnyincs process.h sys/process.h
 then
   define HAVE_GID
 fi
 
 # Time related:
-if has usleep stdlib.h unistd.h io.h time.h sys/time.h
+if has usleep stdlib.h time.h sys/time.h $funnyincs
 then
   define HAVE_USLEEP
 fi
 
-if has select stdlib.h unistd.h io.h time.h sys/time.h sys/select.h
+if has select stdlib.h time.h sys/time.h sys/select.h $funnyincs
 then
   define HAVE_SELECT
 fi
 
-if has delay dos.h conio.h i86.h
+if has delay dos.h conio.h i86.h $funnyincs
 then
   define HAVE_DELAY
 fi
 
-if has _sys_siglist signal.h sys/signal.h unistd.h
+if has _sys_siglist signal.h sys/signal.h $funnyincs
 then
   define HAVE_SYS_SIGLIST
   echo "#define sys_siglist _sys_siglist"
 else
-  if has sys_siglist signal.h sys/signal.h unistd.h
+  if has sys_siglist signal.h sys/signal.h $funnyincs
   then
     define HAVE_SYS_SIGLIST
   fi
 fi
 
-if has raise signal.h sys/signal.h
+if has raise signal.h sys/signal.h $funnyincs
 then
   define HAVE_RAISE
 else
   echo "#define raise(X) kill (getpid (), X)"
 fi
 
+if has ospeed termcap.h
+then
+  define HAVE_OSPEED
+fi
 
 echo "
 #endif"
+
+# Some shells need this explicitly to execute the trap-code.
+exit 0

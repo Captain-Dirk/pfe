@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -82,7 +82,7 @@ static Byte keybuf [8];
 static Byte *keyptr = NULL;
 
 static int
-get_remap_key (Byte * replace[])
+get_remap_key (Byte *replace[])
 {
   int i, n, m;
 
@@ -122,6 +122,7 @@ int
 getekey (void)
 {
   int key = get_remap_key ((Byte **) raw2ekey);
+
   if (key == EKEY_kb)
     return '\b';
   return key;

@@ -48,6 +48,8 @@
 
 # Where you store online help files and other stuff.
 PREFIX	= "C:"		# define a C-string, path delimiter \\ inside ""
+PFELIB	= "C:\\lib\\pfe"
+PFEHLP	= "C:\\lib\\pfe\\help"
 
 
 SYSTEM	= WATCOM
@@ -80,6 +82,6 @@ STRIP	=
 LIBS	= 
 
 TERM_O	= term-wat$o
-SYS_O	= os2$o
+SYS_O	= unix$o
 
 

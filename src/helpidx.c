@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -43,12 +43,13 @@
 #include <string.h>
 
 #if defined HAVE_GETOPT_H
-# include <getopt.h>
+#include <getopt.h>
 #elif defined NeXTstep
-# include <libc.h>
+#include <libc.h>
 #elif defined ULTRIX
 extern char *optarg;
 extern int optind, opterr;
+
 #endif
 
 #include "help.h"
@@ -61,15 +62,16 @@ extern int optind, opterr;
 
 typedef struct node Node;	/* record in binary tree in memory */
 struct node
+  {
+    HRecord rec;
+    Node *left, *right;
+  };
+
+static HHeader hheader =
 {
-  HRecord rec;
-  Node *left, *right;
-};
-
-static HHeader hheader = { {'H', 'E', 'L', 'P' } };
-static char (*file) [PATH_LENGTH];
+  {'H', 'E', 'L', 'P'}};
+static char (*file)[PATH_LENGTH];
 static Node *root = NULL;
-
 
 static void
 insert (HRecord *new)
@@ -78,9 +80,11 @@ insert (HRecord *new)
  */
 {
   Node **p = &root, *q;
+
   while (*p != NULL)
     {
       int cmp = strcmp (new->name, (*p)->rec.name);
+
       if (cmp == 0)
 	{
 	  fprintf (stderr, "\"%s\" is redefined\n", new->name);
@@ -97,13 +101,12 @@ insert (HRecord *new)
   *p = q;
 }
 
-
 /*
  * Read records from file and insert them in the tree.
  */
 
 static fpos_t
-scan_record (FILE *f, char *name)
+scan_record (FILE * f, char *name)
 /*
  * Reads the file until a `:' is found in column 0. Returns the name in *name.
  * Returns position of `:' or -1 at end of file.
@@ -112,7 +115,7 @@ scan_record (FILE *f, char *name)
   for (;;)
     {
       fpos_t pos = ftell (f);
-      char line [0x80];
+      char line[0x80];
       char *p = fgets (line, sizeof line, f);
 
       if (p == NULL)
@@ -122,7 +125,7 @@ scan_record (FILE *f, char *name)
 	  else
 	    return -1;
 	}
-      if (line [0] == ':')
+      if (line[0] == ':')
 	{
 	  sscanf (line, ":%s", name);
 	  return pos;
@@ -131,17 +134,18 @@ scan_record (FILE *f, char *name)
 }
 
 static void
-skip_record (FILE *f)
+skip_record (FILE * f)
 /*
  * Skip over all lines in file until either two empty lines
  * or a `:' in column 0 is found.
  */
 {
   int empty = 0;
+
   for (;;)
     {
       fpos_t pos = ftell (f);
-      char line [0x80];
+      char line[0x80];
       char *p = fgets (line, sizeof line, f);
 
       if (p == NULL)
@@ -151,14 +155,14 @@ skip_record (FILE *f)
 	  else
 	    return;
 	}
-      if (line [0] == '\n' || line [0] == '#')
+      if (line[0] == '\n' || line[0] == '#')
 	{
 	  if (++empty == 2)
 	    return;
 	  else
 	    empty = 0;
 	}
-      if (line [0] == ':')
+      if (line[0] == ':')
 	{
 	  fseek (f, pos, SEEK_SET);
 	  return;
@@ -167,7 +171,7 @@ skip_record (FILE *f)
 }
 
 static void
-read_file (FILE *f, int fidx)
+read_file (FILE * f, int fidx)
 {
   HRecord x;
 
@@ -175,22 +179,23 @@ read_file (FILE *f, int fidx)
     {
       x.pos = scan_record (f, x.name);
       x.fidx = fidx;
-      if (x.pos == -1) return;
+      if (x.pos == -1)
+	return;
       skip_record (f);
       insert (&x);
       hheader.nitems++;
     }
 }
 
-
 /*
  * Write file.
  */
 
 static void
-write_tree (Node *p, FILE *f)
+write_tree (Node *p, FILE * f)
 {
-  if (p == NULL) return;
+  if (p == NULL)
+    return;
   write_tree (p->left, f);
   if (fwrite (&p->rec, sizeof p->rec, 1, f) != 1)
     sys_error ();
@@ -198,14 +203,14 @@ write_tree (Node *p, FILE *f)
 }
 
 static void
-write_file (FILE *f)
+write_file (FILE * f)
 {
   fwrite (&hheader, 1, sizeof hheader, f);
   fwrite (file, hheader.nfiles, sizeof *file, f);
-  if (ferror (f)) sys_error ();
+  if (ferror (f))
+    sys_error ();
   write_tree (root, f);
 }
-
 
 /*
  * Main program, process command line.
@@ -216,11 +221,11 @@ usage (void)
 {
   fatal ("usage:\t%s [-o file] file ..."
 	 "\n    -o\toutput index to file (default: standard output)",
-    	 progname);
+	 progname);
 }
 
 int
-main (int argc, char *argv [])
+main (int argc, char *argv[])
 {
   char *outfile = NULL;
   FILE *in, *out;
@@ -229,11 +234,11 @@ main (int argc, char *argv [])
   /*
    * get program name for error messages
    */
-  progname = strrchr (argv [0], '/');
+  progname = strrchr (argv[0], '/');
   if (progname)
     progname++;
   else
-    progname = argv [0];
+    progname = argv[0];
 
   /*
    * parse command line options
@@ -242,14 +247,20 @@ main (int argc, char *argv [])
     {
       switch (c)
 	{
-	case '?': fatal ("illegal option %s", argv [optind]);
-	case ':': fatal ("option %s requires an argument", argv [optind]);
-	case 'h': usage ();
-	case 'o': outfile = optarg; break;
+	case '?':
+	  fatal ("illegal option %s", argv[optind]);
+	case ':':
+	  fatal ("option %s requires an argument", argv[optind]);
+	case 'h':
+	  usage ();
+	case 'o':
+	  outfile = optarg;
+	  break;
 	}
     }
   n = argc - optind;
-  if (n <= 0) usage ();
+  if (n <= 0)
+    usage ();
 
   /*
    * process
@@ -259,10 +270,10 @@ main (int argc, char *argv [])
   NEW (file, n);
   for (i = 0; i < n; i++)
     {
-      strcpy (file [i], argv [optind + i]);
-      in = fopen (file [i], "r");
+      strcpy (file[i], argv[optind + i]);
+      in = fopen (file[i], "r");
       if (in == NULL)
-	file_errorz (argv [i]);
+	file_errorz (argv[i]);
       read_file (in, i);
       hheader.nfiles++;
       fclose (in);

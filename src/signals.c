@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -38,6 +38,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <float.h>
 #include <signal.h>
 
 #include "nonansi.h"
@@ -46,32 +47,31 @@
 typedef void (*SigHdl) (int);	/* signal handler function type */
 
 enum				/* Classification of signals: The */
-{				/* signal class is either a THROW code or: */
-  Fatal,			/*   pfe terminates if such a signal arrives */
-  Abort,			/*   executes ABORT" */
-  Chandled,			/*   handled by C code, e.g. stop/continue */
-  Default			/*   left alone by pfe, cannot be caught */
-};
+  {				/* signal class is either a THROW code or: */
+    Fatal,			/*   pfe terminates if such a signal arrives */
+    Abort,			/*   executes ABORT" */
+    Chandled,			/*   handled by C code, e.g. stop/continue */
+    Default			/*   left alone by pfe, cannot be caught */
+  };
 
 typedef struct			/* all we need to know about a signal */
-{
-  short sig;			/* the signal */
-  short	cLass;			/* a classification */
-  char *name;			/* the name of the signal */
+  {
+    short sig;			/* the signal */
+    short cLass;		/* a classification */
+    char *name;			/* the name of the signal */
 #ifndef HAVE_SYS_SIGLIST
-  char *msg;			/* a textual signal description */
+    char *msg;			/* a textual signal description */
 #endif
-  SigHdl old;			/* state of signal before we took it */
-  Xt hdl;			/* a forth word to handle the signal */
-}
+    SigHdl old;			/* state of signal before we took it */
+    Xt hdl;			/* a forth word to handle the signal */
+  }
 Siginfo;
 
 #ifdef HAVE_SYS_SIGLIST
-# define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), SIG_DFL }
+#define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), SIG_DFL }
 #else
-# define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), MSG, SIG_DFL }
+#define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), MSG, SIG_DFL }
 #endif
-
 
 /*
  * With the means of the above structures and classifications we
@@ -79,7 +79,7 @@ Siginfo;
  * has a signal. If not it's just as well.
  */
 
-static Siginfo siginfo [] =
+static Siginfo siginfo[] =
 {
 
 /*
@@ -235,7 +235,7 @@ getinfo (int sig)
   int i;
 
   for (i = 0; i < DIM (siginfo); i++)
-    if (siginfo [i].sig == sig)
+    if (siginfo[i].sig == sig)
       return i;
 
   tHrow (THROW_ARG_TYPE);
@@ -248,20 +248,23 @@ sig_handler (int sig)		/* Signal handler for all signals */
   Siginfo *s;
   const char *msg;
 
-#if !defined _BSD && !defined EMX
+#if !defined KEEPS_SIGNALS
   signal (sig, sig_handler);	/* reinstall handler */
 #endif
 #if defined EMX || defined WC_OS2V2
   signal (sig, SIG_ACK);	/* OS/2: acknowledge signal */
 #endif
+#if defined EMX
+  _control87 (EM_DENORMAL | EM_INEXACT, MCW_EM);
+#endif
 
-  s = &siginfo [getinfo (sig)];
+  s = &siginfo[getinfo (sig)];
   if (s->hdl)
     call_forth (s->hdl);	/* a forth-handled signal */
   else
     {
 #ifdef HAVE_SYS_SIGLIST
-      msg = sys_siglist [sig];
+      msg = sys_siglist[sig];
 #else
       msg = s->msg;
 #endif
@@ -278,7 +281,6 @@ sig_handler (int sig)		/* Signal handler for all signals */
     }
 }
 
-
 /*
  * Actions to take when job control interferes or on window size change:
  */
@@ -287,7 +289,7 @@ sig_handler (int sig)		/* Signal handler for all signals */
 static void
 stop_hdl (int sig)
 {
-#if !_BSD
+#if !defined KEEPS_SIGNALS
   signal (sig, stop_hdl);
 #endif
   on_stop ();
@@ -306,13 +308,12 @@ stop_hdl (int sig)
 static void
 winchg_hdl (int sig)
 {
-#if !_BSD
+#if !defined KEEPS_SIGNALS
   signal (sig, winchg_hdl);
 #endif
   on_winchg ();
 }
 #endif
-
 
 /*
  * install all signal handlers:
@@ -326,32 +327,32 @@ install_signal_handlers (void)
   for (i = 0; i < DIM (siginfo); i++)
     {
       /* some systems may have more than one name for the same signal,
-	 take care not to install it twice: */
+       * take care not to install it twice: */
       for (j = 0; j < i; j++)
-	if (siginfo [i].sig == siginfo [j].sig)
+	if (siginfo[i].sig == siginfo[j].sig)
 	  goto cont;
-      switch (siginfo [i].cLass)
+      switch (siginfo[i].cLass)
 	{
 	default:
-	  siginfo [i].old = signal (siginfo [i].sig, sig_handler);
+	  siginfo[i].old = signal (siginfo[i].sig, sig_handler);
 	case Chandled:
-	case Default: ;
+	case Default:;
 	}
-    cont: ;
+    cont:;
     }
 #ifdef SIGTSTP
   if (signal (SIGTSTP, SIG_IGN) == SIG_DFL)
     {
       signal (SIGTSTP, stop_hdl);
-      siginfo [getinfo (SIGTSTP)].old = SIG_DFL;
-      siginfo [getinfo (SIGTTIN)].old = signal (SIGTTIN, stop_hdl);
-      siginfo [getinfo (SIGTTOU)].old = signal (SIGTTOU, stop_hdl);
+      siginfo[getinfo (SIGTSTP)].old = SIG_DFL;
+      siginfo[getinfo (SIGTTIN)].old = signal (SIGTTIN, stop_hdl);
+      siginfo[getinfo (SIGTTOU)].old = signal (SIGTTOU, stop_hdl);
     }
 #endif
 #ifdef SIGWINCH
-# if _BSD
+#if defined KEEPS_SIGNALS
   signal (SIGWINCH, winchg_hdl);
-# endif
+#endif
   winchg_hdl (SIGWINCH);
 #endif
 }
@@ -363,8 +364,8 @@ swap_signals (void)
   int i;
 
   for (i = 0; i < DIM (siginfo); i++)
-    if (siginfo [i].cLass != Default || siginfo [i].hdl)
-      siginfo [i].old = signal (siginfo [i].sig, siginfo [i].old);
+    if (siginfo[i].cLass != Default || siginfo[i].hdl)
+      siginfo[i].old = signal (siginfo[i].sig, siginfo[i].old);
 }
 
 Xt
@@ -377,14 +378,14 @@ forth_signal (int sig, Xt xt)
   int i = getinfo (sig);
   Xt old;
 
-  old = siginfo [i].hdl;
-  siginfo [i].hdl = xt;
+  old = siginfo[i].hdl;
+  siginfo[i].hdl = xt;
 
-  if (siginfo [i].cLass == Default)
+  if (siginfo[i].cLass == Default)
     if (xt == NULL)
-      siginfo [i].old = signal (sig, siginfo [i].old);
+      siginfo[i].old = signal (sig, siginfo[i].old);
     else
-      siginfo [i].old = signal (sig, sig_handler);
+      siginfo[i].old = signal (sig, sig_handler);
 
   return old;
 }

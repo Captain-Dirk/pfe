@@ -10,4 +10,7 @@ $c$s:
 $c$i:
 		$(CPP) $(CFLAGS) $< > $*.i
 
+$c$e:
+		$(CC) $(CFLAGS) $< $(LDFLAGS) $(LIBS) -o $@
+
 

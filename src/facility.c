@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * facility.c ---	The Optional Facility Word Set
+ * facility.c ---     The Optional Facility Word Set
  * (duz 13Jul93)
  */
 
@@ -39,10 +39,9 @@
 
 #include "missing.h"
 
-
 Code (at_x_y)
 {
-  c_gotoxy (sp [1], sp [0]);
+  c_gotoxy (sp[1], sp[0]);
   sp += 2;
 }
 
@@ -60,13 +59,13 @@ Code (page)
 
 Code (ekey)
 {
-  *--sp = (Cell)getekey ();
+  *--sp = (Cell) getekey ();
 }
 
 Code (ekey_to_char)
 {
   --sp;
-  sp [0] = FLAG ((uCell)sp [1] < 0x100);
+  sp[0] = FLAG ((uCell) sp[1] < 0x100);
 }
 
 Code (ekey_question)
@@ -88,17 +87,19 @@ Code (time_and_date)
 {
   time_t t;
   struct tm *tm;
+
   time (&t);
   tm = localtime (&t);
   sp -= 6;
-  sp [5] = tm->tm_sec;
-  sp [4] = tm->tm_min;
-  sp [3] = tm->tm_hour;
-  sp [2] = tm->tm_mday;
-  sp [1] = tm->tm_mon + 1;
-  sp [0] = tm->tm_year + 1900;
+  sp[5] = tm->tm_sec;
+  sp[4] = tm->tm_min;
+  sp[3] = tm->tm_hour;
+  sp[2] = tm->tm_mday;
+  sp[1] = tm->tm_mon + 1;
+  sp[0] = tm->tm_year + 1900;
 }
 
+/* *INDENT-OFF* */
 LISTWORDS (facility) =
 {
   CO ("AT-XY",		at_x_y),

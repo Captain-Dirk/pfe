@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * double.c ---		The Optional Double Number Word Set
+ * double.c ---               The Optional Double Number Word Set
  * (duz 16Jul93)
  */
 
@@ -36,15 +36,14 @@
 #include "dblsub.h"
 #include "compiler.h"
 
-
 #define DSP	((dCell *)sp)
 #define UDP	((udCell *)sp)
 
 void
 two_constant_runtime (void)
 {
-  *--sp = PFA [1];
-  *--sp = PFA [0];
+  *--sp = PFA[1];
+  *--sp = PFA[0];
 }
 
 Code (two_constant)
@@ -57,6 +56,7 @@ Code (two_constant)
 code (two_literal_execution)
 {
   Cell h;
+
   POP (Cell, ip, h);
   POP (Cell, ip, *--sp);
   *--sp = h;
@@ -84,21 +84,21 @@ Code (two_variable)
 
 Code (d_plus)
 {
-  dadd (&DSP [1], &DSP [0]);
+  dadd (&DSP[1], &DSP[0]);
   sp += 2;
 }
 
 Code (d_minus)
 {
-  dsub (&DSP [1], &DSP [0]);
+  dsub (&DSP[1], &DSP[0]);
   sp += 2;
 }
 
 code (d_dot)
 {
   *--sp = 0;
-  d_dot_r_();
-  space_();
+  d_dot_r_ ();
+  space_ ();
 }
 
 code (d_dot_r)
@@ -107,43 +107,43 @@ code (d_dot_r)
   int sign;
 
   if (*sp < 0)
-    sign = 1, dnegate (&DSP [0]);
+    sign = 1, dnegate (&DSP[0]);
   else
     sign = 0;
-  less_number_sign_();
-  number_sign_s_();
+  less_number_sign_ ();
+  number_sign_s_ ();
   if (sign)
     hold ('-');
-  number_sign_greater_();
+  number_sign_greater_ ();
   spaces (w - *sp);
-  type_();
+  type_ ();
 }
 
 Code (d_zero_less)
 {
-  sp [1] = FLAG (sp [0] < 0);
+  sp[1] = FLAG (sp[0] < 0);
   sp++;
 }
 
 Code (d_zero_equals)
 {
-  sp [1] = FLAG (sp [0] == 0 && sp [1] == 0);
+  sp[1] = FLAG (sp[0] == 0 && sp[1] == 0);
   sp++;
 }
 
 Code (d_two_star)
 {
-  dasl ((dCell *)&sp [0], 1);
+  dasl ((dCell *) &sp[0], 1);
 }
 
 Code (d_two_slash)
 {
-  dasr ((dCell *)&sp [0], 1);
+  dasr ((dCell *) &sp[0], 1);
 }
 
 Code (d_less_than)
 {
-  sp [3] = FLAG (dless (&DSP [1], &DSP [0]));
+  sp[3] = FLAG (dless (&DSP[1], &DSP[0]));
   sp += 3;
 }
 
@@ -154,33 +154,33 @@ Code (d_to_s)
 
 Code (d_equals)
 {
-  sp [3] = FLAG (sp [2] == sp [0] && sp [3] == sp [1]);
+  sp[3] = FLAG (sp[2] == sp[0] && sp[3] == sp[1]);
   sp += 3;
 }
 
 Code (d_abs)
 {
   if (*sp < 0)
-    dnegate (&DSP [0]);
+    dnegate (&DSP[0]);
 }
 
 Code (d_max)
 {
-  if (dless (&DSP [1], &DSP [0]))
-    DSP [1] = DSP [0];
+  if (dless (&DSP[1], &DSP[0]))
+    DSP[1] = DSP[0];
   sp += 2;
 }
 
 Code (d_min)
 {
-  if (dless (&DSP [0], &DSP [1]))
-    DSP [1] = DSP [0];
+  if (dless (&DSP[0], &DSP[1]))
+    DSP[1] = DSP[0];
   sp += 2;
 }
 
 Code (d_negate)
 {
-  dnegate (&DSP [0]);
+  dnegate (&DSP[0]);
 }
 
 Code (m_star_slash)
@@ -195,22 +195,22 @@ Code (m_star_slash)
   if ((p = *sp++) < 0)
     p = -p, sign ^= 1;
   if (*sp < 0)
-    dnegate (&DSP [0]), sign ^= 1;
-  hi = ummul (sp [0], p);
-  lo = ummul (sp [1], p);
-  madd ((dCell *)&hi, lo.hi);
+    dnegate (&DSP[0]), sign ^= 1;
+  hi = ummul (sp[0], p);
+  lo = ummul (sp[1], p);
+  madd ((dCell *) &hi, lo.hi);
   r1 = umdiv (hi, q);
   lo.hi = r1.rem;
   r2 = umdiv (lo, q);
-  sp [0] = r1.quot;
-  sp [1] = r2.quot;
+  sp[0] = r1.quot;
+  sp[1] = r2.quot;
   if (sign)
-    dnegate (&DSP [0]);
+    dnegate (&DSP[0]);
 }
 
 Code (m_plus)
 {
-  madd ((dCell *)&sp [1], sp [0]);
+  madd ((dCell *) &sp[1], sp[0]);
   sp++;
 }
 
@@ -218,22 +218,23 @@ Code (two_rot)
 {
   Cell h;
 
-  h = sp [4];
-  sp [4] = sp [2];
-  sp [2] = sp [0];
-  sp [0] = h;
-  h = sp [5];
-  sp [5] = sp [3];
-  sp [3] = sp [1];
-  sp [1] = h;
+  h = sp[4];
+  sp[4] = sp[2];
+  sp[2] = sp[0];
+  sp[0] = h;
+  h = sp[5];
+  sp[5] = sp[3];
+  sp[3] = sp[1];
+  sp[1] = h;
 }
 
 Code (d_u_less)
 {
-  sp [3] = FLAG (duless (&UDP [1], &UDP [0]));
+  sp[3] = FLAG (duless (&UDP[1], &UDP[0]));
   sp += 3;
 }
-
+
+/* *INDENT-OFF* */
 LISTWORDS (double) =
 {
   CO ("2CONSTANT",	two_constant),

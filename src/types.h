@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * types.h ---	Data structures for pfe.
+ * types.h ---        Data structures for pfe.
  * (duz 09Jul93)
  */
 
@@ -42,173 +42,174 @@
 #include <stdio.h>
 #endif
 
-typedef unsigned char	Byte;	/* an 8-bit unsigned number */
-typedef unsigned short	WORD;	/* a 16-bit unsigned number (probably) */
+typedef unsigned char Byte;	/* an 8-bit unsigned number */
+typedef unsigned short WORD;	/* a 16-bit unsigned number (probably) */
 
-typedef struct Head	Head;	/* pointer set comprising a definition */
-typedef struct Wordl	Wordl;	/* body of a word list */
-typedef struct File	File;	/* neccessary information about open files */
-typedef struct Dict	Dict;	/* a dictionary specification */
-typedef struct Input	Input;	/* an input source specification */
-typedef struct Iframe	Iframe;	/* a frame to save an input specification */
-typedef struct Except	Except;	/* an exception frame */
+typedef struct Head Head;	/* pointer set comprising a definition */
+typedef struct Wordl Wordl;	/* body of a word list */
+typedef struct File File;	/* neccessary information about open files */
+typedef struct Dict Dict;	/* a dictionary specification */
+typedef struct Input Input;	/* an input source specification */
+typedef struct Iframe Iframe;	/* a frame to save an input specification */
+typedef struct Except Except;	/* an exception frame */
 
 struct Head			/* set of pointers comprising a header */
-{				/* when preceeded by a name */
-  char *link;			/* link back to previous word in vocabulary */
-  pCode	aux;			/* execution semantics or pointer for DOES> */
-  pCode	cfa;			/* compilation/interpretation semantics */
-};
+  {				/* when preceeded by a name */
+    char *link;			/* link back to previous word in vocabulary */
+    pCode aux;			/* execution semantics or pointer for DOES> */
+    pCode cfa;			/* compilation/interpretation semantics */
+  };
 
 struct Wordl			/* a word list */
-{				/* a word list identifier is a (Wordl *) */
-  char *thread [THREADS];
-  Wordl *prev;			/* word lists are chained */
-};
+  {				/* a word list identifier is a (Wordl *) */
+    char *thread[THREADS];
+    Wordl *prev;		/* word lists are chained */
+  };
 
 struct File			/* describes a file */
-{
-  FILE *f;			/* associated ANSI-C file structure */
-  char mdstr [4];		/* mode string for fopen() */
-  char mode;			/* mode code for open_file() */
-  signed char last_op;		/* -1 write, 0 none, 1 read */
-  WORD len;			/* if stream: length of input line */
-  uCell	size;			/* if block file: size of file in blocks */
-  fpos_t pos;			/* a saved position, e.g. beginning of line */
-  uCell n;			/* block in buffer or source line */
-  Cell updated;			/* if block file: block updated? */
-  char name [PATH_LENGTH];	/* file name */
-  char buffer [1024];		/* buffer for block or input line */
-};
+  {
+    FILE *f;			/* associated ANSI-C file structure */
+    char mdstr[4];		/* mode string for fopen() */
+    char mode;			/* mode code for open_file() */
+    signed char last_op;	/* -1 write, 0 none, 1 read */
+    WORD len;			/* if stream: length of input line */
+    uCell size;			/* if block file: size of file in blocks */
+    fpos_t pos;			/* a saved position, e.g. beginning of line */
+    uCell n;			/* block in buffer or source line */
+    Cell updated;		/* if block file: block updated? */
+    char name[PATH_LENGTH];	/* file name */
+    char buffer[1024];		/* buffer for block or input line */
+  };
 
 struct Input			/* an input source specification */
-{
-  Cell source_id;		/* SOURCE-ID */
-  File *block_file;		/* which file is active? */
-  uCell blk;			/* currently loaded block */
-  fpos_t pos;			/* stream file: beginning of line in file */
-  char *tib;			/* points to TIB or to EVALUATED string */
-  uCell number_tib;		/* #TIB, length of string in TIB */
-  uCell to_in;			/* input parsing position */
-};
+  {
+    Cell source_id;		/* SOURCE-ID */
+    File *block_file;		/* which file is active? */
+    uCell blk;			/* currently loaded block */
+    fpos_t pos;			/* stream file: beginning of line in file */
+    char *tib;			/* points to TIB or to EVALUATED string */
+    uCell number_tib;		/* #TIB, length of string in TIB */
+    uCell to_in;		/* input parsing position */
+  };
 
 struct Iframe			/* a frame to save an input specification */
-{
-  Cell magic;
-  Input input;
-  Iframe *prev;
-};
+  {
+    Cell magic;
+    Input input;
+    Iframe *prev;
+  };
 
 struct Except
-{
-  Cell magic;
-  Xt *ip;
-  Cell *sp;
-  Cell *lp;
-  double *fp;
-  Iframe *iframe;
-  jmp_buf jmp;
-  Except *prev;
-};
+  {
+    Cell magic;
+    Xt *ip;
+    Cell *sp;
+    Cell *lp;
+    double *fp;
+    Iframe *iframe;
+    jmp_buf jmp;
+    Except *prev;
+  };
 
 struct memory			/* contains memory-map, one of lo/hi */
-{				/* each start/end of: */
-  Byte *dict;			/*  dictionary */
-  Cell *stack;			/*  data stack */
-  double *fstack;		/*  floating point stack */
-  Xt **rstack;			/*  return stack */
-  char (*pocket) [POCKET_SIZE];	/*  POCKET for interactive S" */
-  char *tib;			/*  TIB */
-  char *history;		/*  command line history buffer */
-  File *files;			/*  files */
-};
+  {				/* each start/end of: */
+    Byte *dict;			/*  dictionary */
+    Cell *stack;		/*  data stack */
+    double *fstack;		/*  floating point stack */
+    Xt **rstack;		/*  return stack */
+    char (*pocket)[POCKET_SIZE];	/*  POCKET for interactive S" */
+    char *tib;			/*  TIB */
+    char *history;		/*  command line history buffer */
+    File *files;		/*  files */
+  };
 
 struct memsiz			/* size of allocated memory areas */
-{				/* in items of type stored there */
-  uCell	dict;
-  uCell	stack;
-  uCell fstack;
-  uCell	rstack;
-  uCell pocket;
-  uCell	tib;
-  uCell history;
-  uCell files;
-};
+  {				/* in items of type stored there */
+    uCell dict;
+    uCell stack;
+    uCell fstack;
+    uCell rstack;
+    uCell pocket;
+    uCell tib;
+    uCell history;
+    uCell files;
+  };
 
 struct Dict			/* all system variables needed to describe */
-{				/* a dictionary */
-  Byte *dp;			/* actual top of the dictionary */
-  Byte *fence;			/* can't forget below that address */
-  char *last;			/* NFA of most recently CREATEd header */
-  Wordl *voc_link;		/* link to chained word lists */
-  Wordl *context [ORDER_LEN];	/* dictionary search order */
-  Wordl *only;			/* ONLY is always searched */
-  Wordl *current;		/* points to vocabulary in extension */
-  Wordl *forth;			/* points to body of FORTH vocabulary */
-  Wordl *dforder [ORDER_LEN];	/* default dictionary search order */
-  Xt application;		/* word to run initially or 0 */
-  char *hld;			/* auxiliary pointer for number output */
-  Cell dpl;			/* position of input decimal point */
-};
+  {				/* a dictionary */
+    Byte *dp;			/* actual top of the dictionary */
+    Byte *fence;		/* can't forget below that address */
+    char *last;			/* NFA of most recently CREATEd header */
+    Wordl *voc_link;		/* link to chained word lists */
+    Wordl *context[ORDER_LEN];	/* dictionary search order */
+    Wordl *only;		/* ONLY is always searched */
+    Wordl *current;		/* points to vocabulary in extension */
+    Wordl *forth;		/* points to body of FORTH vocabulary */
+    Wordl *dforder[ORDER_LEN];	/* default dictionary search order */
+    Xt application;		/* word to run initially or 0 */
+    char *hld;			/* auxiliary pointer for number output */
+    Cell dpl;			/* position of input decimal point */
+  };
 
 struct sysvar			/* all FORTH system variables */
-{
-	Cell *	s0;		/* base of stack pointer */
-	double *f0;		/* base of floating point stack pointer */
+  {
+    Cell *s0;			/* base of stack pointer */
+    double *f0;			/* base of floating point stack pointer */
 #if defined AIX3 && !defined __GNUC__
-				/* Workaround for xlc compiler bug */
-	void ** r0;		/* base of return stack pointer */
+    /* Workaround for xlc compiler bug */
+    void **r0;			/* base of return stack pointer */
 #else
-	Xt **	r0;		/* base of return stack pointer */
+    Xt **r0;			/* base of return stack pointer */
 #endif
-	Dict   *dict;		/* the actually used dictionary */
-	Input	input;		/* active input source, full specification */
-	Input	input_err;	/* input specification when error occurred */
-	Iframe *saved_input;	/* links to chain of saved input specs */
-	Except *cAtch;		/* links to chain of CATCHed words */
-	uCell	span;		/* char count of last EXPECT */
-	uCell	scr;		/* latest LISTed block number */
-	Cell	out;		/* current output column on screen */
-	Cell	state;		/* interpreting (0) or compiling (-1) */
-	Cell	*locals;	/* number of locals in current def. */
-	char	(*local) [32];	/* names of locals in current def. */
-	Cell *	csp;		/* compiler security, saves sp here */
-	uCell	base;		/* of number i/o conversion */
-	Cell	precision;	/* floating point output precision */
+    Dict *dict;			/* the actually used dictionary */
+    Input input;		/* active input source, full specification */
+    Input input_err;		/* input specification when error occurred */
+    Iframe *saved_input;	/* links to chain of saved input specs */
+    Except *cAtch;		/* links to chain of CATCHed words */
+    uCell span;			/* char count of last EXPECT */
+    uCell scr;			/* latest LISTed block number */
+    Cell out;			/* current output column on screen */
+    Cell state;			/* interpreting (0) or compiling (-1) */
+    Cell *locals;		/* number of locals in current def. */
+    char (*local)[32];		/* names of locals in current def. */
+    Cell *csp;			/* compiler security, saves sp here */
+    uCell base;			/* of number i/o conversion */
+    Cell precision;		/* floating point output precision */
 
 #if defined(AIX3) && !defined(__GNUC__)
-	/* avoid "internal compiler error" from AIX 3.2 cc compiler */
-	void *	key;		/* executed by KEY */
-	void *	emit;		/* executed by EMIT */
-	void *	expect;		/* executed by EXPECT */
-	void *	type;		/* executed by TYPE */
+    /* avoid "internal compiler error" from AIX 3.2 cc compiler */
+    void *key;			/* executed by KEY */
+    void *emit;			/* executed by EMIT */
+    void *expect;		/* executed by EXPECT */
+    void *type;			/* executed by TYPE */
 #else
-	Xt	key;		/* executed by KEY */
-	Xt	emit;		/* executed by EMIT */
-	Xt	expect;		/* executed by EXPECT */
-	Xt	type;		/* executed by TYPE */
+    Xt key;			/* executed by KEY */
+    Xt emit;			/* executed by EMIT */
+    Xt expect;			/* executed by EXPECT */
+    Xt type;			/* executed by TYPE */
 #endif
-	Cell	lower_case;	/* do toupper() before dictionary search */
-	Cell	lower_case_fn;	/* do tolower() on file names */
-	Cell	redefined_msg;	/* no `"xxx" is redefined' msg if false */
-	Cell	float_input;	/* don't try floating pt input when false */
-	Cell	reset_order;	/* if true: reset search order on ABORT */
-	Cell	pocket;		/* which pocket to use next */
+    Cell lower_case;		/* do toupper() before dictionary search */
+    Cell lower_case_fn;		/* do tolower() on file names */
+    Cell redefined_msg;		/* no `"xxx" is redefined' msg if false */
+    Cell float_input;		/* don't try floating pt input when false */
+    Cell reset_order;		/* if true: reset search order on ABORT */
+    Cell pocket;		/* which pocket to use next */
 
-	File *	stdIn;		/* C-library standard files */
-	File *	stdOut;		/* mapped to Forth-files */
-	File *	stdErr;
-	uCell	more;		/* for a more-like effect */
-	uCell	lines;
-};
+    File *stdIn;		/* C-library standard files */
+    File *stdOut;		/* mapped to Forth-files */
+    File *stdErr;
+    uCell more;			/* for a more-like effect */
+    uCell lines;
+  };
 
 /* file modes */
 
-enum 
-{
-  FMODE_RO = 1, FMODE_WO,  FMODE_RW,
-  FMODE_ROB,    FMODE_WOB, FMODE_RWB
-};
+enum
+  {
+    FMODE_RO = 1, FMODE_WO, FMODE_RW,
+    FMODE_ROB, FMODE_WOB, FMODE_RWB
+  };
+
 #define FMODE_BIN (FMODE_ROB - FMODE_RO)
 
 /* Shortcuts for easy access of some system variables: */

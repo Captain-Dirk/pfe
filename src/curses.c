@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -90,7 +90,7 @@ Byte *rawkey_string [] =
 void show_control_strings() {}
 void show_rawkey_strings () {}
 
-int set_interrupt_key (char ch)		{ return 0; }
+int tty_interrupt_key (char ch)		{ return 0; }
 void interactive_terminal (void)	{ fixterm (); }
 void system_terminal (void)		{ resetterm (); }
 

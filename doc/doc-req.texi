@@ -1,8 +1,5 @@
-@c #####################################################################
 @node Additional documentation requirements, Variables Index, Debugging, Top
-@comment  node-name,  next,  previous,  up
 @appendix Meeting the additional documentation requirements
-@c #####################################################################
 
 The ANS defines a large number of details to be implementation defined
 or ambiguous. An ANS-Forth System has to document it's behavior in these
@@ -26,9 +23,7 @@ situations if possible.
 
 @c =====================================================================
 @node The Core Words, The optional Block word set, Additional documentation requirements, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The Core Words
-@c =====================================================================
 
 @menu
 * core-idef::                   
@@ -38,9 +33,7 @@ situations if possible.
 
 @c ---------------------------------------------------------------------
 @node core-idef, core-ambcond, The Core Words, The Core Words
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -262,9 +255,7 @@ No.
 
 @c ---------------------------------------------------------------------
 @node core-ambcond, core-other, core-idef, The Core Words
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -455,9 +446,7 @@ reported.
 
 @c ---------------------------------------------------------------------
 @node core-other,  , core-ambcond, The Core Words
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -493,9 +482,7 @@ just after startup. Add a few KBytes that are needed for @samp{PAD}.
 
 @c =====================================================================
 @node The optional Block word set, The optional Double Number word set, The Core Words, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The optional Block word set
-@c =====================================================================
 
 @menu
 * block-idef::                  
@@ -506,9 +493,7 @@ just after startup. Add a few KBytes that are needed for @samp{PAD}.
 
 @c ---------------------------------------------------------------------
 @node block-idef, block-ambcond, The optional Block word set, The optional Block word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -524,9 +509,7 @@ Thus the text is displayed with exacly one trailing space per line.
 
 @c ---------------------------------------------------------------------
 @node block-ambcond, block-other, block-idef, The optional Block word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -562,9 +545,7 @@ block number" and aborts.
 
 @c ---------------------------------------------------------------------
 @node block-other,  , block-ambcond, The optional Block word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -579,9 +560,7 @@ depends on your disk space.
 
 @c =====================================================================
 @node The optional Double Number word set, The optional Exception word set, The optional Block word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The optional Double Number word set
-@c =====================================================================
 
 @menu
 * double-idef::                 
@@ -592,18 +571,14 @@ depends on your disk space.
 
 @c ---------------------------------------------------------------------
 @node double-idef, double-ambcond, The optional Double Number word set, The optional Double Number word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 No additional documentation requirements.
 
 
 @c ---------------------------------------------------------------------
 @node double-ambcond, double-other, double-idef, The optional Double Number word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -617,18 +592,14 @@ no error is reported.
 
 @c ---------------------------------------------------------------------
 @node double-other,  , double-ambcond, The optional Double Number word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 No additional documentation requirements.
 
 
 @c =====================================================================
 @node The optional Exception word set, The optional Facility word set, The optional Double Number word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The optional Exception word set
-@c =====================================================================
 
 @menu
 * exception-idef::              
@@ -639,9 +610,7 @@ No additional documentation requirements.
 
 @c ---------------------------------------------------------------------
 @node exception-idef, exception-ambcond, The optional Exception word set, The optional Exception word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 @item @samp{THROW}-codes used in the system:
@@ -662,27 +631,21 @@ No additional documentation requirements.
 
 @c ---------------------------------------------------------------------
 @node exception-ambcond, exception-other, exception-idef, The optional Exception word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 No additional documentation requirements.
 
 
 @c ---------------------------------------------------------------------
 @node exception-other,  , exception-ambcond, The optional Exception word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 No additional documentation requirements.
 
 
 @c =====================================================================
 @node The optional Facility word set, The optional File-Access word set, The optional Exception word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The optional Facility word set
-@c =====================================================================
 
 @menu
 * facility-idef::               
@@ -693,9 +656,7 @@ No additional documentation requirements.
 
 @c ---------------------------------------------------------------------
 @node facility-idef, facility-ambcond, The optional Facility word set, The optional Facility word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -716,9 +677,7 @@ function which works only for entire seconds.
 
 @c ---------------------------------------------------------------------
 @node facility-ambcond, facility-other, facility-idef, The optional Facility word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -741,9 +700,7 @@ No additional documentation requirements.
 
 @c =====================================================================
 @node The optional File-Access word set, The optional Floating-Point word set, The optional Facility word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section The optional File-Access word set
-@c =====================================================================
 
 @menu
 * file-idef::                   
@@ -754,9 +711,7 @@ No additional documentation requirements.
 
 @c ---------------------------------------------------------------------
 @node file-idef, file-ambcond, The optional File-Access word set, The optional File-Access word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -880,9 +835,7 @@ is stored in the file.
 
 @c ---------------------------------------------------------------------
 @node file-ambcond, file-other, file-idef, The optional File-Access word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -903,9 +856,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node file-other,  , file-ambcond, The optional File-Access word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -916,9 +867,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional Floating-Point word set, The optional Locals word set, The optional File-Access word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * floating-idef::               
@@ -929,9 +878,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node floating-idef, floating-ambcond, The optional Floating-Point word set, The optional Floating-Point word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -942,9 +889,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node floating-ambcond, floating-other, floating-idef, The optional Floating-Point word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -955,9 +900,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node floating-other,  , floating-ambcond, The optional Floating-Point word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -968,9 +911,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional Locals word set, The optional Memory-Allocation word set, The optional Floating-Point word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * locals-idef::                 
@@ -981,9 +922,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node locals-idef, locals-ambcond, The optional Locals word set, The optional Locals word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -994,9 +933,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node locals-ambcond, locals-other, locals-idef, The optional Locals word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1007,9 +944,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node locals-other,  , locals-ambcond, The optional Locals word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1020,9 +955,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional Memory-Allocation word set, The optional Programming-Tools word set, The optional Locals word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * memory-idef::                 
@@ -1033,9 +966,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node memory-idef, memory-ambcond, The optional Memory-Allocation word set, The optional Memory-Allocation word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1046,9 +977,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node memory-ambcond, memory-other, memory-idef, The optional Memory-Allocation word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1059,9 +988,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node memory-other,  , memory-ambcond, The optional Memory-Allocation word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1072,9 +999,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional Programming-Tools word set, The optional Search-Order word set, The optional Memory-Allocation word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * programming-idef::            
@@ -1085,9 +1010,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node programming-idef, programming-ambcond, The optional Programming-Tools word set, The optional Programming-Tools word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1098,9 +1021,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node programming-ambcond, programming-other, programming-idef, The optional Programming-Tools word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1111,9 +1032,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node programming-other,  , programming-ambcond, The optional Programming-Tools word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1124,9 +1043,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional Search-Order word set, The optional String word set, The optional Programming-Tools word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * search-idef::                 
@@ -1137,9 +1054,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node search-idef, search-ambcond, The optional Search-Order word set, The optional Search-Order word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1150,9 +1065,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node search-ambcond, search-other, search-idef, The optional Search-Order word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1163,9 +1076,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node search-other,  , search-ambcond, The optional Search-Order word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1176,9 +1087,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c =====================================================================
 @node  The optional String word set,  , The optional Search-Order word set, Additional documentation requirements
-@comment  node-name,  next,  previous,  up
 @section
-@c =====================================================================
 
 @menu
 * string-idef::                 
@@ -1189,9 +1098,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node string-idef, string-ambcond, The optional String word set, The optional String word set
-@comment  node-name,  next,  previous,  up
 @subsection Implementation Defined Options
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1202,9 +1109,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node string-ambcond, string-other, string-idef, The optional String word set
-@comment  node-name,  next,  previous,  up
 @subsection Ambiguous conditions
-@c ---------------------------------------------------------------------
 
 @table @i
 
@@ -1215,9 +1120,7 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 
 @c ---------------------------------------------------------------------
 @node string-other,  , string-ambcond, The optional String word set
-@comment  node-name,  next,  previous,  up
 @subsection Other system documentation
-@c ---------------------------------------------------------------------
 
 @table @i
 

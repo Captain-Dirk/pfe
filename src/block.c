@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * block.c ---		The Optional Block Word Set
+ * block.c ---                The Optional Block Word Set
  * (duz 19Jul93)
  */
 
@@ -39,16 +39,16 @@
 
 #include "missing.h"
 
-
 Code (block)
 {
-  *sp = (Cell)block (BLOCK_FILE, *sp);
+  *sp = (Cell) block (BLOCK_FILE, *sp);
 }
 
 Code (buffer)
 {
   int n;
-  *sp = (Cell)buffer (BLOCK_FILE, *sp, &n);
+
+  *sp = (Cell) buffer (BLOCK_FILE, *sp, &n);
 }
 
 Code (empty_buffers)
@@ -58,8 +58,8 @@ Code (empty_buffers)
 
 Code (flush)
 {
-  save_buffers_();
-  empty_buffers_();
+  save_buffers_ ();
+  empty_buffers_ ();
 }
 
 Code (list)
@@ -81,6 +81,7 @@ Code (thru)
 {
   int hi = *sp++;
   int lo = *sp++;
+
   thru (BLOCK_FILE, lo, hi);
 }
 
@@ -89,6 +90,7 @@ code (update)
   update (BLOCK_FILE);
 }
 
+/* *INDENT-OFF* */
 LISTWORDS (block) =
 {
   SV ("BLK", BLK),

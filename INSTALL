@@ -193,7 +193,7 @@ HAVE_SELECT	define this if you haven't usleep() but have select(),
 
 ISO_CHARSET	the config-script simply defines this symbol because
 		most workstations have these ISO characters. If you
-		don't see letters here "ÄÖÜäöüß", then your system
+		don't see letters here "DV\dv|_", then your system
 		has no ISO characters or (more likely) your terminal
 		connection, your `more' or whoknowswhatelse isn't
 		set up to handle 8-Bit characters. If you remove the
@@ -225,28 +225,29 @@ IMPORTANT:
 More important options where the config script makes no attempt to
 check them out:
 
-_BSD		define this to 1 if your system is BSD-like. It
-		triggers a certain handling of the termcap query and a
-		slightly different signal handling. SunOS, DomainOS,
-		FreeBSD, Ultrix and probably many more systems need
-		this switch. If you haven't set this switch on a
-		system that needs it, the program dies or hangs
-		immediately...
+_BSD		define this to 1 if your system is BSD-like.
+		It triggers a slightly different signal handling.
+		SunOS, DomainOS, FreeBSD, Ultrix and probably many
+		more systems need this switch. If you haven't set
+		this switch on a system that needs it, you'll get
+		problems with job control.
 
-USE_TERMCAP	pfe can use three slightly different methods to
+USE_TERMCAP
+USE_TERMINFO
+ASSUME_VT100	pfe can use three slightly different methods to
 		retrieve information about the connected terminal.
 
-		If USE_TERMCAP is defined then either:
 		  - termcap calls to a termcap library
-		    (if HAVE_TERMCAP is set, i.e. you have a real
-		    termcap library)
-		  - termcap calls emulated by a curses library
+		    (if HAVE_TERMCAP_H is set, i.e. you have a real
+		    termcap library) or termcap calls emulated by a
+		    curses library depending on the available library.
 
-		depending on the available library. Otherwise
 		  - terminfo calls to a curses library.
 
+		  - unconditionally assume a vt100 or xterm is used.
+
 		If your system has both a termcap and a curses library
-		(e.g. Linux), then test which setting yields better
+		with terminfo calls, then test which setting yields better
 		results.
 		If your system has only curses then using the termcap
 		emulation in curses instead of terminfo is probably
@@ -286,8 +287,10 @@ pfe with gcc -traditional. In this case define like this in config.h:
 	#define OLDCPP 1
 	#define const
 
-Expect a lot of warnings about incompatible pointers. But it seems to
-work (when I tried last time on Linux at least :-).
+The config script should do this if you provided the -traditional flag
+in config/`uname`/options.mk. Expect a lot of warnings about
+incompatible pointers. But it seems to work (when I tried last time on
+Linux at least :-).
 
 
 How to port to a non-Unix system:
@@ -323,7 +326,7 @@ Write at least one new source file for the terminal stuff. Check
 and rewrite them from scratch e.g. in a file called `src/term-st.c'
 for an Atari. Then set the variable TERM_O in Makefile to your file's
 name, e.g. `term-st.o'.
-For an example you can refer to `src/termcap.c' (complex),
+For an example you can refer to `src/termunix.c' (complex),
 `src/term-emx.c' (recommended) or `src/curses.c'.
 
 
@@ -348,11 +351,12 @@ stacks is too small. You'll need a stack-size of at least 1024 items
 (just a guess :-).
 
 After the program compiled without errors you can test it with the
-program `testsuite.4th' by either typing
+program `test/suite.4th' by either typing
 
 	make testit
 or
-	src/pfe testsuite.4th
+	cd ../test
+	../src/pfe suite
 
 at the shell prompt.
 If it passes these tests it should be pretty much ok!
@@ -441,6 +445,10 @@ Linux
 
 Since pfe was developed on a Linux box, there are no serions problems.
 
+ - On -- recent -- versions of Linux the C-library function ldexp()
+   seems to fail. The testsuite tries to do D>F and hangs at that
+   point.
+
  - On some versions of Linux it was neccessary to issue `stty -ixon'
    before starting pfe. I try to do this setting from inside pfe but
    this fails on these versions. It isn't needed in recent releases.
@@ -457,6 +465,34 @@ Since pfe was developed on a Linux box, there are no serions problems.
    of defining their own startup files containing hardwired key
    codes. If more programs relied on it then probably /etc/termcap
    would be in better shape too.
+
+
+=======================================================================
+
+NeXTstep
+========
+
+I have NeXTstep for Intel vs. 3.2. That one was a real bitch.
+Compiling with -posix did solve the problem of numerous undefined
+poxix-like functions. It was so buggy however that it couldn't be done
+that way. I had to rewrite the unix terminal driver to adapt to the
+ancient system calls supported by NeXTstep without -posix.
+
+Forget about running the config script with Next's sh. You can use
+bash. You can't run the config script with Next's cc either since -- I
+guess, the man page says nothing -- the precompiled headers feature
+fools it.
+
+You can compile with Next's cc after copying the configuration I built
+with gcc:
+
+	cd src
+	cp config/NeXTstep/config.h-cc config.h
+	cp config/NeXTstep/Makefile-cc Makefile
+	make
+
+You should use gcc anyway because NeXT's cc can't do global register
+variables.
 
 =======================================================================
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * memory.c ---		The Optional Memory Allocation Word Set
+ * memory.c ---               The Optional Memory Allocation Word Set
  * (duz 08Jul93)
  */
 
@@ -38,10 +38,9 @@
 
 #include "missing.h"
 
-
 Code (allocate)
 {
-  if ((*sp = (Cell)malloc ((size_t)*sp)) != 0)
+  if ((*sp = (Cell) malloc ((size_t) * sp)) != 0)
     *--sp = 0;
   else
     *--sp = errno;
@@ -50,20 +49,21 @@ Code (allocate)
 Code (free)
 {
   errno = 0;
-  free (*(void **)sp);
+  free (*(void **) sp);
   *sp = errno;
 }
 
 Code (resize)
 {
-  void *p = realloc ((void *)sp [1], (size_t)sp [0]);
+  void *p = realloc ((void *) sp[1], (size_t) sp[0]);
+
   if (p == NULL)
-    sp [0] = errno;
+    sp[0] = errno;
   else
-    sp [1] = (Cell)p, sp [0] = 0;
+    sp[1] = (Cell) p, sp[0] = 0;
 }
 
-
+/* *INDENT-OFF* */
 LISTWORDS (memory) =
 {
   CO ("ALLOCATE",	allocate),

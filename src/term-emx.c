@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,8 +27,8 @@
  * Thank You.
  */
 /*
- * term-emx.c ---	Terminal driver for DOS and OS/2 with EMX,
- *			there is almost nothing to do.
+ * term-emx.c ---     Terminal driver for DOS and OS/2 with EMX,
+ *                      there is almost nothing to do.
  * (duz 24Feb94)
  */
 
@@ -40,22 +40,23 @@
 
 #include "missing.h"
 
-
 char *
-rawkey_string [NO_OF_KEYS] =	/* what function keys send */
+  rawkey_string[NO_OF_KEYS] =	/* what function keys send */
 {
   "\377;", "\377<", "\377=", "\377>", "\377?",
   "\377@", "\377A", "\377B", "\377C", "\377D",
   "\377K", "\377M", "\377H", "\377P",
   "\377G", "\377O", "\377Q", "\377I",
-  NULL,	   "\377S", NULL,    "\377R",
-  NULL,    NULL,    NULL,    NULL,    /*"\r"*/
+  NULL, "\377S", NULL, "\377R",
+  NULL, NULL, NULL, NULL,	/*"\r" */
 };
 
-int set_interrupt_key (char ch)		{ return 0; }
+/* *INDENT-OFF* */
+int tty_interrupt_key (char ch)		{ return 0; }
 void interactive_terminal (void)	{ v_init (); }
 void system_terminal (void)		{}
 void query_winsize (void)		{}
+/* *INDENT-ON* */
 
 int
 prepare_terminal (void)
@@ -88,12 +89,14 @@ getch0 (void)
   if (nxch != NOCH)
     {
       int ch = nxch;
+
       nxch = NOCH;
       return ch;
     }
   for (;;)
     {
       int c = _read_kbd (0, 1, 0);
+
       if (c != -1)
 	return c;
       /* while (errno == EINTR); */
@@ -104,6 +107,7 @@ int				/* return '\377' instead of DOS' '\0' */
 c_getkey (void)			/* for function keys. */
 {
   int c = getch0 ();
+
   return c == 0 ? '\377' : c;
 }
 
@@ -115,6 +119,7 @@ c_putc_noflush (char c)
     case '\r':			/* v_putc doesn't interpret carriage return */
       {
 	int x, y;
+
 	v_getxy (&x, &y);
 	v_gotoxy (0, y);
 	OUT = 0;
@@ -125,7 +130,10 @@ c_putc_noflush (char c)
     }
 }
 
-void c_flush (void) {}
+void 
+c_flush (void)
+{
+}
 
 void
 c_putc (char c)
@@ -140,20 +148,29 @@ c_puts (const char *s)
     c_putc_noflush (*s++);
 }
 
-void c_gotoxy (int x, int y)	{ v_gotoxy (x, y); }
-void c_wherexy (int *x, int *y)	{ v_getxy (x, y); }
+void 
+c_gotoxy (int x, int y)
+{
+  v_gotoxy (x, y);
+}
+void 
+c_wherexy (int *x, int *y)
+{
+  v_getxy (x, y);
+}
 
 static void			/* move cursor in x and y */
 addxy (int x, int y)
 {
   int col, row;
+
   v_getxy (&col, &row);
   col += x;
   row += y;
   v_gotoxy (col, row);
   OUT = col;
 }
-
+/* *INDENT-OFF* */
 void c_goleft (void)		{ addxy (-1,  0); }
 void c_goright (void)		{ addxy ( 1,  0); }
 void c_goup (void)		{ addxy ( 0, -1); }
@@ -166,6 +183,7 @@ void c_clrscr (void)		{ c_home (); c_clrdown (); }
 #endif
 void c_home (void)		{ v_gotoxy (0, 0); }
 void c_clreol (void)		{ v_clreol (); }
+/* *INDENT-ON* */
 
 void
 c_clrdown (void)
@@ -181,7 +199,7 @@ c_clrdown (void)
     }
   v_gotoxy (col, row);
 }
-
+/* *INDENT-OFF* */
 void c_bell (void)		{ putchar ('\a'); }
 
 void c_standout_on (void)	{ v_attrib (v_getattr () | INTENSITY); }

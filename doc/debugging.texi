@@ -1,8 +1,5 @@
-@node Debugging, Additional documentation requirements, Display Output, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
+@node Debugging, Additional documentation requirements, Using block files, Top
 @chapter Debugging
-@c #####################################################################
 @cindex Debugging
 
 @menu
@@ -10,11 +7,8 @@
 * Single Stepping::             
 @end menu
 
-@node  Inspecting
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
+@node  Inspecting, Single Stepping, Debugging, Debugging
 @section Inspecting
-@c =====================================================================
 
 ANS Forth defines some "Programming Tools", words to inspect the stack,
 memory, compiled code and what words are defined.
@@ -89,11 +83,8 @@ control-flow patterns, the indentation may be suboptimal.
 @end ftable
 
 
-@node Single Stepping
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
+@node Single Stepping,  , Inspecting, Debugging
 @section Single stepping
-@c =====================================================================
 @cindex single stepping
 
 @b{pfe} includes a simple debugging and profiling facility: You can
@@ -113,11 +104,8 @@ On the next line you see the first word to become executed inside
 * Single Stepper keys::         
 @end menu
 
-@node Single Stepper keys
-@comment  node-name,  next,  previous,  up
-@c ---------------------------------------------------------------------
+@node Single Stepper keys,  , Single Stepping, Single Stepping
 @subsection Single Stepper Keys
-@c ---------------------------------------------------------------------
 
 You see a prompt @samp{>} right of the first displayed word. At this
 prompt you have several options. Choose one by typing one key:

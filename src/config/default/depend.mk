@@ -2,12 +2,14 @@
 # default/depend.mk ---	Part of Makefile for PFE: dependencies.
 #
 
+DEFINES =	$(d)PREFIX=$(PREFIX) $(d)PFELIB=$(PFELIB) $(d)PFEHLP=$(PFEHLP)
+
 # if you want a final optimized version uncomment these lines:
-CFLAGS =	$(OPTIONS) $(OPTIM) $(d)PREFIX=$(PREFIX)
+CFLAGS =	$(OPTIONS) $(OPTIM) $(DEFINES)
 LDFLAGS =	$(STRIP) $(LFLAGS)
 
 # if you want a version for C-level debugging uncomment these lines:
-#CFLAGS =	$(OPTIONS) $(DEBUG) $(d)PREFIX=$(PREFIX)
+#CFLAGS =	$(OPTIONS) $(DEBUG) $(DEFINES)
 #LDFLAGS =	$(DEBUG) $(LFLAGS)
 
 
@@ -68,8 +70,8 @@ helpsub$o:	helpsub.c $(HEADERS)
 		$(CC) $(CFLAGS) $(d)STANDALONE -c helpsub.c $(oo)helpsub$o
 
 install:	all
-		if [ ! -d $(PFELIB) ]; then mkdir $(PFELIB); fi		;\
-		if [ ! -d $(PFEHLP) ]; then mkdir $(PFEHLP); fi		;\
+		if [ ! -d $(PFELIB) ]; then $(MD) $(PFELIB); fi		;\
+		if [ ! -d $(PFEHLP) ]; then $(MD) $(PFEHLP); fi		;\
 		$(CP) helpidx$e showhelp$e ..$(x)help$(x)*.hlp $(PFEHLP);\
 		cd $(PFEHLP)						;\
-		helpidx$e -o $(PFEHLP)$(x)index *.hlp
+		.$(x)helpidx$e -o $(PFEHLP)$(x)index *.hlp

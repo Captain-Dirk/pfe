@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -150,7 +150,7 @@ Code (see)
 Code (words)
 {
   Wordl *wl = CONTEXT [0] ? CONTEXT [0] : ONLY;
-  wild_words (wl, "*");
+  wild_words (wl, "*", NULL);
 }
 
 /* Programming-Tools Extension words */
@@ -169,7 +169,7 @@ code (bye)
     outc ('\n');
   else
     outs ("\nGoodbye!\n");
-  eXit (0);
+  eXit (exitcode);
 }
 
 Code (cs_pick)

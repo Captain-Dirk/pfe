@@ -1,20 +1,15 @@
-@node Display Output, Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
+@node Display Output, Strings, Compiling, Top
 @chapter Display Output
-@c #####################################################################
 @cindex display output
 
 
 @menu
-* Highlighting::                
+* Elementary Display I/O::      
+* Display Highlighting::        
 @end menu
 
-@node Elementary Display I/O,  , Display Output, Display Output
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
+@node Elementary Display I/O, Display Highlighting, Display Output, Display Output
 @section Elementary Display I/O
-@c =====================================================================
 @cindex display
 
 ANS-Forth defines the following primitives words for input and output:
@@ -46,11 +41,8 @@ positions the cursor to column u1, row u2. [facility]
 @end ftable
 
 
-@node Display Highlighting,  , Display Output, Display Output
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
+@node Display Highlighting,  , Elementary Display I/O, Display Output
 @section Highlighting
-@c =====================================================================
 @cindex highlighting
 @cindex screen control
 

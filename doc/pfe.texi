@@ -4,6 +4,7 @@
 @setfilename pfe
 @settitle The Portable Forth Environment
 @setchapternewpage off
+@smallbook
 @c %**end of header
 
 
@@ -39,7 +40,7 @@ documentation according to the GNU General Public License.
 
 
 @c ===================================================================
-@node Top, Display Output, (dir), (dir)
+@node Top, Talk to Forth, (dir), (dir)
 @c ===================================================================
 
 @ifinfo
@@ -50,16 +51,159 @@ This document applies to version X.X.Xx of the program named pfe.
 @end ifinfo
 
 @menu
+* Talk to Forth::               
+* The Stacks::                  
+* Variables and Memory::        
+* Doing arithmetic::            
+* The Dictionary::              
+* Compiling::                   
 * Display Output::              
+* Strings::                     
+* Handling Files::              
+* Using block files::           
 * Debugging::                   
 * Additional documentation requirements::  
 * Variables Index::             
 * Forth Words Index::           
 * Concept Index::               
+
+ --- The Detailed Node Listing ---
+
+The dialog with the Forth system
+
+* The "ok"-prompt::             
+* Words and Numbers::           
+* Words are executed::          
+* Compiling new words::         
+
+The Stacks
+
+* The data stack::              
+
+Doing arithmetic
+
+* Number types::                
+
+The Dictionary
+
+* Dictionary Structure::        
+
+Compiling
+
+* Compiling concept::           
+* Defining words::              
+
+Display Output
+
+* Elementary Display I/O::      
+* Display Highlighting::        
+
+Using block files
+
+* Blocks in files::             
+* Words to handle blocks::      
+* Words to load source from blocks::  
+* Editing blocks::              
+
+Debugging
+
+* Inspecting::                  
+* Single Stepping::             
+
+Single stepping
+
+* Single Stepper keys::         
+
+Meeting the additional documentation requirements
+
+* The Core Words::              
+* The optional Block word set::  
+* The optional Double Number word set::  
+* The optional Exception word set::  
+* The optional Facility word set::  
+* The optional File-Access word set::  
+* The optional Floating-Point word set::  
+* The optional Locals word set::  
+* The optional Memory-Allocation word set::  
+* The optional Programming-Tools word set::  
+* The optional Search-Order word set::  
+* The optional String word set::  
+
+The Core Words
+
+* core-idef::                   
+* core-ambcond::                
+* core-other::                  
+
+The optional Block word set
+
+* block-idef::                  
+* block-ambcond::               
+* block-other::                 
+
+The optional Double Number word set
+
+* double-idef::                 
+* double-ambcond::              
+* double-other::                
+
+The optional Exception word set
+
+* exception-idef::              
+* exception-ambcond::           
+* exception-other::             
+
+The optional Facility word set
+
+* facility-idef::               
+* facility-ambcond::            
+* facility-other::              
+
+The optional File-Access word set
+
+* file-idef::                   
+* file-ambcond::                
+* file-other::                  
+
+
+
+* floating-idef::               
+* floating-ambcond::            
+* floating-other::              
+
+
+
+* locals-idef::                 
+* locals-ambcond::              
+* locals-other::                
+
+
+
+* memory-idef::                 
+* memory-ambcond::              
+* memory-other::                
+
+
+
+* programming-idef::            
+* programming-ambcond::         
+* programming-other::           
+
+
+
+* search-idef::                 
+* search-ambcond::              
+* search-other::                
+
+
+
+* string-idef::                 
+* string-ambcond::              
+* string-other::                
 @end menu
 
 @c ===================================================================
-@include interaction.texi
+@include talk.texi
 @include stacks.texi
 @include variables.texi
 @include arithmetic.texi

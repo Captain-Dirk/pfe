@@ -2,7 +2,9 @@
 # Linux/options.mk ---	Part of Makefile for PFE, compiler options for Linux.
 #
 
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 # specifying -ansi -pedantic disables global register variables
 CC	= gcc -m486 -pipe -Wall #-ansi -pedantic
@@ -12,7 +14,7 @@ DEBUG	= -g -O
 CL	= $(CC)
 CPP	= $(CC) -E
 
-OPTIONS	= -DUSE_TERMCAP
+OPTIONS	=
 LIBS	= -ltermcap -lm
 
 # It's possible to use the improved ncurses library like this
@@ -22,7 +24,7 @@ LIBS	= -ltermcap -lm
 
 STRIP	= -s
 LFLAGS	= 
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 
 

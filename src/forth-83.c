@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * forth-83.c ---	Compatiblity with the FORTH-83 standard.
+ * forth-83.c ---     Compatiblity with the FORTH-83 standard.
  *
  * All FORTH-83-Standard words are included here that are not in the
  * dpANS already.
@@ -45,10 +45,9 @@
 #include <string.h>
 
 #include "missing.h"
-
 
 /************************************************************************/
-/* required word set							*/
+/* required word set                                                    */
 /************************************************************************/
 
 Code (two_plus)			/* 2+ */
@@ -64,7 +63,7 @@ Code (two_minus)		/* 2- */
 Code (compile)			/* COMPILE */
 {
   compile1 ();
-  bracket_compile_();
+  bracket_compile_ ();
 }
 code (postpone_execution);
 COMPILES (compile, postpone_execution,
@@ -73,7 +72,7 @@ COMPILES (compile, postpone_execution,
 void
 vocabulary_runtime (void)
 {
-  CONTEXT [0] = (Wordl *)PFA;
+  CONTEXT[0] = (Wordl *) PFA;
 }
 
 Code (vocabulary)		/* VOCABULARY */
@@ -81,10 +80,9 @@ Code (vocabulary)		/* VOCABULARY */
   header (vocabulary_runtime, 0);
   word_list ();
 }
-
 
 /************************************************************************/
-/* system extension word set						*/
+/* system extension word set                                            */
 /************************************************************************/
 
 code (if_execution);		/* ?BRANCH */
@@ -92,15 +90,15 @@ code (else_execution);		/* BRANCH */
 
 code (backward_mark)		/* <MARK */
 {
-  question_comp_();
-  *--sp = (Cell)DP;
+  question_comp_ ();
+  *--sp = (Cell) DP;
 }
 
 code (backward_resolve)		/* <RESOLVE */
 {
-  question_comp_();
+  question_comp_ ();
 #if 0
-  COMMA ((char *)*sp++ - (char *)DP);
+  COMMA ((char *) *sp++ - (char *) DP);
 #else
   COMMA (*sp++);
 #endif
@@ -108,35 +106,34 @@ code (backward_resolve)		/* <RESOLVE */
 
 code (forward_mark)		/* MARK> */
 {
-  backward_mark_();
+  backward_mark_ ();
   INC (DP, Cell);
 }
 
 code (forward_resolve)		/* RESOLVE> */
 {
-  question_comp_();
+  question_comp_ ();
 #if 0
-  *(Cell *)*sp = (char *)DP - (char *)*sp;
+  *(Cell *) *sp = (char *) DP - (char *) *sp;
   sp++;
 #else
-  *(Byte **)*sp++ = DP;
+  *(Byte **) *sp++ = DP;
 #endif
 }
-
 
 /************************************************************************/
-/* Controlled reference words						*/
+/* Controlled reference words                                           */
 /************************************************************************/
 
 Code (next_block)		/* --> */
 {
-  question_loading_();
+  question_loading_ ();
   refill ();
 }
 
 Code (k)			/* K (3rd loop index) */
 {
-  *--sp = RP [6] + RP [7];
+  *--sp = RP[6] + RP[7];
 }
 
 Code (octal)			/* OCTAL */
@@ -147,19 +144,20 @@ Code (octal)			/* OCTAL */
 Code (s_p_fetch)		/* SP@ */
 {
   void *p = sp;
-  *--sp = (Cell)p;
-}
 
+  *--sp = (Cell) p;
+}
 
 /************************************************************************/
-/* Some uncontrolled reference words					*/
+/* Some uncontrolled reference words                                    */
 /************************************************************************/
 
 Code (store_bits)		/* !BITS */
 {
-  uCell mask = sp [0];
-  uCell *ptr = (uCell *)sp [1];
-  uCell bits = sp [2];
+  uCell mask = sp[0];
+  uCell *ptr = (uCell *) sp[1];
+  uCell bits = sp[2];
+
   sp += 3;
   *ptr = (*ptr & ~mask) | (bits & mask);
 }
@@ -175,28 +173,28 @@ Code (power)			/* ** (raise second to top power) */
 
 Code (byte_swap)		/* >< */
 {
-  Byte *p = (Byte *)sp
+  Byte *p = (Byte *) sp
 #if HIGHBYTE_FIRST
-    + (sizeof (Cell) - 2)
+  + (sizeof (Cell) - 2)
 #endif
-      , h;
+  , h;
 
-  h = p [1];
-  p [1] = p [0];
-  p [0] = h;
+  h = p[1];
+  p[1] = p[0];
+  p[0] = h;
 }
 
 Code (byte_swap_move)		/* >MOVE< */
 {
-  Byte *p = (Byte *)sp [2];
-  Byte *q = (Byte *)sp [1];
-  Cell n = sp [0];
+  Byte *p = (Byte *) sp[2];
+  Byte *q = (Byte *) sp[1];
+  Cell n = sp[0];
 
   sp += 3;
-  for ( ; n > 0; n -= 2)
+  for (; n > 0; n -= 2)
     {
-      q [1] = p [0];
-      q [0] = p [1];
+      q[1] = p[0];
+      q[0] = p[1];
       p += 2;
       q += 2;
     }
@@ -204,12 +202,12 @@ Code (byte_swap_move)		/* >MOVE< */
 
 Code (fetch_bits)		/* @BITS */
 {
-  sp [1] = *(Cell *)sp [1] & sp [0];
+  sp[1] = *(Cell *) sp[1] & sp[0];
   sp++;
 }
 
 /************************************************************************/
-/* Search order specification and control				*/
+/* Search order specification and control                               */
 /************************************************************************/
 
 Code (seal)			/* SEAL */
@@ -220,47 +218,46 @@ Code (seal)			/* SEAL */
     if (*w == ONLY)
       w = NULL;
 }
-
 
 /************************************************************************/
-/* Definition field address conversion operators			*/
+/* Definition field address conversion operators                        */
 /************************************************************************/
 
 Code (to_name)			/* >NAME */
 {
-  *sp = (Cell)to_name ((Xt)*sp);
+  *sp = (Cell) to_name ((Xt) *sp);
 }
 
 Code (to_link)			/* >LINK */
 {
-  *sp = (Cell)to_link ((Xt)*sp);
+  *sp = (Cell) to_link ((Xt) *sp);
 }
 
 Code (body_from)		/* BODY> */
 {
-  *sp = (Cell)BODY_FROM (*sp);
+  *sp = (Cell) BODY_FROM (*sp);
 }
 
 Code (name_from)		/* NAME> */
 {
-  *sp = (Cell)name_from ((char *)*sp);
+  *sp = (Cell) name_from ((char *) *sp);
 }
 
 Code (link_from)		/* LINK> */
 {
-  *sp = (Cell)link_from ((char **)*sp);
+  *sp = (Cell) link_from ((char **) *sp);
 }
 
 Code (l_to_name)		/* L>NAME */
 {
-  *sp = (Cell)link_to_name ((char **)*sp);
+  *sp = (Cell) link_to_name ((char **) *sp);
 }
 
 Code (n_to_link)		/* N>LINK */
 {
-  *sp = (Cell)name_to_link ((char *)*sp);
+  *sp = (Cell) name_to_link ((char *) *sp);
 }
-
+/* *INDENT-OFF* */
 LISTWORDS (forth_83) =
 {
   /* FORTH-83 required word set */

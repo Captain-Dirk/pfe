@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -79,12 +79,13 @@ extern int _argc;		/* all options */
 extern char **_argv;
 extern int app_argc;		/* those past the file name to include */
 extern char **app_argv;
+extern int exitcode;
 
 extern struct sysvar sys;	/* all other FORTH variables */
 
 extern struct options		/* this aggregate communicates command line */
 {				/* options to the rest of the program */
-	int	caps_on:1,	/* exchange lower and upper case chars */
+	unsigned caps_on:1,	/* exchange lower and upper case chars */
 		lower_case_on:1,/* make lower case words find upper case */
 		lower_case_fn:1,/* convert file names to lower case? */
 		float_input:1,	/* disables floating point input when false */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * floating.c ---	The Optional Floating-Point Word Set
+ * floating.c ---     The Optional Floating-Point Word Set
  * (duz 25Jul93)
  */
 
@@ -44,9 +44,7 @@
 
 #include "missing.h"
 
-
 Code (d_f_align);
-
 
 #if defined USE_SSCANF		/* define this if you fully trust your scanf */
 
@@ -57,16 +55,16 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
  * which are not truly implemented everywhere.
  */
 {
-  char *p, buf [80];
-  static char *fmt [] =
-    {
-      "%lf%n %n%d%n$",
-      "%lf%*1[DdEe]%n %n%d%n$",
-    };
+  char *p, buf[80];
+  static char *fmt[] =
+  {
+    "%lf%n %n%d%n$",
+    "%lf%*1[DdEe]%n %n%d%n$",
+  };
   int i, n, exp, n1, n2, n3;
   double r;
 
-  p = (char *)sp [1];
+  p = (char *) sp[1];
   n = dash_trailing (p, *sp++);
   if (n == 0)
     {
@@ -78,8 +76,8 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
   strcat (buf, "$");
 #if defined EMX
   /* emx' sscanf(), %lf conversion, doesn't read past 0E accepting the
-     "0" as good number when no exponent follows.  Therefore we change
-     the 'E' to 'D', ugly hack but helps. */
+   * "0" as good number when no exponent follows.  Therefore we change
+   * the 'E' to 'D', ugly hack but helps. */
   upper (buf, n);
   if (strchr (buf, 'E'))
     *strchr (buf, 'E') = 'D';
@@ -92,7 +90,7 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
       return;
     }
   for (i = 0; i < DIM (fmt); i++)
-    switch (sscanf (buf, fmt [i], &r, &n1, &n2, &exp, &n3))
+    switch (sscanf (buf, fmt[i], &r, &n1, &n2, &exp, &n3))
       {
       case 1:
 	if (n < n2)
@@ -118,7 +116,7 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
  * Uses nothing but simple character manipulation and floating point math.
  */
 {
-  enum				/* states of the state machine */
+  enum state			/* states of the state machine */
     {
       bpn,			/* before point, maybe sign */
       bp,			/* before point, no more sign (had one) */
@@ -126,18 +124,20 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
       exn,			/* exponent, maybe sign */
       ex,			/* exponent, no more sign */
       ts			/* trailing space */
-    } state = bpn;
+    };
+  enum state state = bpn;
   int sign = 1;			/* sign of mantissa */
   long double mant = 0;		/* the mantissa */
   int esign = 1;		/* sign of exponent */
   int exp = 0;			/* the exponent */
   int scale = 0;		/* number of digits after point */
   int n = *sp++;		/* string length */
-  char *p = (char *)*sp;	/* points to string */
+  char *p = (char *) *sp;	/* points to string */
 
   while (--n >= 0)
     {
       char c = *p++;
+
       switch (state)
 	{
 	case bpn:
@@ -266,7 +266,7 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
   *--fp = sign * mant * pow10 (scale + esign * exp);
   *sp = TRUE;
   return;
- bad:
+bad:
   *sp = FALSE;
   return;
 }
@@ -278,38 +278,42 @@ Code (d_to_f)
   int sign;
   double res;
 
-  if (sp [0] < 0)
-    sign = 1, dnegate ((dCell *)&sp [0]);
+  if (sp[0] < 0)
+    sign = 1, dnegate ((dCell *) &sp[0]);
   else
     sign = 0;
-  res = ldexp ((uCell)sp [0], CELLBITS) + (uCell)sp [1];
+  res = ldexp ((uCell) sp[0], CELLBITS) + (uCell) sp[1];
   sp += 2;
   *--fp = sign ? -res : res;
 }
 
 Code (f_store)
 {
-  *(double *)*sp++ = *fp++;
+  *(double *) *sp++ = *fp++;
 }
 
 Code (f_star)
 {
-  fp [1] *= fp [0]; fp++;
+  fp[1] *= fp[0];
+  fp++;
 }
 
 Code (f_plus)
 {
-  fp [1] += fp [0]; fp++;
+  fp[1] += fp[0];
+  fp++;
 }
 
 Code (f_minus)
 {
-  fp [1] -= fp [0]; fp++;
+  fp[1] -= fp[0];
+  fp++;
 }
 
 Code (f_slash)
 {
-  fp [1] /= fp [0]; fp++;
+  fp[1] /= fp[0];
+  fp++;
 }
 
 Code (f_zero_less)
@@ -324,7 +328,8 @@ Code (f_zero_equal)
 
 Code (f_less_than)
 {
-  *--sp = FLAG (fp [1] < fp [0]); fp += 2;
+  *--sp = FLAG (fp[1] < fp[0]);
+  fp += 2;
 }
 
 Code (f_to_d)
@@ -338,27 +343,27 @@ Code (f_to_d)
     sign = 0;
   lo = modf (ldexp (a, -CELLBITS), &hi);
   sp -= 2;
-  sp [0] = (uCell)hi;
-  sp [1] = (uCell)ldexp (lo, CELLBITS);
+  sp[0] = (uCell) hi;
+  sp[1] = (uCell) ldexp (lo, CELLBITS);
   if (sign)
-    dnegate ((dCell *)&sp [0]);
+    dnegate ((dCell *) &sp[0]);
 }
 
 Code (f_fetch)
 {
-  *--fp = *(double *)*sp++;
+  *--fp = *(double *) *sp++;
 }
 
 void
 f_constant_runtime (void)
 {
-  *--fp = *(double *)dfaligned ((Cell)PFA);
+  *--fp = *(double *) dfaligned ((Cell) PFA);
 }
 
 Code (f_constant)
 {
   header (f_constant_runtime, 0);
-  d_f_align_();
+  d_f_align_ ();
   FCOMMA (*fp++);
 }
 
@@ -375,7 +380,7 @@ Code (f_drop)
 Code (f_dup)
 {
   fp--;
-  fp [0] = fp [1];
+  fp[0] = fp[1];
 }
 
 code (f_literal_execution)
@@ -405,15 +410,15 @@ Code (floor)
 
 Code (f_max)
 {
-  if (fp [0] > fp [1])
-    fp [1] = fp [0];
+  if (fp[0] > fp[1])
+    fp[1] = fp[0];
   fp++;
 }
 
 Code (f_min)
 {
-  if (fp [0] < fp [1])
-    fp [1] = fp [0];
+  if (fp[0] < fp[1])
+    fp[1] = fp[0];
   fp++;
 }
 
@@ -425,15 +430,16 @@ Code (f_negate)
 Code (f_over)
 {
   fp--;
-  fp [0] = fp [2];
+  fp[0] = fp[2];
 }
 
 Code (f_rot)
 {
-  double h = fp [2];
-  fp [2] = fp [1];
-  fp [1] = fp [0];
-  fp [0] = h;
+  double h = fp[2];
+
+  fp[2] = fp[1];
+  fp[1] = fp[0];
+  fp[0] = h;
 }
 
 Code (f_round)
@@ -443,33 +449,34 @@ Code (f_round)
 
 Code (f_swap)
 {
-  double h = fp [1];
-  fp [1] = fp [0];
-  fp [0] = h;
+  double h = fp[1];
+
+  fp[1] = fp[0];
+  fp[0] = h;
 }
 
 void
 f_variable_runtime (void)
 {
-  *--sp = dfaligned ((Cell)PFA);
+  *--sp = dfaligned ((Cell) PFA);
 }
 
 Code (f_variable)
 {
   header (f_variable_runtime, 0);
-  d_f_align_();
+  d_f_align_ ();
   FCOMMA (0.);
 }
 
 Code (represent)		/* with help from Lennart Benshop */
 {
-  char *p, buf [0x80];
+  char *p, buf[0x80];
   int u, log, sign;
   double f;
 
   f = *fp++;
-  p = (char *)sp [1];
-  u = sp [0];
+  p = (char *) sp[1];
+  u = sp[0];
   sp--;
 
   if (f < 0)
@@ -478,7 +485,7 @@ Code (represent)		/* with help from Lennart Benshop */
     sign = FALSE;
   if (f != 0)
     {
-      log = (int)floor (log10 (f)) + 1;
+      log = (int) floor (log10 (f)) + 1;
       f *= pow10 (-log);
       if (f + 0.5 * pow10 (-u) >= 1)
 	f /= 10, log++;
@@ -488,14 +495,13 @@ Code (represent)		/* with help from Lennart Benshop */
   sprintf (buf, "%0.*f", u, f);
   memcpy (p, buf + 2, u);
 
-  sp [2] = log;
-  sp [1] = sign;
-  sp [0] = TRUE;
+  sp[2] = log;
+  sp[1] = sign;
+  sp[0] = TRUE;
 }
-
 
 /************************************************************************/
-/* Floating point extension words:					*/
+/* Floating point extension words:                                      */
 /************************************************************************/
 
 Code (d_f_align)
@@ -506,7 +512,7 @@ Code (d_f_align)
 
 Code (d_f_aligned)
 {
-  sp [0] = dfaligned (sp [0]);
+  sp[0] = dfaligned (sp[0]);
 }
 
 Code (d_float_plus)
@@ -521,7 +527,7 @@ Code (d_floats)
 
 Code (f_star_star)
 {
-  fp [1] = pow (fp [1], fp [0]);
+  fp[1] = pow (fp[1], fp[0]);
   fp++;
 }
 
@@ -544,17 +550,16 @@ Code (f_e_dot)			/* with help from Lennart Benshop */
 
   if (f == 0)
     n = 0;
+  else if (f < 1)
+    {
+      h = 1 - h;
+      for (n = 3; f * pow10 (n) < h; n += 3);
+    }
   else
-    if (f < 1)
-      {
-	h = 1 - h;
-	for (n = 3; f * pow10 (n) < h; n += 3);
-      }
-    else
-      {
-	h = 1000 - h;
-	for (n = 0; h <= f * pow10 (n); n -= 3);
-      }
+    {
+      h = 1000 - h;
+      for (n = 0; h <= f * pow10 (n); n -= 3);
+    }
   outf ("%+*.*fE%+03d ", PRECISION + 5, PRECISION,
 	*fp++ * pow10 (n), -n);
 }
@@ -568,19 +573,19 @@ Code (f_proximate)
 {
   double a, b, c;
 
-  a = fp [2];
-  b = fp [1];
-  c = fp [0];
+  a = fp[2];
+  b = fp[1];
+  c = fp[0];
   fp += 3;
 #if 0
   sp--;
   if (c > 0)
     *sp = FLAG (fabs (a - b) < c);
+  else if (c < 0)
+    *sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
   else
-    if (c < 0)
-      *sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
-    else 
-      *sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
+    *sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
+
 #else
   *--sp = FLAG
     (c > 0 ? fabs (a - b) < c :
@@ -596,12 +601,12 @@ Code (set_precision)
 
 Code (s_f_store)
 {
-  *(float *)*sp++ = *fp++;
+  *(float *) *sp++ = *fp++;
 }
 
 Code (s_f_fetch)
 {
-  *--fp = *(float *)*sp++;
+  *--fp = *(float *) *sp++;
 }
 
 Code (s_float_plus)
@@ -615,7 +620,7 @@ Code (s_floats)
 }
 
 /* simple mappings to the ANSI-C library: */
-
+/* *INDENT-OFF* */
 Code (f_acos)	{ *fp = acos (*fp); }
 Code (f_acosh)	{ *fp = acosh (*fp); }
 Code (f_alog)	{ *fp = pow10 (*fp); }
@@ -638,7 +643,7 @@ Code (f_sqrt)	{ *fp = sqrt (*fp); }
 Code (f_tan)	{ *fp = tan (*fp); }
 Code (f_tanh)	{ *fp = tanh (*fp); }
 
-
+
 LISTWORDS (floating) =
 {
   CO (">FLOAT",		to_float),

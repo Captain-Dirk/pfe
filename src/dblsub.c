@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,16 +27,15 @@
  * Thank You.
  */
 /*
- * dblsub.c ---	Subroutines for double number (64 Bit) arithmetics.
+ * dblsub.c ---       Subroutines for double number (64 Bit) arithmetics.
  * (duz 16Jul93)
  */
 
 #include "forth.h"
 #include "dblsub.h"
 
-
 void
-dasl (dCell * a, int n)		/* left shift of *a by n positions */
+dasl (dCell *a, int n)		/* left shift of *a by n positions */
 {
   while (--n >= 0)
     {
@@ -47,7 +46,7 @@ dasl (dCell * a, int n)		/* left shift of *a by n positions */
 }
 
 void
-dasr (dCell * a, int n)		/* arithm. right shift of *a by n positions */
+dasr (dCell *a, int n)		/* arithm. right shift of *a by n positions */
 {
   while (--n >= 0)
     {
@@ -56,19 +55,16 @@ dasr (dCell * a, int n)		/* arithm. right shift of *a by n positions */
       a->hi >>= 1;
     }
 }
-
+/* *INDENT-OFF* */
 void
 madd (dCell * a, Cell b)	/* add b to a */
 {
   uCell c;			/* carry */
 
-  D3 (*a) = c = (uCell) D3 (*a) + W1 (b);
-  c >>= HALFCELL;
-  D2 (*a) = c += (uCell) D2 (*a) + W0 (b);
-  c >>= HALFCELL;
-  D1 (*a) = c += (uCell) D1 (*a);
-  c >>= HALFCELL;
-  D0 (*a) = c + (uCell) D0 (*a);
+  D3 (*a) = c  = (uCell) D3 (*a) + W1 (b); c >>= HALFCELL;
+  D2 (*a) = c += (uCell) D2 (*a) + W0 (b); c >>= HALFCELL;
+  D1 (*a) = c += (uCell) D1 (*a);	   c >>= HALFCELL;
+  D0 (*a) = c +  (uCell) D0 (*a);
 }
 
 void
@@ -103,6 +99,7 @@ dnegate (dCell * a)		/* negate a */
   D1 (*a) = c -= (Cell) D1 (*a); c >>= HALFCELL;
   D0 (*a) = c -  (Cell) D0 (*a);
 }
+/* *INDENT-ON */
 
 int
 dless (dCell * a, dCell * b)	/* result: a < b */
@@ -115,8 +112,7 @@ dless (dCell * a, dCell * b)	/* result: a < b */
 int
 duless (udCell * a, udCell * b)	/* result: a < b */
 {
-  return a->hi != b->hi ? a->hi < b->hi
-			: a->lo < b->lo;
+  return a->hi != b->hi ? a->hi < b->hi : a->lo < b->lo;
 }
 
 udCell
@@ -133,8 +129,10 @@ ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 	{
 	  uCell q = (uCell) W1 (a) * W0 (b);
 	  res.hi = (uCell) W0 (a) * W0 (b);
+	  /* *INDENT-OFF* */
 	  D2 (res)  = c  = (uCell) D2 (res) + W1 (p) + W1 (q); c >>= HALFCELL;
 	  D1 (res)  = c += (uCell) D1 (res) + W0 (p) + W0 (q); c >>= HALFCELL;
+	  /* *INDENT-ON */
 	  D0 (res) += c;
 	}
       else

@@ -1,16 +1,14 @@
-@node , Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
-@chapter 
-@c #####################################################################
-@cindex 
+@node Compiling, Display Output, The Dictionary, Top
+@chapter Compiling
 
+@menu
+* Compiling concept::           
+* Defining words::              
+@end menu
 
-@node , , , 
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
-@section 
-@c =====================================================================
-@cindex highlighting
-@cindex 
+@node Compiling concept, Defining words, Compiling, Compiling
+@section Compiling concept
+
+@node Defining words,  , Compiling concept, Compiling
+@section Defining words
 

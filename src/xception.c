@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * exception.c ---	The Optional Exception Word Set
+ * exception.c ---    The Optional Exception Word Set
  * (duz 22Jul93)
  */
 
@@ -39,10 +39,9 @@
 
 #include "missing.h"
 
-
 Code (catch)
 {
-  *--sp = cAtch ((Xt)*sp++);
+  *--sp = cAtch ((Xt) *sp++);
 }
 
 Code (throw)
@@ -51,15 +50,19 @@ Code (throw)
 
   switch (n)
     {
-    case 0:    	return;
-    case 2:	tHrow (2, (char *)sp [1], sp [0]);
-    default:	tHrow (n);
+    case 0:
+      return;
+    case 2:
+      tHrow (2, (char *) sp[1], sp[0]);
+    default:
+      tHrow (n);
     }
 }
 
+/* *INDENT-OFF* */
 LISTWORDS (exception) =
 {
-  CO ("CATCH",		catch),
-  CO ("THROW",		throw),
+  CO ("CATCH", catch),
+  CO ("THROW", throw),
 };
 COUNTWORDS (exception, "Exception + extensions");

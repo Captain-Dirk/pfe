@@ -7,7 +7,9 @@
 # find out why yet.
 # With gcc specifying -Wall causes lots of warnings from the header files.
 
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 SYSTEM	= AIX1
 
@@ -19,7 +21,7 @@ CL	= $(CC)
 CPP	= $(CC) -E
 OPTIONS	= -DHAVE_SELECT -DUSE_TERMCAP
 STRIP	= -s
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 
 LIBS	= -lcurses -lm

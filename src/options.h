@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -41,14 +41,31 @@
 
 #if defined DOS_FILENAMES	/* MS-DOS like file and path names */
 
-# ifndef PREFIX			/* see makefile */
-#   define PREFIX		"C:"
+#if defined WATCOM
+# define STR(X) X
+#else
+# define STR(X) STRING(X)
+#endif
+
+# ifdef PREFIX
+#   define ROOTDIR		STR (PREFIX)
+# else
+#   define ROOTDIR		"C:"
+# endif
+# ifdef PFELIB
+#   define LIBDIR		STR (PFELIB)
+# else
+#   define LIBDIR		ROOTDIR"\\PFE"
+# endif
+# ifdef PFEHLP
+#   define HELPDIR		STR (PFEHLP)
+# else
+#   define HELPDIR		LIBDIR"\\HELP"
 # endif
 
-# define HELPDIR		PREFIX"\\PFE\\LIB\\HELP\\"
 # define PATH_DELIMITER		';'
 # define DIR_DELIMITER		'\\'
-# define INC_PATHS		";"PREFIX"\\PFE\\INCLUDE\\"
+# define INC_PATHS		";"LIBDIR"\\INCLUDE"
 # define INC_EXTENSIONS		";.PFE;.FS;.4TH;.FTH"
 # define BLK_PATHS		INC_PATHS
 # define BLK_EXTENSIONS		";.BLK;.SCR"
@@ -59,14 +76,25 @@
 
 #elif defined UNIX_FILENAMES	/* UNIX-like file and path names */
 
-# ifndef PREFIX			/* see makefile */
-#   define PREFIX		"/usr/local"
+# ifdef PREFIX
+#   define ROOTDIR		STRING (PREFIX)
+# else
+#   define ROOTDIR		"/usr/local"
+# endif
+# ifdef PFELIB
+#   define LIBDIR		STRING (PFELIB)
+# else
+#   define LIBDIR		ROOTDIR"/lib/pfe"
+# endif
+# ifdef PFEHLP
+#   define HELPDIR		STRING (PFEHLP)
+# else
+#   define HELPDIR		LIBDIR"/help"
 # endif
 
-# define HELPDIR		PREFIX"/lib/pfe/help/"
 # define PATH_DELIMITER		':'
 # define DIR_DELIMITER		'/'
-# define INC_PATHS		":"PREFIX"/lib/pfe/:~/.pfe/"
+# define INC_PATHS		":~/.pfe:"LIBDIR"/include"
 # define INC_EXTENSIONS		":.pfe:.fs:.4th:.fth:.forth"
 # define BLK_PATHS		INC_PATHS
 # define BLK_EXTENSIONS		":.blk:.scr"
@@ -87,7 +115,7 @@
  */
 
 #define	TOTAL_KB	1024	/* size of system altogether in KBytes */
-#define TOTAL_SIZE	(TOTAL_KB << 10)
+#define TOTAL_SIZE	(TOTAL_KB * 1024)
 #define	STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
 #define	FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
 #define	RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
@@ -120,8 +148,8 @@
  * Options controlling input and output:
  */
 
-#define	TEXT_COLS	80	/* used only in case pfe fails */
-#define	TEXT_ROWS	25	/* determining the screen size */
+#define	TEXT_COLS	80	/* used only in case pfe fails determining */
+#define	TEXT_ROWS	25	/* the screen size */
 
 #define	PREFIX_HEX	'$'	/* 0 or prefix for input of hex numbers */
 #define	PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
@@ -144,7 +172,7 @@
 
 
 /*
- * Special keys, effective when using termcap terminal driver:
+ * Special keys, effective when using termunix terminal driver:
  */
 
 #define	INTR_KEY	'\025'	/* (^U) key to send a SIGINT */

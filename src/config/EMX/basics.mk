@@ -17,6 +17,7 @@ x	= \\
 RM	= rm -f
 CP	= copy
 MV	= move
+MD	= mkdir
 
 TRASH	= core *.bak *~ \#*\#
 

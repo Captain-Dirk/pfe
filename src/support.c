@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,7 @@
  * Thank You.
  */
 /*
- * support.c ---	Subroutines for the Forth-System
+ * support.c ---      Subroutines for the Forth-System
  * (duz 09Jul93)
  */
 
@@ -54,7 +54,6 @@
 
 #include "missing.h"
 
-
 Cell
 aligned (Cell n)		/* return Cell-aligned address */
 {
@@ -75,6 +74,7 @@ void *
 getmem (size_t size)		/* allocate memory, die when failed */
 {
   void *p = malloc (size);
+
   if (p == NULL)
     fatal ("out of memory");
   return p;
@@ -84,15 +84,14 @@ void *
 xalloc (size_t size)		/* allocate memory, throw when failed */
 {
   void *p = malloc (size);
+
   if (p == NULL)
     tHrow (THROW_OUT_OF_MEMORY);
   return p;
 }
-
-
 
 /************************************************************************/
-/* miscellaneous execution semantics and runtimes			*/
+/* miscellaneous execution semantics and runtimes                       */
 /************************************************************************/
 
 void
@@ -130,18 +129,27 @@ void				/* compiles the alternative exec.sem. */
 compile2 (void)			/* of an even smarter word (e.g. TO) */
 {
   question_comp_ ();
-  COMMA (&((Seman2 **)W)[-1]->exec[1]);
+  COMMA (&((Seman2 **) W)[-1]->exec[1]);
 }
-
 
 /************************************************************************/
-/* strings								*/
+/* strings                                                              */
 /************************************************************************/
+
+void
+strpush (const char *s)
+{
+  if (s)
+    *--sp = (Cell)s, *--sp = strlen (s);
+  else
+    *--sp = 0, *--sp = 0;
+}
 
 char *
 pocket (void)
 {
   char *p = membot.pocket[sys.pocket];
+
   sys.pocket = (sys.pocket + 1) % option.pockets;
   return p;
 }
@@ -153,6 +161,26 @@ dash_trailing (char *s, int n)
     n--;
   return n;
 }
+
+#if 0
+char *
+strlwr (char *str)
+{
+  char *p;
+  for (p = str; *p; p++)
+    *p = tolower (*p);
+  return str;
+}
+
+char *
+strupr (char *str)
+{
+  char *p;
+  for (p = str; *p; p++)
+    *p = tolower (*p);
+  return str;
+}
+#endif
 
 void
 lower (char *p, int n)		/* tolower() applied to counted string */
@@ -189,10 +217,9 @@ store_filename (const char *src, int n, char *dst, int max)
     lower (dst, n);
   return dst;
 }
-
 
 /************************************************************************/
-/* string comparision and pattern matching				*/
+/* string comparision and pattern matching                              */
 /************************************************************************/
 
 char *
@@ -207,6 +234,7 @@ search (const char *p1, int u1, const char *p2, int u2)
   for (;;)
     {
       char *p = (char *) memchr (p1, *p2, u1 + 1);
+
       if (p == NULL)
 	return NULL;
       if (memcmp (p, p2, u2) == 0)
@@ -258,6 +286,7 @@ match (const char *pattern, const char *string)
   for (;;)
     {
       int c = *(unsigned char *) pattern;
+
       pattern++;
       switch (c)
 	{
@@ -286,9 +315,8 @@ match (const char *pattern, const char *string)
   return do_match (buf, string);
 }
 
-
 /************************************************************************/
-/* expanding file names with paths and extensions			*/
+/* expanding file names with paths and extensions                       */
 /************************************************************************/
 
 static const char *
@@ -339,10 +367,10 @@ char *
 expand_filename (const char *nm, const char *paths,
 		 const char *exts, char *fn)
 /*
- * nm	file name input, short
- * path	search path for files
- * ext	default file extensions
- * fn	full file name, output
+ * nm file name input, short
+ * path search path for files
+ * ext  default file extensions
+ * fn   full file name, output
  */
 {
   char buf[PATH_LENGTH], *p;
@@ -374,10 +402,9 @@ expand_filename (const char *nm, const char *paths,
     }
   return strcpy (fn, nm);
 }
-
 
 /************************************************************************/
-/* unsigned and floored divide and number i/o conversion		*/
+/* unsigned and floored divide and number i/o conversion                */
 /************************************************************************/
 
 udiv_t
@@ -406,7 +433,7 @@ fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
 }
 
 uCell
-u_d_div (udCell * ud, uCell denom)
+u_d_div (udCell *ud, uCell denom)
 /*
  * Divides *ud by denom, leaves result in *ud, returns remainder.
  * For number output conversion: dividing by BASE.
@@ -430,7 +457,7 @@ u_d_div (udCell * ud, uCell denom)
 }
 
 void
-u_d_mul (udCell * ud, uCell w, uCell c)
+u_d_mul (udCell *ud, uCell w, uCell c)
 /*
  * Computes *ud * w + c, where w is actually only half of a Cell in size.
  * Leaves result in *ud.
@@ -444,7 +471,7 @@ u_d_mul (udCell * ud, uCell w, uCell c)
 }
 
 int
-dig2num (Byte c, uCell * n, uCell base)
+dig2num (Byte c, uCell *n, uCell base)
 /*
  * Get value of digit c into *n, return flag: valid digit.
  */
@@ -494,11 +521,12 @@ hold (char c)			/* insert into pictured numeric */
 }
 
 const char *
-to_number (const char *p, uCell * n, udCell * d, uCell base)
+to_number (const char *p, uCell *n, udCell *d, uCell base)
 {
   for (; *n > 0; p++, --*n)
     {
       uCell c;
+
       if (!dig2num (*p, &c, base))
 	break;
       u_d_mul (d, base, c);
@@ -509,7 +537,7 @@ to_number (const char *p, uCell * n, udCell * d, uCell base)
 }
 
 int
-number_question (const char *p, uCell n, dCell * d)
+number_question (const char *p, uCell n, dCell *d)
 {
   uCell base = 0;
   int sign = 0;
@@ -589,14 +617,15 @@ to_float (char *p, Cell n, double *r)
 static int
 to_float (char *p, Cell n, double *r)
 {
-  enum				/* states of the state machine */
-    {
-      bpn,			/* before point, maybe sign */
-      bp,			/* before point, no more sign (had one) */
-      ap,			/* after point */
-      exn,			/* exponent, maybe sign */
-      ex			/* exponent, no more sign */
-    } state = bpn;
+  enum state 			/* states of the state machine */
+  {
+    bpn,			/* before point, maybe sign */
+    bp,				/* before point, no more sign (had one) */
+    ap,				/* after point */
+    exn,			/* exponent, maybe sign */
+    ex				/* exponent, no more sign */
+  };
+  enum state state = bpn;
   int sign = 1;			/* sign of mantissa */
   long double mant = 0;		/* the mantissa */
   int esign = 1;		/* sign of exponent */
@@ -606,6 +635,7 @@ to_float (char *p, Cell n, double *r)
   while (--n >= 0)
     {
       char c = *p++;
+
       switch (state)
 	{
 	case bpn:
@@ -713,7 +743,6 @@ to_float (char *p, Cell n, double *r)
 
 #endif
 
-
 /*
  * These are for internal use only (SEE and debugger),
  * The real `UD.R' etc. words use HOLD and the memory area below PAD
@@ -744,7 +773,7 @@ str_d_dot_r (dCell d, char *p, int w, int base)
   *--p = '\0';
   do
     {
-      *--p = num2dig (u_d_div ((udCell *) & d, base));
+      *--p = num2dig (u_d_div ((udCell *) &d, base));
       w--;
     }
   while (d.lo || d.hi);
@@ -770,9 +799,8 @@ str_dot (Cell n, char *p, int base)
   return p;
 }
 
-
 /************************************************************************/
-/* console i/o								*/
+/* console i/o                                                          */
 /************************************************************************/
 
 /* output adjusting the OUT variable */
@@ -855,7 +883,6 @@ dot_line (File *fid, Cell n, Cell l)
   char *p = block (fid, n) + l * 64;
   type (p, dash_trailing (p, 64));
 }
-
 
 /* input */
 
@@ -999,9 +1026,8 @@ question_cr (void)
     }
 }
 
-
 /************************************************************************/
-/* files								*/
+/* files                                                                */
 /************************************************************************/
 
 void
@@ -1014,6 +1040,7 @@ void
 file_error (const char *fn, int len)
 {
   char buf[PATH_LENGTH];
+
   store_filename (fn, len, buf, sizeof buf);
   file_errorz (buf);
 }
@@ -1022,6 +1049,7 @@ static File *
 free_file_slot (void)
 {
   File *f;
+
   for (f = membot.files; f < memtop.files; f++)
     if (f->f == NULL)
       {
@@ -1054,7 +1082,7 @@ file_access (const char *fn, int len)
 
 static char open_mode[][4] =	/* mode strings for fopen() */
 {
-  "r",  "r+",  "r+",		/* R/O W/O R/W */
+  "r", "r+", "r+",		/* R/O W/O R/W */
   "rb", "r+b", "r+b",		/* after application of BIN */
 };
 
@@ -1072,15 +1100,15 @@ open_file (const char *name, int len, int mode)
   strcpy (fid->mdstr, open_mode[mode - FMODE_RO]);
   if ((fid->f = fopen (fid->name, fid->mdstr)) == NULL)
     return NULL;
-  fid->size = (uCell)(fsize (fid->f) / BPBUF);
-  fid->n = (unsigned)-1;
+  fid->size = (uCell) (fsize (fid->f) / BPBUF);
+  fid->n = (unsigned) -1;
   return fid;
 }
 
 File *
 create_file (const char *name, int len, int mode)
 {
-  char fn [PATH_LENGTH];
+  char fn[PATH_LENGTH];
   File *fid;
 
   store_filename (name, len, fn, sizeof fn);
@@ -1111,14 +1139,14 @@ close_file (File *fid)
 }
 
 int
-reposition_file (File * fid, fpos_t pos)
+reposition_file (File *fid, fpos_t pos)
 {
   fid->last_op = 0;
   return fseek (fid->f, pos, SEEK_SET) ? errno : 0;
 }
 
 static int
-can_read (File * fid)
+can_read (File *fid)
 /*
  * Called before trying to read from a file.
  * Checks if you may, maybe fseeks() so you can.
@@ -1131,13 +1159,13 @@ can_read (File * fid)
       return 0;
     }
   if (!fid->last_op < 0)	/* last operation was write? */
-    fseek (fid->f, 0, SEEK_CUR);/* then seek to this position */
+    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
   fid->last_op = 1;
   return 1;
 }
 
 static int
-can_write (File * fid)
+can_write (File *fid)
 /*
  * Called before trying to write to a file.
  * Checks if you may, maybe fseeks() so you can.
@@ -1150,13 +1178,13 @@ can_write (File * fid)
       return 0;
     }
   if (!fid->last_op > 0)	/* last operation was read? */
-    fseek (fid->f, 0, SEEK_CUR);/* then seek to this position */
+    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
   fid->last_op = -1;
   return 1;
 }
 
 int
-read_file (void *p, uCell * n, File * fid)
+read_file (void *p, uCell *n, File *fid)
 {
   int m;
 
@@ -1192,14 +1220,17 @@ resize_file (File *fid, fpos_t size)
     tHrow (THROW_FILE_NEX);
 
   pos = ftell (fid->f);
-  if (pos == (fpos_t)-1)
+  if (pos == (fpos_t) - 1)
     return -1;
 
   fclose (fid->f);
   r = resize (fid->name, size);
   fid->f = fopen (fid->name, fid->mdstr);
 
-  fseek (fid->f, pos <= size ? pos : size, SEEK_SET);
+  if (pos < size)
+    fseek (fid->f, pos, SEEK_SET);
+  else
+    fseek (fid->f, 0, SEEK_END);
   return r;
 }
 
@@ -1260,10 +1291,9 @@ systemf (const char *s,...)	/* issue a system() call after formatting */
   c_normal ();
   return r;
 }
-
 
 /************************************************************************/
-/* source input								*/
+/* source input                                                         */
 /************************************************************************/
 
 /* 1. read from terminal */
@@ -1423,7 +1453,7 @@ void
 update (File *fid)
 {
   question_file_open (fid);
-  if ((int)fid->n < 0)
+  if ((int) fid->n < 0)
     tHrow (THROW_INVALID_BLOCK);
   fid->updated = 1;
 }
@@ -1437,10 +1467,10 @@ list (File *fid, int n)
     {
       cr_ ();
       outf ("%2d: ", i);
-      dot_line (fid, *sp, i);
+      dot_line (fid, n, i);
     }
   space_ ();
-  SCR = *sp++;
+  SCR = n;
 }
 
 /* dispatch input source */
@@ -1475,7 +1505,7 @@ source (char **p, int *n)
 void *
 save_input (void *p)
 {
-  Iframe *iframe = (Iframe *)p;
+  Iframe *iframe = (Iframe *) p;
 
   --iframe;
   iframe->magic = INPUT_MAGIC;
@@ -1483,14 +1513,14 @@ save_input (void *p)
   iframe->prev = sys.saved_input;
   sys.saved_input = iframe;
 
-  p = (void *)iframe;
+  p = (void *) iframe;
   return p;
 }
 
 void *
 restore_input (void *p)
 {
-  Iframe *iframe = (Iframe *)p;
+  Iframe *iframe = (Iframe *) p;
 
   if (iframe->magic != INPUT_MAGIC)
     tHrow (THROW_ARG_TYPE);
@@ -1498,7 +1528,7 @@ restore_input (void *p)
   sys.saved_input = iframe->prev;
   ++iframe;
 
-  p = (void *)iframe;
+  p = (void *) iframe;
   return p;
 }
 
@@ -1523,48 +1553,43 @@ refill (void)
     }
 }
 
-static int
-skip_del (char del, char **p, int *l)
-{
-  char *q;
-  int i, advance;
-
-  i = *l;
-  q = *p;
-  if (del == ' ')
-    while (i > 0 && isascii (*q) && isspace (*q))
-      i--, q++;
-  else
-    while (i > 0 && *q == del)
-      i--, q++;
-  advance = *l - i;
-  *l = i;
-  *p = q;
-  return advance;
-}
-
-int
-parse (char del, char **p, uCell * l, int skip)
+void
+skip_delimiter (char del)
 {
   char *q;
   int i, n;
 
   source (&q, &n);
-  q += TO_IN;
-  n -= TO_IN;
-  if (skip)
-    TO_IN += skip_del (del, &q, &n);
   if (del == ' ')
-    for (i = 0; i < n && !(isascii (q[i]) && isspace (q[i])); i++);
+    for (i = TO_IN; i < n && isascii (q[i]) && isspace (q[i]); i++);
   else
-    for (i = 0; i < n && q[i] != del; i++);
-  *p = q;
-  *l = i;
-  TO_IN += i;
+    for (i = TO_IN; i < n && q[i] == del; i++);
+  TO_IN = i;
+}
+
+int
+parse (char del, char **p, uCell *l)
+{
+  char *q;
+  int i, n;
+
+  source (&q, &n);
+  *p = q + TO_IN;
+  if (del == ' ')
+    for (i = TO_IN; i < n && !(isascii (q[i]) && isspace (q[i])); i++);
+  else
+    for (i = TO_IN; i < n && q[i] != del; i++);
+  *l = i - TO_IN;
   if (i == n)
-    return 0;
-  TO_IN++;
-  return 1;
+    {
+      TO_IN = i;
+      return 0;
+    }
+  else
+    {
+      TO_IN = i + 1;
+      return 1;
+    }
 }
 
 char *
@@ -1573,10 +1598,10 @@ word (char del)			/* action of WORD callable from C functions */
   char *p, *q;
   int n, i;
 
+  skip_delimiter (del);
   source (&q, &n);
   q += TO_IN;
   n -= TO_IN;
-  TO_IN += skip_del (del, &q, &n);
   p = (char *) DP + 1;
   if (del == ' ')
     for (i = 0; i < n && !(isascii (*q) && isspace (*q)); i++)
@@ -1591,10 +1616,9 @@ word (char del)			/* action of WORD callable from C functions */
   *DP = i;
   return (char *) DP;
 }
-
 
 /************************************************************************/
-/* inner and outer interpreter						*/
+/* inner and outer interpreter                                          */
 /************************************************************************/
 
 typedef struct			/* jumpbuf is a jmp_buf enhanced by */
@@ -1613,12 +1637,12 @@ typedef struct			/* jumpbuf is a jmp_buf enhanced by */
   double *fp;
 #endif
 }
-
 jumpbuf;
 
 Code (jump)			/* longjmp via (jumpbuf*) following inline */
 {				/* purpose: stop the inner interpreter */
-  jumpbuf *buf = (jumpbuf *) * ip;
+  jumpbuf *buf = (jumpbuf *) *ip;
+
 #ifdef REGRP
   buf->rp = rp;
 #endif
@@ -1643,7 +1667,7 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
 
   list[0] = xt;
   list[1] = &jump_p;
-  list[2] = (Xt) & stop;
+  list[2] = (Xt) &stop;
   ip = list;
   if (setjmp (stop.jmp))
     {
@@ -1665,6 +1689,7 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
     {
 #ifdef W
       Xt w = *ip++;		/* ip is register but W isn't */
+
       (*w) ();
 #else
       W = *ip++;		/* ip and W are same: register or not */
@@ -1676,7 +1701,7 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
 void
 call_forth (Xt xt)
 {
-#ifdef SunOS
+#if 0 && defined SunOS
   void *saved_ip;
 
   saved_ip = ip;
@@ -1687,6 +1712,7 @@ call_forth (Xt xt)
   printf ("%X/%X\n\n", ip, saved_ip);
 #else
   Xt *saved_ip = ip;
+
   run_forth (xt);
   ip = saved_ip;
 #endif
@@ -1704,7 +1730,6 @@ normal_execute (Xt xt)		/* i.e. w/o debugging */
 }
 
 void (*execute) (Xt xt) = normal_execute;
-
 
 code (interpret)
 {
@@ -1738,6 +1763,7 @@ code (interpret)
 	  if (s != NULL)
 	    {
 	      Xt xt = name_from (s);
+
 	      if (*s & IMMEDIATE)
 		{
 		  call_forth (xt);
@@ -1799,14 +1825,14 @@ code (interpret)
 void
 evaluate (char *p, int n)
 {
-  rp = (Xt **)save_input (rp);
+  rp = (Xt **) save_input (rp);
   SOURCE_ID = -1;
   BLK = 0;
   TIB = p;
   NUMBER_TIB = n;
   TO_IN = 0;
   interpret_ ();
-  rp = (Xt **)restore_input (rp);
+  rp = (Xt **) restore_input (rp);
 }
 
 void
@@ -1814,19 +1840,20 @@ load (File *fid, uCell blk)
 {
   if (blk == 0)
     tHrow (THROW_INVALID_BLOCK);
-  rp = (Xt **)save_input (rp);
+  rp = (Xt **) save_input (rp);
   BLOCK_FILE = fid;
   SOURCE_ID = 0;
   BLK = blk;
   TO_IN = 0;
   interpret_ ();
-  rp = (Xt **)restore_input (rp);
+  rp = (Xt **) restore_input (rp);
 }
 
 void
 load_file (char *fn, int cnt, int blk)
 {
   File *fid = open_block_file (fn, cnt);
+
   if (fid == NULL)
     file_error (fn, cnt);
   load (fid, blk);
@@ -1836,21 +1863,22 @@ void
 thru (File *fid, int lo, int hi)
 {
   int i;
+
   for (i = lo; i <= hi; i++)
     load (fid, i);
 }
 
 void
-include_file (File * fid)
+include_file (File *fid)
 {
   if (fid == NULL || fid->f == NULL)
     tHrow (THROW_FILE_NEX);
-  rp = (Xt **)save_input (rp);
+  rp = (Xt **) save_input (rp);
   SOURCE_ID = (Cell) fid;
   BLK = 0;
   TO_IN = 0;
   interpret_ ();
-  rp = (Xt **)restore_input (rp);
+  rp = (Xt **) restore_input (rp);
 }
 
 void
@@ -1869,7 +1897,7 @@ included (const char *name, int len)
 }
 
 static void
-unnest_input (Iframe * p)
+unnest_input (Iframe *p)
 {
   while (sys.saved_input && sys.saved_input != p)
     {
@@ -1881,13 +1909,12 @@ unnest_input (Iframe * p)
 	default:
 	  close_file (SOURCE_FILE);
 	}
-      rp = (Xt **)restore_input (sys.saved_input);
+      rp = (Xt **) restore_input (sys.saved_input);
     }
 }
-
 
 /************************************************************************/
-/* QUIT, ABORT and exception handling					*/
+/* QUIT, ABORT and exception handling                                   */
 /************************************************************************/
 
 jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which longjmp() */
@@ -1939,7 +1966,6 @@ do_abort (void)
   do_quit ();
 }
 
-
 static void
 show_error (char *fmt,...)
 {
@@ -1980,11 +2006,11 @@ show_error (char *fmt,...)
 static void
 throw_msg (int id, char *msg)
 {
-  static char
-   *throw_explanation[] =
+  /* *INDENT-OFF* */
+  static char *throw_explanation[] =
   {
-    /*  -1 */ NULL,		/* ABORT */
-    /*  -2 */ NULL,		/* ABORT" */
+    /*  -1 */ NULL, /* ABORT */
+    /*  -2 */ NULL, /* ABORT" */
     /*  -3 */ "stack overflow",
     /*  -4 */ "stack underflow",
     /*  -5 */ "return stack overflow",
@@ -2038,7 +2064,7 @@ throw_msg (int id, char *msg)
     /* -53 */ "exception stack overflow",
     /* -54 */ "floating-point underflow",
     /* -55 */ "floating-point unidentified fault",
-    /* -56 */ NULL,		/* QUIT */
+    /* -56 */ NULL, /* QUIT */
     /* -57 */ "error in sending or receiving a character",
     /* -58 */ "[IF], [ELSE] or [THEN] error"
   }, *pfe_throw_explanation[] =
@@ -2048,12 +2074,14 @@ throw_msg (int id, char *msg)
     /* -2050 */ "out of memory",
     /* -2051 */ "index out of range",
   };
+  /* *INDENT-ON* */
 
   if (-1 - DIM (throw_explanation) < id && id <= -1)
     strcpy (msg, throw_explanation[-1 - id]);
   else if (-2048 < id && id <= -256)
     {
       char fn[PATH_LENGTH];
+
       strcpy (fn, msg);
       sprintf (msg, ": File %s: %s", fn, strerror (-256 - id));
     }
@@ -2081,12 +2109,12 @@ cAtch (Xt xt)
   if (!id)
     call_forth (xt);
   sys.cAtch = x->prev;
-  rp = (Xt **) & x[1];
+  rp = (Xt **) &x[1];
   return id;
 }
 
 void
-tHrow (int id, ...)
+tHrow (int id,...)
 {
   Except *x = sys.cAtch;
   va_list p;
@@ -2151,19 +2179,18 @@ question_pairs (Cell n)
 }
 
 void
-question_file_open (File * fid)
+question_file_open (File *fid)
 {
   if (fid == NULL || fid->f == NULL)
     tHrow (THROW_FILE_NEX);
 }
-
 
 /************************************************************************/
-/* Initialize dictionary, and system variables, include files		*/
+/* Initialize dictionary, and system variables, include files           */
 /************************************************************************/
 
 static void
-init_dictionary (Dict * dict, uCell size)
+init_dictionary (Dict *dict, uCell size)
 {
   Dict *saved_sysdict;
 
@@ -2183,7 +2210,7 @@ init_dictionary (Dict * dict, uCell size)
       preload_dictionary ();
 
       /* Define the following default search order:
-	 ONLY EXTENSIONS ALSO FORTH ALSO */
+       * ONLY EXTENSIONS ALSO FORTH ALSO */
       only_runtime ();
       CONTEXT[0] = FORTH;
       CONTEXT[1] = extensions_list.wid;
@@ -2224,6 +2251,7 @@ initialize_system (void)	/* and initialize the dictionary */
   sys.local = (char (*)[32]) membot.stack;
 
   memset (memtop.files - 3, 0, sizeof (File) * 3);
+
   sys.stdIn = memtop.files - 3;
   sys.stdIn->f = stdin;
   strcpy (sys.stdIn->name, "<STDIN>");

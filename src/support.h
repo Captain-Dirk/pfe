@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -68,8 +68,11 @@ Cell dfaligned (Cell n);
 void *getmem (size_t size);
 void *xalloc (size_t size);
 
+void strpush (const char *s);
 char *pocket (void);
 int dash_trailing (char *s, int n);
+char *strlwr (char *str);
+char *strupr (char *str);
 void lower (char *p, int n);
 void upper (char *p, int n);
 char *store_c_string (const char *src, int n, char *dst, int max);
@@ -180,7 +183,8 @@ int refill (void);
 void *save_input (void *p);
 void *restore_input (void *p);
 void source (char **p, int *n);
-int parse (char del, char **p, uCell *l, int skip);
+void skip_delimiter (char del);
+int parse (char del, char **p, uCell *l);
 char *word (char del);
 
 /* dictionary and words lists ============================================== */
@@ -215,7 +219,7 @@ Xt name_from (const char *p);
 Xt runtime (void);
 void dot_name (const char *nfa);
 
-void wild_words (const Wordl *wl, const char *pattern);
+void wild_words (const Wordl *wl, const char *pattern, const char *category);
 int complete_dictionary (char *in, char *out, int display);
 
 code (only);

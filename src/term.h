@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -88,11 +88,11 @@ extern int xmax, ymax;		/* size of graphics window in pixels */
 
 /* Refer to termcap.c for what these functions are expected to do: */
 
-int set_interrupt_key (char ch);
+int tty_interrupt_key (char ch);
+int prepare_terminal (void);
 void interactive_terminal (void);
 void system_terminal (void);
 void query_winsize (void);
-int prepare_terminal (void);
 
 int c_keypressed (void);	/* I added the "c_"-prefix to avoid */
 int c_getkey (void);		/* name clashes */

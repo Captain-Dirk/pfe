@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.11 of 13-Apr-95
+ * This file is version 0.9.12 of 28-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -435,10 +435,8 @@ static void
 show_snr (void)
 {
   c_underline_on ();
-  setcursor (8, -15);
-  c_printf ("%-12.12s", search_str);
-  setcursor (10, -15);
-  c_printf ("%-12.12s", replace_str);
+  setcursor ( 8, -15), c_printf ("%-12.12s", search_str);
+  setcursor (10, -15), c_printf ("%-12.12s", replace_str);
   c_underline_off ();
 }
 
@@ -474,20 +472,13 @@ show_frame (void)
 {
   int i;
 
-  setcursor (0, -16);
-  c_puts ("blk #");
-  setcursor (1, -16);
-  c_printf ("%-10.10s", BLOCK_FILE->name);
-  setcursor (3, -16);
-  c_puts ("row  col");
-  setcursor (5, -16);
-  c_puts ("hex");
-  setcursor (7, -16);
-  c_puts ("find:");
-  setcursor (9, -16);
-  c_puts ("replace:");
-  setcursor (11, -16);
-  c_puts ("options:");
+  setcursor ( 0, -16), c_puts ("blk #");
+  setcursor ( 1, -16), c_printf ("%-10.10s", BLOCK_FILE->name);
+  setcursor ( 3, -16), c_puts ("row  col");
+  setcursor ( 5, -16), c_puts ("hex");
+  setcursor ( 7, -16), c_puts ("find:");
+  setcursor ( 9, -16), c_puts ("replace:");
+  setcursor (11, -16), c_puts ("options:");
   if (readonly)
     {
       setcursor (0, -4);
@@ -1353,7 +1344,7 @@ static void
 ed_on_continue (void)
 {
   saved_on_continue ();
-  set_interrupt_key (0);
+  tty_interrupt_key (0);
   longjmp (after_stop, 1);
 }
 
@@ -1368,7 +1359,7 @@ void
 edit (int n, int r, int c)
 {
   char *logn;
-  volatile char intkey = set_interrupt_key (0);
+  volatile char intkey = tty_interrupt_key (0);
 
   logn = getenv ("LOGNAME");
   strncpy (log_name, logn ? logn : LOGNAME, sizeof log_name);
@@ -1411,7 +1402,7 @@ edit (int n, int r, int c)
       show_status ();
     }
   free_bufs ();
-  set_interrupt_key (intkey);
+  tty_interrupt_key (intkey);
 
   on_stop = saved_on_stop;
   on_continue = saved_on_continue;

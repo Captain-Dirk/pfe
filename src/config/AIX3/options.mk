@@ -9,7 +9,9 @@
 # No problem with gcc which is faster anyway due to the global register
 # variables.
 
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 SYSTEM	= AIX3
 
@@ -26,7 +28,7 @@ CPP	= $(CC) -E
 
 OPTIONS	= -DUSE_TERMCAP
 STRIP	= -s
-TERM_O	= termcap$o
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 
 LIBS	= -lcurses -lm

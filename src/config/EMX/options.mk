@@ -1,7 +1,6 @@
 #
 # EMX/options.mk ---	Part of Makefile for PFE, compiler options for gcc/emx.
 #
-#
 # - the Makefile works with dmake in OS/2
 #   (dmake - Copyright (c) 1990,1991 by Dennis Vadura, Version 3.80, PL 0),
 #   and the way I configured it (default) dmake uses COMSPEC as command line
@@ -15,7 +14,9 @@
 #
 
 # Where you store online help files and other stuff.
-PREFIX	= \"C:\" # define a C-string, path name separator two \\ inside ""
+PREFIX	= C:
+PFELIB	= $(PREFIX)\\lib\\pfe
+PFEHLP	= $(PFELIB)\\help
 
 SYSTEM	= EMX
 
@@ -30,6 +31,6 @@ STRIP	= -s
 TERM_O	= term-emx$o
 SYS_O	= unix$o
 LFLAGS	= 
-LIBS	= -lvideo -lm
+LIBS	= -lbsd -lvideo -lm
 
 

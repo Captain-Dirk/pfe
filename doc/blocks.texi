@@ -1,16 +1,37 @@
-@node , Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
-@chapter 
-@c #####################################################################
-@cindex 
+@node Using block files, Debugging, Handling Files, Top
+@chapter Using block files
 
+Historically Forth was implemented on small computers as an operating
+system in its own right. Mass storage was not organized in files but as
+a sequence of 1 KB blocks. A block was addressed with a block number.
+This way a diskette drive provided a few hundred blocks and if you had a
+fixed disk you simply had thousands of those blocks.
 
-@node , , , 
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
-@section 
-@c =====================================================================
-@cindex highlighting
-@cindex 
+Both program text and arbitrary data can be stored in blocks. In order
+to hold source text the 1K block is treated as 16 lines with 64
+characters each. This is called a `screen' sometimes.
+
+When loading (i.e. interpreting) a block with source text it appears as
+a single line of 1024 characters. The only exception to this is the word
+@code{\} (begin comment to end of line) which skips text up to the end
+of a line in a block.
+
+@menu
+* Blocks in files::             
+* Words to handle blocks::      
+* Words to load source from blocks::  
+* Editing blocks::              
+@end menu
+
+@node Blocks in files, Words to handle blocks, Using block files, Using block files
+@section Blocks in files
+
+@node Words to handle blocks, Words to load source from blocks, Blocks in files, Using block files
+@section Words to handle blocks
+
+@node Words to load source from blocks, Editing blocks, Words to handle blocks, Using block files
+@section Words to load source from blocks
+
+@node Editing blocks,  , Words to load source from blocks, Using block files
+@section Editing blocks
 

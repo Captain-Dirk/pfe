@@ -2,8 +2,9 @@
 # ULTRIX/options.mk ---	Part of Makefile for PFE, compiler options on ULTRIX
 #
 
-
-PREFIX	= '"/usr/local"'
+PREFIX	= /usr/local
+PFELIB	= $(PREFIX)/lib/pfe
+PFEHLP	= $(PFELIB)/help
 
 # You can choose between gcc and the DEC compiler,
 # gcc vs. >= 2.6.0 is better because of the global register variables.
@@ -22,8 +23,8 @@ CL	= $(CC)
 CPP	= $(CC) -E
 
 STRIP	= -s
-OPTIONS	= -D_BSD -DUSE_TERMCAP -DHAVE_SELECT
-TERM_O	= termcap$o
+OPTIONS	= -D_BSD -DHAVE_SELECT -DUSE_TERMCAP
+TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 
 LIBS	= -ltermlib -lm

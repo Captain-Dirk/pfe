@@ -1,6 +1,3 @@
 @node Variables Index, Forth Words Index, Additional documentation requirements, Top
-@comment node-name, next, previous, up
-@c ===================================================================
 @unnumbered Variables Index
-@c ===================================================================
 @printindex vr

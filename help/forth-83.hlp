@@ -126,11 +126,11 @@ that only specified application vocabularies will be searched and the
 search order cannot be changed any more.
 
 
-: >BODY ( xt --- a-addr ) [FORTH-83]
-xt is an execution token. a-addr is the address in the data space that
-belongs to the execution token. Since in pfe there is one contiguous
-region for definitions and data this is just the next cell and >BODY is
-equivalent to CELL+.
+# : >BODY ( xt --- a-addr ) [FORTH-83]
+# xt is an execution token. a-addr is the address in the data space that
+# belongs to the execution token. Since in pfe there is one contiguous
+# region for definitions and data this is just the next cell and >BODY is
+# equivalent to CELL+.
 
 
 : >NAME ( xt --- c-addr ) [FORTH-83]

@@ -1,16 +1,10 @@
-@node , Debugging, Top, Top
-@comment  node-name,  next,  previous,  up
-@c #####################################################################
-@chapter 
-@c #####################################################################
-@cindex 
+@node Doing arithmetic, The Dictionary, Variables and Memory, Top
+@chapter Doing arithmetic
 
+@menu
+* Number types::                
+@end menu
 
-@node , , , 
-@comment  node-name,  next,  previous,  up
-@c =====================================================================
-@section 
-@c =====================================================================
-@cindex highlighting
-@cindex 
+@node Number types,  , Doing arithmetic, Doing arithmetic
+@section Number types
 
