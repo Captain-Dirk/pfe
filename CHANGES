@@ -3,6 +3,7 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+
 0.7.0 -- 0.7.1
 
 	- including file from commandline "activated"
@@ -14,7 +15,7 @@ I was able to fix these errors and do the following improvements:
 		. how to display some help - there will be more
 	- compressed the distribution with compress instead of gzip
 	- less strong error checking in signal handling
-	- runs with AIX 3.1 now (BIG_ENDIAN = 1, -DAIX31)
+	- runs with AIX 3.x now (BIG_ENDIAN = 1, -DAIX3)
 
 0.7.1 -- 0.7.2
 
@@ -26,8 +27,7 @@ I was able to fix these errors and do the following improvements:
 		a block in a readonly file.
 	- EKEY reworked, now returns a distinct code for every key
 		termcap informs about
-	- better naming of several structure members
-	- history function for commandline is on the way
+	- C-source: better naming of several structure members
 
 0.7.2 -- 0.7.3
 
@@ -40,6 +40,21 @@ I was able to fix these errors and do the following improvements:
 	- Command line option -l defaults LOWER-CASE to TRUE.
 	- ^C at the command line toggles CAPS-mode: lower and
 	  upper case characters are exchanged.
-	  This is for us europeans, where silly standards
-	  govern the behaviour of the caps-lock key.
 	- ^OC in the block editor toggles similar CAPS mode
+
+0.7.3 -- 0.7.4
+
+	- Fixed READ-LINE bug, INCLUDED works again.
+	- Some minor bugs in the interpreter fixed.
+	- Command line history now fully operable.
+	  Try up/down-arrow, ^E/^X.
+	- More block-editor help. Pops up after 1 second past ^Q/K/O.
+	- Begun with test-suite. Try 'make test'.
+	- Adapded TODO to new insights.
+
+
+If I haven't fixed the bug you've seen, please drop a line to
+
+	duz@roxi.rz.fht-mannheim.de
+
+Thanks for your patience.

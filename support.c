@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -44,7 +44,11 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
+#ifdef AIX3
+#include <sys/errno.h>
+#else
 #include <errno.h>
+#endif
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
@@ -408,11 +412,22 @@ hold (char c)			/* prepend to pictured numeric output string */
 	*--sys.hld = c;
 }
 
-int
-dig2num (char c, uCell *n)	/* get value of digit into *n, */
-{				/* return flag: valid digit */
-	*n = c <= '9' ? c - '0' : c - 'A' + 10;
-	return *n < sys.base;
+int				/* get value of digit into *n, */
+dig2num (Byte c, uCell *n)	/* return flag: valid digit */
+{
+	if (c < '0')
+		return FALSE;
+	if (c <= '9')
+		c -= '0';
+	else
+		if (c < 'A')
+			return FALSE;
+		else
+			c -= 'A' - 10;
+	if (c >= sys.base)
+		return FALSE;
+	*n = c;
+	return TRUE;
 }
 
 char *
@@ -471,7 +486,7 @@ floating_question (char *p, uCell n, double *f)
 	if (toupper (buf [n - 1] == 'E'))
 		buf [n++] = '0', buf [n] = '\0';
 	res = strtod (buf, &p);
-	if (p == buf)
+	if (p != buf + n)
 		return FALSE;
 	*f = res;
 	return TRUE;
@@ -612,7 +627,7 @@ accept (char *p, int n)
 
 	accept_lined.string = p;
 	accept_lined.max_length = n;
-	lined (&accept_lined);
+	lined (&accept_lined, NULL);
 	space_();
 	return accept_lined.length;
 }
@@ -798,7 +813,7 @@ read_line (char *p, uCell *u, File *f, Cell *ior)
 	{
 		*u = 0;
 		*ior = 0;
-		return TRUE;
+		return FALSE;
 	}
 	for (n = 0; n < *u; n++)
 		switch (c = getc (f->f))
@@ -883,7 +898,7 @@ lengthen_file (char *fn, fpos_t n)
 }
 
 int
-resize_file (char *fn, fpos_t size)
+resize (char *fn, fpos_t size)
 /* returns 1 if successful, 0 otherwise */
 {
 	char tfn [L_tmpnam];
@@ -905,6 +920,19 @@ resize_file (char *fn, fpos_t size)
 		return file_move (tfn, fn);
 	remove (tfn);
 	return 0;
+}
+
+int
+resize_file (File *f, fpos_t size)
+{
+	int r;
+
+	if (f == NULL || f->f == NULL)
+		throw (THROW_FILE_NEX);
+	fclose (f->f);
+	r = resize (f->name, size);
+	f->f = fopen (f->name, f->mdstr);
+	return r;
 }
 
 int
@@ -1248,6 +1276,8 @@ forget (void *above)
 {
 	Wordl *wl;
 
+	if ((Byte *)above < sys.fence)
+		throw (THROW_INVALID_FORGET);
 	for (wl = sys.voclk; wl != NULL; wl = wl->prev)
 	{
 		char **p = wl->thread;
@@ -1304,6 +1334,8 @@ search_thread (char *nm, int l, char *t)
 {
 	char name [32];
 
+	if (l > 31)
+		return NULL;
 	memcpy (name, nm, l);
 	if (sys.lower_case)
 		to_upper (name, l);
@@ -1528,6 +1560,20 @@ load_words (struct words *wl, Wordl *wid)
 	return wl->n;
 }
 
+#if DEBUG
+static void
+word_list_statistics (Wordl *w, int *n)
+{
+	char *thread [THREADS];
+	int i;
+
+	memcpy (thread, w->thread, sizeof thread);
+	for (i = 0; i < THREADS; i++)
+		for (n [i] = 0; thread [i]; n [i]++)
+			thread [i] = *name_to_link (thread [i]);
+}
+#endif
+
 void
 dictionary_preload (void)
 {
@@ -1550,7 +1596,7 @@ dictionary_preload (void)
 	};
 	Wordl *forth, *only;
 	int i, sum;
-
+	
 	memset (membot.pfa, 0, memsiz.pfa);
 	sys.dp = membot.pfa;
 	only = word_list ();
@@ -1559,7 +1605,22 @@ dictionary_preload (void)
 	for (i = 0; i < DIM (set); i++)
 		sum += load_words (set [i], forth);
 	if (option.debug)
+	{
 		outf ("preloaded %3d words total.\n", sum);
+#if DEBUG
+	{
+		int stat [THREADS];
+		printf ("Words per thread:\nFORTH: ");
+		word_list_statistics (forth, stat);
+		for (i = 0; i < THREADS; i++)
+			printf ("%3d ", stat [i]);
+		printf ("\nONLY:  ");
+		word_list_statistics (only, stat);
+		for (i = 0; i < THREADS; i++)
+			printf ("%3d ", stat [i]);
+	}
+#endif
+	}
 }
 
 
@@ -1579,16 +1640,16 @@ run_forth (CFA xt)		/* Run a forth word from within C-code. */
 {				/* This is the inner interpreter. */
 	jmp_buf stop;
 	CFA list [3];
-	CFA *save_ip;
+	CFA *saved_ip;
 
 	list [0] = xt;
 	list [1] = &longjmp_p;
 	list [2] = (CFA)&stop;
-	save_ip = ip;
+	saved_ip = ip;
 	ip = list;
 	if (setjmp (stop))
 	{
-		ip = save_ip;
+		ip = saved_ip;
 		return;
 	}
 	for (;;)
@@ -1731,8 +1792,9 @@ code (quit)
 	sys.catch = NULL;
 	if (option.incfile)
 	{
-		included (option.incfile, strlen (option.incfile));
+		char *fn = option.incfile;
 		option.incfile = NULL;
+		included (fn, strlen (fn));
 	}
 	for (;;)
 	{

@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -43,8 +43,13 @@
 #include "missing.h"
 
 #include <stdio.h>
-#include <errno.h>
 #include <sys/stat.h>
+#ifdef AIX3
+#include <sys/errno.h>
+#else
+#include <errno.h>
+#endif
+
 #include "ef.h"
 #include "support.h"
 
@@ -162,11 +167,7 @@ Code (resize_file)
 	dCell d = *(dCell *)sp;
 	int r;
 
-	if (f == NULL || f->f == NULL)
-		throw (THROW_FILE_NEX);
-	fclose (f->f);
-	r = resize_file (f->name, d.lo);
-	f->f = fopen (f->name, f->mdstr);
+	r = resize_file (f, d.lo);
 	++sp;
 	if (r)
 		f->size = d.lo / BPBUF, *sp = 0;
@@ -209,7 +210,8 @@ Code (flush_file)
 
 	if (sys.file == f)
 		save_buffers_();
-	fflush (f->f);
+	else
+		fflush (f->f);
 }
 
 Code (rename_file)

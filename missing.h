@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -46,16 +46,14 @@
 #ifndef __MISSING_H
 #define __MISSING_H
 
-#ifdef LINUX
+#if defined (LINUX)
 
 /* Linux must be an ideal system. Nothing's missing! */
 
-#endif
+#elif defined (AIX3)
 
-#if defined (AIX12) || defined (AIX31)
-#if defined (AIX12)
-typedef unsigned long fpos_t;
-#endif
+extern int errno;
+
 /* On my site the AIX systems lack the termcap.h file. */
 #include <sys/types.h>
 extern char PC;
@@ -70,8 +68,6 @@ char *tgetstr (char *, char **);
 int tputs (char *, int, outfuntype);
 char *tgoto (char *, int, int);
 
-#define pow10(X)	pow (10., (X))
-#endif /* AIX */
-
+#endif
 
 #endif /* _MISSING_H_ */

@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -61,4 +61,4 @@ struct lined
 		history_write;
 };
 
-int lined (struct lined *l);
+int lined (struct lined *l, char *dflt);

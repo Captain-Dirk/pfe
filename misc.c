@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -42,7 +42,11 @@
 #include "missing.h"
 
 #include <stdlib.h>
+#ifdef AIX3
+#include <sys/errno.h>
+#else
 #include <errno.h>
+#endif
 #include <string.h>
 
 #include "term.h"
@@ -339,6 +343,14 @@ Code (dot_name)			/* .NAME */
 	dot_name ((char *)*sp++);
 }
 
+Code (dash_rot)			/* -ROT */
+{
+	Cell h = sp [2];
+	sp [2] = sp [0];
+	sp [0] = sp [1];
+	sp [1] = h;
+}
+
 Code (off)			/* OFF */
 {
 	*(Cell *)*sp++ = FALSE;
@@ -380,6 +392,49 @@ Code (vocs)			/* VOCS */
 		dot_name (to_name (BODY_FROM (wl)));
 		wl = wl->prev;
 	}
+}
+
+
+/*****************************************************************************/
+/* more comparision operators						     */
+/*****************************************************************************/
+
+Code (less_equal)
+{
+	sp [1] = FLAG (sp [1] <= sp [0]);
+	sp++;
+}
+
+Code (greater_equal)
+{
+	sp [1] = FLAG (sp [1] >= sp [0]);
+	sp++;
+}
+
+Code (u_less_equal)
+{
+	sp [1] = FLAG ((uCell)sp [1] <= (uCell)sp [0]);
+	sp++;
+}
+
+Code (u_greater_equal)
+{
+	sp [1] = FLAG ((uCell)sp [1] >= (uCell)sp [0]);
+	sp++;
+}
+
+Code (u_max)
+{
+	if ((uCell)sp [0] > (uCell)sp [1])
+		sp [1] = sp [0];
+	sp++;
+}
+
+Code (u_min)
+{
+	if ((uCell)sp [0] < (uCell)sp [1])
+		sp [1] = sp [0];
+	sp++;
 }
 
 
@@ -671,12 +726,20 @@ LISTWORDS (misc) =
 	CO ("UNSMUDGE",		unsmudge),
 /* words without pedigree */
 	CO (".NAME",		dot_name),
+	CO ("-ROT",		dash_rot),
 	CO ("OFF",		off),
 	CO ("ON",		on),
 	CO ("R>DROP",		r_from_drop),
 	CO ("DUP>R",		dup_to_r),
 	CO ("RUNTIME",		runtime),
 	CO ("VOCS",		vocs),
+/* more comparision */
+	CO ("<=",		less_equal),
+	CO (">=",		greater_equal),
+	CO ("U<=",		u_less_equal),
+	CO ("U>=",		u_greater_equal),
+	CO ("UMIN",		u_min),
+	CO ("UMAX",		u_max),
 /* implementation */
 	SV ("S0",		sys.s0),
 	SV ("R0",		sys.r0),

@@ -1,6 +1,6 @@
 CC =		gcc -O
 
-SYSTEM =	-DAIX31 # see missing.h for possible values
+SYSTEM =	LINUX#AIX3	see missing.h for possible values
 
 LIBS =		-lm -ltermcap
 
@@ -16,8 +16,11 @@ HEADERS =	ef.h efconst.h eftypes.h efmacros.h efpreload.h \
 ef:		$(EF) $(DRIVERS)
 		$(CC) $(LDFLAGS) -o ef $(EF) $(DRIVERS) $(LIBS)
 
+test:		ef
+		ef test.4
+
 .c.o:
-		$(CC) -c $(CFLAGS) $(SYSTEM) -DPEDANTIC $<
+		$(CC) -c $(CFLAGS) -D$(SYSTEM) -DPEDANTIC $<
 
 $(EF):		ef.h support.h dblsub.h term.h
 $(DRIVERS):	dblsub.h term.h

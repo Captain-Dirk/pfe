@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -34,18 +34,10 @@
 /*  Thank You.								     */
 /*									     */
 /*****************************************************************************/
-/******************************************************************************
- *
- * basics_termcap.c ---	basic terminal I/O using termcap
- *
- * Use this file on old systems where "basics_curses.c" doesn't work.
- * It implements all necessary functions using
- *	- iocntl() and fcntl() for setting the terminal mode
- *	- the termcap library for screen control
- *
+/*
+ * term.c ---	basic terminal I/O using termcap
  * (duz 09May93)
- *
- *****************************************************************************/
+ */
 
 #ifndef __MISSING_H
 #include "missing.h"
@@ -60,7 +52,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
-#if !(defined(AIX12)||defined(AIX31))
+#ifdef AIX3
+#include <sys/errno.h>
+#else
 #include <termcap.h>
 #endif
 
@@ -185,24 +179,9 @@ init_term_device (void)
 }
 
 #else
-
-/* last resort: simply use a system()-call to stty */
-
-static void
-reset_term_device (void)
-{
-	if (!isatty (0))
-		return;
-	system ("stty cooked");
-}
-
-static int
-init_term_device (void)
-{
-	return system ("stty raw") != -1;
-}
-
+#error select flavor of terminal setting
 #endif
+
 
 /*===========================================================================*/
 /* initialize standard input altogether					     */
@@ -228,10 +207,10 @@ kbd_init (void)
 	for (fd = 0; fd < 3; fd++)
 		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
 	no_waitchar (0);
-	atfinish (kbd_close);
+	atexit (kbd_close);
 	if (!init_term_device ())
 		return 0;
-	atfinish (reset_term_device);
+	atexit (reset_term_device);
 	return 1;
 }
 
@@ -372,7 +351,7 @@ getch (void)
  * Read a single character from standard input.
  */
 {
-	unsigned char c;
+	unsigned char c = 0;
 
 	if (nxch != NOCH)
 	{
@@ -382,7 +361,7 @@ getch (void)
 	else
 	{
 		waitchar (0);
-		read (0, &c, 1);
+		while (read (0, &c, 1) == -1 && errno == EINTR);
 		no_waitchar (0);
 	}
 	return c;
@@ -527,6 +506,19 @@ cputc (char c)			/* the character is written immediately */
 {
 	_cputc (c);
 	fflush (stdout);
+}
+
+void				/* write character to screen */
+cputc_printable (char c)	/* ensure visible result */
+{
+	if (isprint (c))
+		cputc (c);
+	else
+	{
+		standout_on ();
+		cputc ('?');
+		standout_off ();
+	}
 }
 
 void

@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -34,15 +34,10 @@
 /*  Thank You.								     */
 /*									     */
 /*****************************************************************************/
-/*****************************************************************************
- *
- * EF ---	A FORTH-system based on ANSI-C
- *
+/*
  * syserr.c	implements signal handling, handles errors from system
- *
  * (DUZ 08Feb93)
- *
- ****************************************************************************/
+ */
 
 
 #include "missing.h"
@@ -56,27 +51,6 @@
 #include "efconst.h"
 #include "syserr.h"
 
-
-/* something like atexit() ================================================ */
-
-static atfinish_fp
-	atfinish_list [10],
-	*atfinish_next = atfinish_list;
-
-void
-atfinish (atfinish_fp f)
-{
-	*atfinish_next++ = f;
-}
-
-void
-finish (int code)
-{
-	atfinish_fp *f;
-	for (f = atfinish_list; f < atfinish_next; f++)
-		(*f) ();
-	exit (code);
-}
 
 /* very simple error handling for fatal errors ============================ */
 
@@ -94,13 +68,12 @@ fatal (char *msg, ...)
 		fprintf (stderr, "\n%s: %s (fatal)\n", argv0, buf);
 	else
 		fprintf (stderr, "\n%s (fatal)\n", buf);
-	finish (2);
+	exit (2);
 }
 
 void
 syserr (char *syscall)
 {
-	extern int errno;
 	fatal ("%s() %s", syscall, strerror (errno));
 }
 
@@ -177,7 +150,7 @@ graceful_exit (int sig)
 		fprintf (stderr, "\n\n%s.\n", sigmsg (sig));
 	else
 		fprintf (stderr, "\n\nSignal %d received, terminated.\n", sig);
-	finish (1);
+	exit (1);
 }
 
 void

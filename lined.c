@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -49,10 +49,10 @@
 #include "lined.h"
 
 
-static void left (int dist)	{ while (dist-- > 0) goleft (); }
-static void right (int dist)	{ while (dist-- > 0) goright (); }
+static void left (int dist)	{ while (--dist >= 0) goleft (); }
+static void right (int dist)	{ while (--dist >= 0) goright (); }
 
-/* some shortcuts. All functions in this file work on a "struct lined *l" */
+/* Some shortcuts. All functions in this file work on a "struct lined *l" */
 
 #define P	(l->string)
 #define MAX	(l->max_length)
@@ -71,12 +71,12 @@ replace_string (struct lined *l, char *s)
 
 	left (C);
 	for (i = 0; *s && i < MAX; i++)
-		cputc (P [i] = *s++);
+		cputc_printable (P [i] = *s++);
 	C = i;
 	if (i < L)
 	{
 		for (; i < L; i++)
-			cputc (' ');
+			cputc_printable (' ');
 		left (i - C);
 	}
 	L = C;
@@ -103,54 +103,69 @@ put_history_string (struct lined *l, char *p)
 static int
 get_history_string (struct lined *l, char *p, int n)
 {
-	int i;
+	int i, r = HR;
 
 	for (i = 0; i < n; i++)
 	{
-		if (HR == HW || (*p++ = H [HR]) == '\0')
+		if (r == HW || (*p++ = H [r]) == '\0')
 			break;
-		NEXT (HR);
+		NEXT (r);
 	}
 	return i;
 }
 
-static void
+static int
 back_history (struct lined *l)
 {
 	char buf [0x100];
 	int n = HR;
 
 	if (HL == 0)
-		return;
+		return 0;
 	PREV (n);
-	do PREV (n);
-	while (n != HR && H [n] != '\0');
+	do
+	{
+		PREV (n);
+		if (n == HW)
+			return 0;
+	}
+	while (H [n] != '\0');
 	NEXT (n);
 	HR = n;
 	get_history_string (l, buf, sizeof buf);
 	replace_string (l, buf);
+	return 1;
 }
 
-static void
+static int
 fwd_history (struct lined *l)
 {
 	char buf [0x100];
+	int r = HR;
 
 	if (HL == 0)
-		return;
+		return 0;
+	for (r = HR; H [r] != '\0'; NEXT (r));
+	NEXT (r);
+	if (HR == HW)
+		return 0;
+	HR = r;
 	get_history_string (l, buf, sizeof buf);
 	replace_string (l, buf);
+	return 1;
 }
 
 int
-lined (struct lined *l)
+lined (struct lined *l, char *dflt)
 {
 	char *b, buf [0x100];	/* scratchpad to work on */
 	int c, i;
 
 	b = P, P = buf;		/* switch to scratchpad */
-	C = 0;
-	for (L = 0; L < MAX; )
+	C = L = 0;
+	if (dflt)
+		replace_string (l, dflt);
+	while (L < MAX)
 	{
 		c = getekey ();
 		if (l->caps)
@@ -167,6 +182,8 @@ lined (struct lined *l)
 				bell ();
 				break;
 			}
+			if (dflt)
+				replace_string (l, "");
 			if (l->overtype)
 			{
 				if (C == L)
@@ -175,11 +192,11 @@ lined (struct lined *l)
 			else
 				for (i = L++; i > C; i--)
 					P [i] = P [i - 1];
-			cputc (P [C++] = c);
+			cputc_printable (P [C++] = c);
 			if (l->overtype)
 				break;
 			for (i = C; i < L; i++)
-				cputc (P [i]);
+				cputc_printable (P [i]);
 			left (L - C);
 			break;
 		case '\t':
@@ -192,7 +209,7 @@ lined (struct lined *l)
 			if (C == L)
 			{
 				bell ();
-				continue;
+				break;
 			}
 			goright ();
 			C++;
@@ -202,7 +219,7 @@ lined (struct lined *l)
 			if (C == 0)
 			{
 				bell ();
-				continue;
+				break;
 			}
 			goleft ();
 			C--;
@@ -221,13 +238,13 @@ lined (struct lined *l)
 			if (C == 0)
 			{
 				bell ();
-				continue;
+				break;
 			}
 			C--;
 			goleft ();
 			if (l->overtype)
 			{
-				cputc (P [C] = ' ');
+				cputc_printable (P [C] = ' ');
 				goleft ();
 				break;
 			}
@@ -236,33 +253,29 @@ lined (struct lined *l)
 			if (C == L)
 			{
 				bell ();
-				continue;
+				break;
 			}
 			for (i = C; ++i < L; )
-				cputc (P [i - 1] = P [i]);
-			cputc (' ');
+				cputc_printable (P [i - 1] = P [i]);
+			cputc_printable (' ');
 			left (i - C);
 			L--;
 			break;
 		case EKEY_kI:
 		case 'V'-'@':
 			l->overtype ^= 1;
-			break;
+			continue;
 		case 'C'-'@':
 			l->caps ^= 1;
-			break;
+			continue;
 		case EKEY_ku:
 		case 'E'-'@':
-			if (H)
-				back_history (l);
-			else
+			if (!H || !back_history (l))
 				bell ();
 			break;
 		case EKEY_kd:
 		case 'X'-'@':
-			if (H)
-				fwd_history (l);
-			else
+			if (!H || !fwd_history (l))
 				bell ();
 			break;
 		case EKEY_kh:
@@ -289,13 +302,15 @@ lined (struct lined *l)
 			}
 			break;
 		case 'U'-'@':
-			L = 0;
+			replace_string (l, "");
 			return 0;
 		case 'M'-'@':
 			goto end;
 		}
+		dflt = 0;
 	}
- end:	P [L] = '\0';
+ end:	right (L - C);
+	P [L] = '\0';
 	if (H && L > 0)
 		put_history_string (l, P);
 	memcpy (b, P, L + 1);	/* copy scratchpad to output string */

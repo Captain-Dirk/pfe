@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -108,10 +108,10 @@ getmem (size_t n)
 }
 
 static void
-allocate (Byte *p, uCell size)
+allocate (void *p, uCell size)
 /* verteilt den gegebenen Speicher an die einzelnen Speicherbereiche */
 {
-	void *q = p + size;
+	void *q = (char *)p + size;
 	#define ALLOC(AREA,SIZE) ( \
 		memtop.AREA = q, memsiz.AREA = SIZE, ADD (q, -(SIZE)), \
 		membot.AREA = q)
@@ -125,11 +125,11 @@ allocate (Byte *p, uCell size)
 	ALLOC (stack, option.stack_size * sizeof (Cell));
 	#undef ALLOC
 
-	if ((Byte *)q < p + MIN_PAD + MIN_HOLD + 0x4000)
+	if ((char *)q < (char *)p + MIN_PAD + MIN_HOLD + 0x4000)
 		fatal ("impossible memory map");
 	membot.pfa = p;
 	memtop.pfa = q;
-	memsiz.pfa = (Byte *)q - p;
+	memsiz.pfa = (char *)q - (char *)p;
 	ZERO (accept_lined);
 	accept_lined.history = membot.history;
 	accept_lined.history_max = memsiz.history;
@@ -179,7 +179,7 @@ sighdl_fp hdl [MAX_SIGNAL] =	/* Installed handlers for each signal, */
 };
 
 static void
-howto (char *myname)
+howto (void)
 {
 	fprintf (stderr,
 		"Usage: %s [-befhkrsv] [file]\n"
@@ -193,7 +193,7 @@ howto (char *myname)
 		"  -sSIZE"	"\tsize of stack in cells [%d]\n"
 		"  -v\t"	"\tverbose\n"
 		"the given file is loaded initially\n\n",
-		myname,
+		argv0,
 		option.editor,
 		option.max_files,
 		option.total_size >> 10,
@@ -207,9 +207,9 @@ void
 main (int argc, char *argv [])
 {
 	char *t;
-	void *p;
 
-	for (argc--, p = *argv++; argc && *(t = *argv) == '-'; argc--, argv++)
+	argv0 = *argv++;
+	for (argc--; argc && *(t = *argv) == '-'; argc--, argv++)
 	{
 		switch (*++t)
 		{
@@ -227,7 +227,7 @@ main (int argc, char *argv [])
 			break;
 		default:
 		case 'h':
-			howto (p);
+			howto ();
 		case 'k':
 			option.total_size = atoi (++t) << 10;
 			break;
@@ -251,7 +251,7 @@ main (int argc, char *argv [])
 	if (argc)
 		option.incfile = *argv;
 	install_signal_handlers (hdl);
-	p = getmem ((size_t)option.total_size);
+	t = getmem ((size_t)option.total_size);
 	if (!option.quiet)
 	{
 		dot_version_();
@@ -262,7 +262,7 @@ main (int argc, char *argv [])
 		fputs ("Warning: screen control not operating!\n", stderr);
 		option.noterm = 1;
 	}
-	allocate (p, option.total_size);
+	allocate (t, option.total_size);
 	init0 ();
 	if (option.verbose)
 		dot_memory_();

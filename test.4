@@ -1,0 +1,22 @@
+\
+\ test.4 ---	a test suite to verify the proper operation
+\		of the portable forth environment
+\
+
+.( There must be only zeroes displayed:) CR
+
+CR .( printing numbers) CR .(    )
+
+48 EMIT	SPACE
+0 .
+SPACE DEPTH .
+
+
+INCLUDE test/defs.4
+INCLUDE test/stack.4
+INCLUDE test/compare.4
+INCLUDE test/arith.4
+
+CR .( that's it!)
+
+BYE

@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -53,11 +53,11 @@
 #define MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
 #define MIN_PAD		0x400	/* minimum free space in PAD */
 #define POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
-#define HISTORY_SIZE	0x100	/* size of command line history buffer */
+#define HISTORY_SIZE	0x1000	/* size of command line history buffer */
 #define MAX_SIGNAL	17	/* signals used in your system */
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
-#define LD_THREADS	4	/* 2^n is number of threads in words list */
+#define LD_THREADS	5	/* 2^n is number of threads in words list */
 #define EDITOR_IS	"emacs"	/* preferred editor for text files */
 #define LOWER_CASE	1	/* allow "dup" to match "DUP" */
 
@@ -67,8 +67,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.3"
-#define DATE		"30-Jul-93"
+#define VERSION		"0.7.4"
+#define DATE		"02-Aug-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -112,6 +112,7 @@
 #define	THROW_ARG_TYPE		-12
 #define	THROW_UNDEFINED		-13
 #define	THROW_COMPILE_ONLY	-14
+#define THROW_INVALID_FORGET	-15
 #define	THROW_ZERO_NAME		-16
 #define	THROW_PICNUM_OVER	-17
 #define	THROW_PARSE_OVER	-18

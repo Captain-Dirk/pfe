@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -45,7 +45,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <signal.h>
 #include <time.h>
+#include <unistd.h>		/* alarm() */
 
 #include "support.h"
 #include "term.h"
@@ -64,6 +66,8 @@ static blck
 
 static int
 	row, col;		/* cursor position */
+static struct { int row, col, scr; }
+	mark = {0};		/* marked position */
 static char
 	overtype = 0,		/* mode flags */
 	caps = 1,
@@ -130,6 +134,16 @@ scr_copy (int dst, int src)
 }
 
 static void
+truncate_file (void)
+{
+	int n;
+	for (n = sys.file->size; n; n--)
+		if (!scr_empty (n - 1))
+			break;
+	resize_file (sys.file, n * BPBUF);
+}
+
+static void
 stamp_screen (void)
 {
 	time_t t;
@@ -145,7 +159,6 @@ stamp_screen (void)
 		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
 	memcpy (buf [0], stamp, sizeof buf [0]);
 }
-
 
 static void
 writebuf (void)
@@ -193,19 +206,6 @@ getckey (void)
 }
 
 static void
-carefully_cputc (char c)
-{
-	if (isprint (c))
-		cputc (c);
-	else
-	{
-		standout_on ();
-		cputc ('?');
-		standout_off ();
-	}
-}
-
-static void
 type_line (char *p, int n)
 {
 	int i;
@@ -215,7 +215,7 @@ type_line (char *p, int n)
 			break;
 	if (i < n)
 		while (n--)
-			carefully_cputc (*p++);
+			cputc_printable (*p++);
 	else
 		type (p, n);
 }
@@ -231,17 +231,8 @@ struct helpline
 	char *str;
 };
 
-static void
-show_help (int row, int col, int n, struct helpline *h)
-{
-	for (; n > 0; n--, h++)
-	{
-		setcursor (row + h->row, col + h->col);
-		cputs (h->str);
-	}
-}
-
 static struct helpline
+*displayed_help = NULL,
 primary_help [] =
 {
 	{  0,  0, "CURSOR MOVE" },
@@ -263,6 +254,7 @@ primary_help [] =
 	{  2, 41, "^G char right" },
 	{  3, 41, "^T word right" },
 	{  4, 41, "^Y line" },
+	{  4, 41, "^Z wipe screen" },
 
 	{  0, 60, "SCREEN CHANGE" },
 	{  1, 61, "^R previous" },
@@ -274,41 +266,75 @@ primary_help [] =
 	{  6, 61, "^K... more" },
 	{  7, 61, "^U exit editor" },
 },
-ctrl_q_help [] =
+ctl_k_help [] =
 {
-	{  0,  0, "cursor move:" },
-	{  1,  1, "E top of block" },
-	{  2,  1, "X bottom" },
-	{  3,  1, "S begin line" },
-	{  4,  1, "D end of line" },
-
-	{  0, 20, "insert:" },
-	{  1, 21, "N split line" },
-
-	{  0, 40, "delete:" },
-	{  1, 41, "Y end of line" },
-
-	{  0, 60, "screen change:" },
-	{  1, 61, "R first" },
-	{  2, 61, "C last" },
-},
-ctrl_k_help [] =
-{
-	{  0,  0, "line stack:" },
+	{  0,  0, "LINE STACK" },
 	{  1,  1, "X push line" },
 	{  4,  1, "Y push&delete" },
 	{  2,  1, "E pop line" },
 	{  3,  1, "W pop&insert" },
 	{  5,  1, "N push eol" },
 	{  6,  1, "T pop eol" },
+
+	{  0, 40, "INSERT" },
+	{  1, 41, "V insert block" },
+	{  2, 40, "DELETE" },
+	{  3, 41, "G delete block" },
+
+	{  0, 60, "OTHER" },
+	{  1, 61, "M set mark" },
+},
+ctl_o_help [] =
+{
+	{  0,  0, "OPTIONS" },
+	{  1,  1, "C caps lock" },
+	{  4,  1, "S stamp on/off" },
+},
+ctl_q_help [] =
+{
+	{  0,  0, "CURSOR MOVE" },
+	{  1,  1, "E top of block" },
+	{  2,  1, "X bottom" },
+	{  3,  1, "S begin line" },
+	{  4,  1, "D end of line" },
+
+	{  0, 20, "FIND&REPLACE" },
+	{  1, 21, "F find string" },
+	{  2, 21, "A find and replace" },
+
+	{  0, 40, "INSERT" },
+	{  1, 41, "N split line" },
+	{  2, 40, "DELETE" },
+	{  3, 41, "Y end of line" },
+
+	{  0, 60, "SCREEN CHANGE" },
+	{  1, 61, "R first" },
+	{  2, 61, "C last" },
+	{  3, 60, "OTHER" },
+	{  4, 61, "M goto mark" },
+	{  5, 61, "L redraw screen" },
+	{  6, 61, "Z restore block" },
 };
+
+static void
+show_help (int row, int col, int n, struct helpline *h)
+{
+	for (; n > 0; n--, h++)
+	{
+		setcursor (row + h->row, col + h->col);
+		cputs (h->str);
+	}
+}
 
 static void
 show_bottom_help (int n, struct helpline *h)
 {
+	if (displayed_help == h)
+		return;
 	setcursor (17, -16);
 	clrdown ();
 	show_help (17, -16, n, h);
+	displayed_help = h;
 }
 
 
@@ -478,7 +504,7 @@ show_ctl (char c)
 }
 
 static int
-prompt_for (char *prompt, struct lined *l)
+prompt_for (char *prompt, struct lined *l, char *dflt)
 {
 	setcursor (16, -16);
 	reverse ();
@@ -486,7 +512,7 @@ prompt_for (char *prompt, struct lined *l)
 		 l->max_length, "",
 		 80 - 17 - l->max_length, "");
 	setcursor (16, 0);
-	lined (l);
+	lined (l, dflt);
 	normal ();
 	show_line_stack ();
 	return l->length;
@@ -507,6 +533,21 @@ yesno (char *prompt)
 	return c == 'Y';
 }
 
+static void
+word_from_cursor (char *p, int n)
+{
+	char *q = &buf [row][col];
+	while (q < buf [16] && q [0] == ' ') q++;
+	while (q > buf [0] && q [-1] != ' ') q--;
+	while (q < buf [16] && q [0] != ' ')
+	{
+		*p++ = *q++;
+		if (--n == 0)
+			break;
+	}
+	*p = '\0';
+}
+
 
 /*
  * insert / delete character, word, line
@@ -517,8 +558,8 @@ insertc (char c)
 {
 	char *p = &buf [row][col], *q;
 
-	for (q = ptreol (row) - 1; q >= p; q--)
-		1 [q] = 0 [q];
+	for (q = ptreol (row); --q > p; )
+		q [0] = q [-1];
 	*p = c;
 }
 
@@ -528,7 +569,7 @@ deletec (void)
 	char *p, *q = ptreol (row) - 1;
 
 	for (p = &buf [row][col]; p < q; p++)
-		0 [p] = 1 [p];
+		p [0] = p [1];
 	*p = ' ';
 }
 
@@ -834,7 +875,9 @@ search_string (int prompt)
 	l = strlen (search_str);
 	if (prompt || l == 0)
 	{
-		l = prompt_for ("Search: ", &search_lined);
+		char buf [65];
+		word_from_cursor (buf, sizeof buf);
+		l = prompt_for ("Search: ", &search_lined, buf);
 		show_snr ();
 	}
 	if (l == 0)
@@ -873,7 +916,7 @@ replace_string (int prompt)
 	lr = strlen (replace_str);
 	if (prompt || lr == 0)
 	{
-		lr = prompt_for ("Replace: ", &replace_lined);
+		lr = prompt_for ("Replace: ", &replace_lined, NULL);
 		show_snr ();
 	}
 	if (lr == 0)
@@ -891,11 +934,125 @@ replace_string (int prompt)
  * keyboard input and dispatch
  */
 
+static struct helpline *sub_help = NULL;
+static int sub_help_len;
+
+static void
+show_sub_help (int sig)
+{
+	signal (SIGALRM, SIG_IGN);
+	show_bottom_help (sub_help_len, sub_help);
+	setcursor (row, col);
+}
+
+static void
+submenu (char key, int n, struct helpline *h)
+{
+	show_ctl (key);
+	if (key)
+	{
+		sub_help_len = n;
+		sub_help = h;
+		signal (SIGALRM, show_sub_help);
+		alarm (1);
+	}
+	else
+	{
+		signal (SIGALRM, SIG_IGN);
+		show_bottom_help (DIM (primary_help), primary_help);
+	}
+	setcursor (row, col);
+}
+
+static void
+do_ctlK (void)
+{
+	int c;
+
+	submenu ('K', DIM (ctl_k_help), ctl_k_help);
+	c = getckey ();
+	submenu (0, 0, NULL);
+	switch (c)
+	{
+	default:
+		bell ();
+	case ' ':
+	case '\033':
+		break;
+	case 'Y':
+	case 'Z':
+		push_del_line ();
+		break;
+	case 'X':
+		push_line ();
+		break;
+	case 'W':
+		pop_spread_line ();
+		break;
+	case 'E':
+		pop_line ();
+		break;
+	case 'N':
+		push_line_end ();
+		break;
+	case 'T':
+		pop_line_end ();
+		break;
+	case 'D':
+		stamp_screen ();
+		show_line (0, 0);
+		row = 0;
+		col = 2;
+		overtype = 1;
+	case 'M':
+		mark.row = row;
+		mark.col = col;
+		mark.scr = sys.scr;
+		break;
+	case 'V':
+		inserts ();
+		break;
+	case 'G':
+		deletes ();
+		break;
+	}
+}
+
+static void
+do_ctlO (void)
+{
+	int c;
+
+	submenu ('O', DIM (ctl_o_help), ctl_o_help);
+	c = getckey ();
+	submenu (0, 0, NULL);
+	switch (c)
+	{
+	default:
+		bell ();
+	case ' ':
+	case '\033':
+		break;
+	case 'C':
+		caps ^= 1;
+		show_options ();
+		break;
+	case 'S':
+		stamp_changed ^= 1;
+		show_options ();
+		break;
+	}
+}
+
 static void
 do_ctlQ (void)
 {
-	show_ctl ('Q');
-	switch (getckey ())
+	int c;
+
+	submenu ('Q', DIM (ctl_q_help), ctl_q_help);
+	c = getckey ();
+	submenu (0, 0, NULL);
+	switch (c)
 	{
 	default:
 		bell ();
@@ -937,6 +1094,12 @@ do_ctlQ (void)
 		changescr (sys.file->size - 1);
 		show_screen ();
 		break;
+	case 'M':
+		changescr (mark.scr);
+		row = mark.row;
+		col = mark.col;
+		show_screen ();
+		break;
 	case 'F':
 		if (!search_string (1))
 			bell ();
@@ -950,76 +1113,6 @@ do_ctlQ (void)
 		show_options ();
 		break;
 	}
-	show_ctl (0);
-}
-
-static void
-do_ctlK (void)
-{
-	show_ctl ('K');
-	switch (getckey ())
-	{
-	default:
-		bell ();
-	case ' ':
-	case '\033':
-		break;
-	case 'Y':
-	case 'Z':
-		push_del_line ();
-		break;
-	case 'X':
-		push_line ();
-		break;
-	case 'W':
-		pop_spread_line ();
-		break;
-	case 'E':
-		pop_line ();
-		break;
-	case 'N':
-		push_line_end ();
-		break;
-	case 'T':
-		pop_line_end ();
-		break;
-	case 'D':
-		stamp_screen ();
-		show_line (0, 0);
-		row = 0;
-		col = 2;
-		overtype = 1;
-	case 'V':
-		inserts ();
-		break;
-	case 'G':
-		deletes ();
-		break;
-	}
-	show_ctl (0);
-}
-
-static void
-do_ctlO (void)
-{
-	show_ctl ('O');
-	switch (getckey ())
-	{
-	default:
-		bell ();
-	case ' ':
-	case '\033':
-		break;
-	case 'C':
-		caps ^= 1;
-		show_options ();
-		break;
-	case 'S':
-		stamp_changed ^= 1;
-		show_options ();
-		break;
-	}
-	show_ctl (0);
 }
 
 static int
@@ -1028,6 +1121,7 @@ do_key (char c)
 {
 	switch (c)
 	{
+	case '\033':		/* map Esc to ^Q, on Linux: Alt-F == ^Q-F */
 	case 'Q'-'@':
 		do_ctlQ ();
 		break;
@@ -1136,6 +1230,7 @@ do_key (char c)
 		break;
 	case 'U'-'@':
 		writebuf ();
+		truncate_file ();
 		setcursor (17, -16);
 		clrdown ();
 		return 1;

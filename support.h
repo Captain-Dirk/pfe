@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -134,7 +134,7 @@ fdiv_t fdiv (Cell num, Cell denom);
 
 char num2dig (uCell n);
 void hold (char c);
-int dig2num (char c, uCell *n);
+int dig2num (Byte c, uCell *n);
 char *to_number (char *p, uCell *n, dCell *d);
 Flag floating_question (char *p, uCell n, double *f);
 
@@ -188,7 +188,8 @@ int write_file (void *p, uCell n, File *f);
 int read_line (char *p, uCell *u, File *f, Cell *ior);
 fpos_t file_copy (char *dst, char *src, fpos_t limit);
 int lengthen_file (char *fn, fpos_t n);
-int resize_file (char *fn, fpos_t size);
+int resize (char *fn, fpos_t size);
+int resize_file (File *f, fpos_t size);
 int file_access (char *fn, int n);
 
 /* source input ============================================================ */

@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -52,6 +52,7 @@
 
 
 #define CELLBITS	(sizeof (Cell) * CHAR_BIT)
+#define pow10(X)	pow (10.0, (X))
 
 Code (to_float)
 {

@@ -8,13 +8,14 @@ vague ideas.
 After the following things are achieved I'll increment the version
 number of this package to 1.0:
 
-  - history function for the command line
-
   - provide a test-suite that ensures proper operation of those
     hundreds of words
 
-  - alternatively use curses instead of termcap which seems to be
-    missing on some systems
+  - make signal and terminal handling POSIX-conforming
+
+  - handle more signals:
+	. make it work with job-control
+	. provide break key for endless loops
 
   - finish the block editor
 
@@ -32,6 +33,8 @@ number of this package to 1.0:
 
 2. Long term projects / plans / ideas:
 
+  - suggestion from Kevin: make C-library functions callable from within Forth
+
   - provide or adapt a metacompiler for a simple Forth-kernel in Forth source
 
   - provide the ability to link (and maybe dynamically create) object
@@ -43,5 +46,5 @@ number of this package to 1.0:
 
     replacing CODE and ;CODE. (Only if it can be done in a portable way.)
 
-  - create a native code compiler, maybe by stealing the object code
-    from existing primitives that were created by the C-compiler.
+  - build a native code compiler, maybe by stealing the object code
+    from existing primitives created by the C-compiler.

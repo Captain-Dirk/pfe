@@ -1,4 +1,4 @@
-/* This file is version 0.7.3 of 30-Jul-93 */
+/* This file is version 0.7.4 of 02-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -42,10 +42,6 @@
 #ifndef __MISSING_H
 #include "missing.h"
 #endif
-
-typedef void (*atfinish_fp) (void);
-void atfinish (atfinish_fp f);
-void finish (int code);
 
 extern char *argv0;		/* initialize in main() to see a more */
 				/* precise error message */
