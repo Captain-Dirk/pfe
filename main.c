@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -46,6 +46,7 @@
 
 #include "syserr.h"
 #include "term.h"
+#include "lined.h"
 #include "ef.h"
 #include "support.h"
 
@@ -91,6 +92,11 @@ struct options option =		/* initialized with defaults */
 	NULL,			/* incfile */
 };
 
+struct lined accept_lined;
+
+
+/* Initialisierungen ====================================================== */
+
 void *
 getmem (size_t n)
 {
@@ -99,8 +105,6 @@ getmem (size_t n)
 		fatal ("out of memory");
 	return p;
 }
-
-/* Initialisierungen ====================================================== */
 
 static void
 allocate (Byte *p, uCell size)
@@ -111,17 +115,23 @@ allocate (Byte *p, uCell size)
 		memtop.AREA = q, memsiz.AREA = SIZE, ADD (q, -(SIZE)), \
 		membot.AREA = q)
 
-	ALLOC (fil, option.max_files * sizeof (File));
+	ALLOC (files, option.max_files * sizeof (File));
+	ALLOC (history, HISTORY_SIZE);
 	ALLOC (tib, TIB_SIZE);
-	ALLOC (rst, option.ret_stack_size * sizeof (Cell));
-	ALLOC (fst, option.flt_stack_size * sizeof (double));
-	ALLOC (stk, option.stack_size * sizeof (Cell));
-	if ((Byte *)q < p + 0x4000)
+	ALLOC (pocket, POCKET_SIZE);
+	ALLOC (rstack, option.ret_stack_size * sizeof (Cell));
+	ALLOC (fstack, option.flt_stack_size * sizeof (double));
+	ALLOC (stack, option.stack_size * sizeof (Cell));
+	#undef ALLOC
+
+	if ((Byte *)q < p + MIN_PAD + MIN_HOLD + 0x4000)
 		fatal ("impossible memory map");
 	membot.pfa = p;
 	memtop.pfa = q;
 	memsiz.pfa = (Byte *)q - p;
-	#undef ALLOC
+	ZERO (accept_lined);
+	accept_lined.history = membot.history;
+	accept_lined.history_max = memsiz.history;
 }
 
 static void
@@ -129,23 +139,25 @@ init0 (void)
 /* initialisiert Systemvariablen */
 {
 	ZERO (sys);
-	sys.s0 = memtop.stk;
-	sys.f0 = memtop.fst;
-	sys.r0 = memtop.rst;
+	sys.s0 = memtop.stack;
+	sys.f0 = memtop.fstack;
+	sys.r0 = memtop.rstack;
 	sys.base = 10;
 	sys.dpl = -1;
 	sys.fprec = 6;
 	sys.dp = membot.pfa;
 	sys.tib = membot.tib;
-	sys.local = (char (*) [32])membot.stk;
+	sys.local = (char (*) [32])membot.stack;
 	sys.xmax = xmax;
 	sys.ymax = ymax;
 	dictionary_preload ();
 	sys.fence = sys.dp;
 	if (option.blkfile)
-		sys.file = open_file (	option.blkfile,
-					strlen (option.blkfile),
-					FMODE_RWB);
+	{
+		char *fn = option.blkfile;
+		int n = strlen (option.blkfile);
+		sys.file = open_file (fn, n, FMODE_BIN + file_access (fn, n));
+	}
 }
 
 static void			/* signal handler that leads to */

@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -67,12 +67,13 @@ Code (page)
 
 Code (ekey)
 {
-	key_();
+	*--sp = (Cell)getekey ();
 }
 
 Code (ekey_to_char)
 {
-	*--sp = TRUE;
+	--sp;
+	sp [0] = FLAG ((uCell)sp [1] < 0x100);
 }
 
 Code (ekey_question)

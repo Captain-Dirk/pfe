@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -52,8 +52,8 @@ Code (dot_s)
 {
 	Cell *p;
 
-	if (sp < memtop.stk)
-		for (p = sp; p < memtop.stk; p++)
+	if (sp < memtop.stack)
+		for (p = sp; p < memtop.stack; p++)
 			outf ("\n"DCSTR" ["HXSTR"] ", *p, *p);
 	else
 		outf ("<stack empty> ");

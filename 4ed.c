@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -65,7 +65,8 @@ static blck
 static int
 	row, col,		/* cursor position */
 	overtype = 0,		/* mode flags */
-	was_replacing = 0;
+	was_replacing = 0,
+	readonly;
 static char
 	search_str [32] = "",
 	replace_str [32] = "";
@@ -148,6 +149,15 @@ changescr (int n)
 /*
  * screen-i/o
  */
+
+static char
+getckey (void)
+{
+	char c = getwskey ();
+	return	c < ' '
+		? c + '@'
+		: toupper (c);
+}
 
 static void
 carefully_cputc (char c)
@@ -331,7 +341,20 @@ show_status (void)
 {
 	setcursor (4, -16); cprintf ("%3d  %3d", row, col);
 	setcursor (5, -12); cprintf ("%02X", (unsigned char)buf [row][col]);
-	setcursor (0,  -4); cputc (scr_changed () ? '*' : ' ');
+	if (readonly)
+	{
+		if (scr_changed ())
+		{
+			memcpy (buf, blk, sizeof (blck));
+			bell ();
+			show_all_lines (0);
+		}
+	}
+	else
+	{
+		setcursor (0,  -4);
+		cputc (scr_changed () ? '*' : ' ');
+	}
 }
 
 static void
@@ -373,6 +396,11 @@ show_frame (void)
 	setcursor ( 7, -16); cputs ("find:");
 	setcursor ( 9, -16); cputs ("replace:");
 	setcursor (11, -16); cputs ("options:");
+	if (readonly)
+	{
+		setcursor (0,  -4);
+		cputc ('%');
+	}
 	reverse ();
 	for (i = 0; i < 16; i++)
 	{
@@ -410,9 +438,8 @@ prompt_for (char *prompt, char *p, int n)
 	struct lined l;
 
 	ZERO (l);
-	l.p = p;
-	l.n = n;
-	l.ins = 1;
+	l.string = p;
+	l.length = n;
 	setcursor (16, -16);
 	reverse ();
 	cprintf ("%15s[%*s]%*s", prompt, n, "", 62 - n, "");
@@ -420,7 +447,7 @@ prompt_for (char *prompt, char *p, int n)
 	lined (&l);
 	normal ();
 	show_line_stack ();
-	return l.l;
+	return l.length;
 }
 
 static int
@@ -432,8 +459,7 @@ yesno (char *prompt)
 	reverse ();
 	cprintf ("%15s?%*s", prompt, 64, "");
 	setcursor (16, 0);
-	do
-		c = toupper (getkey ());
+	do c = toupper (getch ());
 	while (c != 'N' && c != 'Y');
 	show_line_stack ();
 	return c == 'Y';
@@ -582,7 +608,7 @@ inserts (void)
 	int n;
 
 	writebuf ();
-	for (n = sys.file->siz; n > sys.scr; n--)
+	for (n = sys.file->size; n > sys.scr; n--)
 		if (!scr_empty (n - 1))
 			break;
 	for (; n > sys.scr; n--)
@@ -602,9 +628,9 @@ deletes (void)
 	    && !yesno ("delete screen"))
 		return 0;
 	writebuf ();
-	for (n = sys.scr + 1; n < sys.file->siz; n++)
+	for (n = sys.scr + 1; n < sys.file->size; n++)
 		scr_copy (n - 1, n);
-	memset (buffer (sys.file->siz - 1, &n), ' ', BPBUF);
+	memset (buffer (sys.file->size - 1, &n), ' ', BPBUF);
 	update_();
 	readbuf (sys.scr);
 	show_screen ();
@@ -792,7 +818,7 @@ search_string (int prompt)
 	n = &buf [row][col] + 1 - b;
 	p = search (b + n, BPBUF - n, search_str, l);
 	if (!p)
-		for (i = sys.scr + 1; i < sys.file->siz; i++)
+		for (i = sys.scr + 1; i < sys.file->size; i++)
 		{
 			b = block (i);
 			p = search (b, BPBUF, search_str, l);
@@ -884,7 +910,7 @@ do_ctlQ (void)
 		show_screen ();
 		break;
 	case 'C':
-		changescr (sys.file->siz - 1);
+		changescr (sys.file->size - 1);
 		show_screen ();
 		break;
 	case 'F':
@@ -960,7 +986,7 @@ do_key (char c)
 		do_ctlK ();
 		break;
 	case 'P'-'@':
-		c = getkey ();
+		c = getch ();
 	default:
 		insertc (c);
 		show_line (row, col);
@@ -1036,7 +1062,7 @@ do_key (char c)
 		show_screen ();
 		break;
 	case 'C'-'@':
-		if (sys.scr == sys.file->siz && !scr_changed ())
+		if (sys.scr == sys.file->size && !scr_changed ())
 		{
 			bell ();
 			break;
@@ -1074,8 +1100,20 @@ free_bufs (void)
 void
 edit (int n, int r, int c)
 {
-	char *logn = getenv ("LOGNAME");
+	char *logn;
+
+	logn = getenv ("LOGNAME");
 	strncpy (logname, logn ? logn : LOGNAME, sizeof logname);
+	switch (sys.file->mode)
+	{
+	case FMODE_RO:
+	case FMODE_ROB:
+		readonly = 1;
+		break;
+	default:
+		readonly = 0;
+		break;
+	}
 	alloc_bufs (32, 10);
 	sys.scr = NOBLK;
 	changescr (n);
@@ -1086,7 +1124,7 @@ edit (int n, int r, int c)
 	{
 		show_status ();
 		setcursor (row, col);
-		if (do_key (getkey ()))
+		if (do_key (getwskey ()))
 			break;
 	}
 	free_bufs ();

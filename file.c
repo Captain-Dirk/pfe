@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -44,13 +44,14 @@
 
 #include <stdio.h>
 #include <errno.h>
+#include <sys/stat.h>
 #include "ef.h"
 #include "support.h"
 
 
 Code (bin)
 {
-	*sp += 3;
+	*sp += FMODE_BIN;
 }
 
 Code (close_file)
@@ -140,17 +141,18 @@ Code (read_file)
 	sp++;
 }
 
+Code (read_line)
+{
+	uCell n = sp [1];
+	sp [1] = read_line ((char *)sp [2], &n, (File *)sp [0], &sp [0]);
+	sp [2] = n;
+}
+
 Code (reposition_file)
 {
 	dCell d = *(dCell *)&sp [1];
 
 	sp [2] = reposition_file (d.lo, (File *)sp [0]);
-	sp += 2;
-}
-
-Code (write_file)
-{
-	sp [2] = write_file ((char *)sp [2], sp [1], (File *)sp [0]);
 	sp += 2;
 }
 
@@ -164,13 +166,61 @@ Code (resize_file)
 		throw (THROW_FILE_NEX);
 	fclose (f->f);
 	r = resize_file (f->name, d.lo);
-	f->f = fopen (f->name, f->mode);
+	f->f = fopen (f->name, f->mdstr);
 	++sp;
 	if (r)
-		f->siz = d.lo / BPBUF, *sp = 0;
+		f->size = d.lo / BPBUF, *sp = 0;
 	else
 		*sp = errno;
 }
+
+Code (write_file)
+{
+	sp [2] = write_file ((char *)sp [2], sp [1], (File *)sp [0]);
+	sp += 2;
+}
+
+Code (write_line)
+{
+	FILE *f = ((File *)sp [0])->f;
+	write_file_();
+	putc ('\n', f);
+}
+
+Code (file_status)
+{
+	int mode = file_access ((char *)sp [1], sp [0]);
+
+	if (mode == -1)
+	{
+		sp [1] = 0;
+		sp [0] = errno;
+	}
+	else
+	{
+		sp [1] = mode;
+		sp [0] = 0;
+	}
+}
+
+Code (flush_file)
+{
+	File *f = (File *)sp [0];
+
+	if (sys.file == f)
+		save_buffers_();
+	fflush (f->f);
+}
+
+Code (rename_file)
+{
+	char old [80], new [80];
+	store_asciiz ((char *)sp [3], sp [2], old, sizeof old);
+	store_asciiz ((char *)sp [1], sp [0], old, sizeof old);
+	sp += 3;
+	*sp = rename (old, new) ? errno : 0;
+}
+
 
 LISTWORDS (file) =
 {
@@ -186,9 +236,14 @@ LISTWORDS (file) =
 	OC ("R/O",		FMODE_RO),
 	OC ("R/W",		FMODE_RW),
 	CO ("READ-FILE",	read_file),
+	CO ("READ-LINE",	read_line),
 	CO ("REPOSITION-FILE",	reposition_file),
+	CO ("RESIZE-FILE",	resize_file),
 	OC ("W/O",		FMODE_WO),
 	CO ("WRITE-FILE",	write_file),
-	CO ("RESIZE-FILE",	resize_file)
+	CO ("WRITE-LINE",	write_line),
+	CO ("FILE-STATUS",	file_status),
+	CO ("FLUSH-FILE",	flush_file),
+	CO ("RENAME-FILE",	rename_file)
 };
 COUNTWORDS (file, "File-access + extensions");

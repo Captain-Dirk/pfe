@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -63,9 +63,9 @@ Code (empty_buffers)
 	File *f = sys.file;
 
 	question_file_open (f);
-	ZERO (f->buf);
+	ZERO (f->buffer);
 	f->n = UINT_MAX;
-	f->upd = 0;
+	f->updated = 0;
 }
 
 Code (flush)
@@ -95,10 +95,10 @@ Code (load)
 code (save_buffers)
 {
 	File *f = sys.file;
-	if (f && f->upd)
+	if (f && f->updated)
 	{
-		read_write (f, f->buf, f->n, FALSE);
-		f->upd = 0;
+		read_write (f, f->buffer, f->n, FALSE);
+		f->updated = 0;
 	}
 }
 
@@ -114,12 +114,12 @@ Code (thru)
 code (update)
 {
 	question_file_open (sys.file);
-	sys.file->upd = 1;
+	sys.file->updated = 1;
 }
 
 LISTWORDS (block) =
 {
-	SV ("BLK",		blk),
+	SV ("BLK",		sys.blk),
 	CO ("BLOCK",		block),
 	CO ("BUFFER",		buffer),
 	CO ("EMPTY-BUFFERS",	empty_buffers),
@@ -127,7 +127,7 @@ LISTWORDS (block) =
 	CO ("LIST",		list),
 	CO ("LOAD",		load),
 	CO ("SAVE-BUFFERS",	save_buffers),
-	SV ("SCR",		scr),
+	SV ("SCR",		sys.scr),
 	CO ("THRU",		thru),
 	CO ("UPDATE",		update),
 };

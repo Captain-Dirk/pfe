@@ -1,4 +1,4 @@
-This is the file README and belongs to version 0.7.0 of July 26, 1993
+This is the file README and belongs to version 0.7.2 of July 29, 1993
 of the portable Forth-environment.
 -----------------------------------------------------------------------
 
@@ -87,15 +87,15 @@ comfortable way. See the file TODO for limitations.
 For the final design and elaboration of the development environment
 your suggestions are desired!
 
-If you try this system, please keep in mind that it is a very
+If you try this system, please keep in mind that it this a very
 early release. I'm extremely grateful for every hint to a bug.
 Please check for the latest version via anonymous ftp from
 
 	roxi.rz.fht-mannheim.de
 
-where the latest version is updated WEEKLY in the directory
+where the latest version is updated WEEKLY in the file
 
-	/pub/unix/languages
+	/pub/unix/languages/ef-?.?.?.tar.Z
 
 Please send suggestions and bug reports via e-mail to
 
@@ -113,9 +113,13 @@ Having written some code you can load it by "INCLUDE filename".
 
 If you prefer the old style block files, give a file to use as block-file
 with the -b commandline option. Then you can edit a block by "n EDIT".
-(You can return to the most recently edited block by "ED". -- Not yet!)
+If your termcap-mechanism works, the arrow keys and some other function
+keys should be active. Quit the editor with ^U and load blocks with
+"n LOAD".
 
-For other commandline options try the option -h.
+If you want to change the active block file, type "USING filename".
+
+For more commandline options try the option -h.
 
 
 Documentation

@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -49,7 +49,6 @@
 #include "ef.h"
 #include "dblsub.h"
 #include "support.h"
-
 
 
 /*****************************************************************************/
@@ -456,7 +455,7 @@ code (decimal)
 
 Code (depth)
 {
-	size_t n = memtop.stk - sp;
+	size_t n = memtop.stack - sp;
 	*--sp = n;
 }
 
@@ -685,7 +684,7 @@ Code (j)
 	*--sp = RP [3] + RP [4];
 }
 
-code (key)
+Code (key)
 {
 	*--sp = (Cell)getch ();
 }
@@ -818,9 +817,23 @@ Code (r_shift)
 
 Code (s_quote)
 {
-	question_comp_();
-	COMPILE (s_quote);
-	alloc_parsed_string ('"');
+	if (sys.state)
+	{
+		COMPILE (s_quote);
+		alloc_parsed_string ('"');
+	}
+	else
+	{
+		char *p;
+		uCell n;
+
+		parse ('"', &p, &n);
+		if (n > 255)
+			n = 255;
+		memcpy (membot.pocket + 1, p, n);
+		membot.pocket [0] = n;
+		pocket_();
+	}
 }
 
 code (s_to_d)
@@ -1318,7 +1331,7 @@ LISTWORDS (core) =
 	CO ("=",		equals),
 	CO (">",		greater_than),
 	CO (">BODY",		to_body),
-	SV (">IN",		in),
+	SV (">IN",		sys.in),
 	CO (">NUMBER",		to_number),
 	CO (">R",		to_r),
 	CO ("?DUP",		question_dupe),
@@ -1331,7 +1344,7 @@ LISTWORDS (core) =
 	CO ("ALIGNED",		aligned),
 	CO ("ALLOT",		allot),
 	CO ("AND",		and),
-	SV ("BASE",		base),
+	SV ("BASE",		sys.base),
 	COi("BEGIN",		begin),
 	OC ("BL",		' '),
 	CO ("C!",		c_store),
@@ -1396,7 +1409,7 @@ LISTWORDS (core) =
 	CO ("SOURCE",		source),
 	CO ("SPACE",		space),
 	CO ("SPACES",		spaces),
-	SV ("STATE",		state),
+	SV ("STATE",		sys.state),
 	CO ("SWAP",		swap),
 	COi("THEN",		then),
 	CO ("TYPE",		type),
@@ -1405,7 +1418,7 @@ LISTWORDS (core) =
 	CO ("UM*",		u_m_star),
 	CO ("UM/MOD",		u_m_slash_mod),
 	CO ("UNLOOP",		unloop),
-	CO ("UNTIL",		until),
+	COi("UNTIL",		until),
 	CO ("VARIABLE",		variable),
 	COi("WHILE",		while),
 	CO ("WORD",		word),
@@ -1415,7 +1428,7 @@ LISTWORDS (core) =
 	COi("[CHAR]",		bracket_char),
 	CO ("]",		right_bracket),
 /* core extension words */
-	SV ("#TIB",		ntib),
+	SV ("#TIB",		sys.ntib),
 	COi(".(",		dot_paren),
 	CO (".R",		dot_r),
 	CO ("0<>",		zero_not_equals),
@@ -1448,9 +1461,9 @@ LISTWORDS (core) =
 	CO ("RESTORE-INPUT",	restore_input),
 	CO ("ROLL",		roll),
 	CO ("SAVE-INPUT",	save_input),
-	SC ("SOURCE-ID",	srcid),
-	SV ("SPAN",		span),
-	SC ("TIB",		tib),
+	SC ("SOURCE-ID",	sys.srcid),
+	SV ("SPAN",		sys.span),
+	SC ("TIB",		sys.tib),
 	COi("TO",		to),
 	OC ("TRUE",		TRUE),
 	CO ("TUCK",		tuck),

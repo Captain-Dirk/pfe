@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -448,7 +448,7 @@ LISTWORDS (floating) =
 	CO ("FTAN",		f_tan),
 	CO ("FTANH",		f_tanh),
 	CO ("F~",		f_proximate),
-	SC ("PRECISION",	fprec),
+	SC ("PRECISION",	sys.fprec),
 	CO ("SET-PRECISION",	set_precision),
 	CO ("SF!",		s_f_store),
 	CO ("SF@",		s_f_fetch),

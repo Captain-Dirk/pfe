@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -50,6 +50,8 @@
 #include <setjmp.h>
 #include <limits.h>
 
+#include <unistd.h>
+
 #include "term.h"
 #include "lined.h"
 #include "ef.h"
@@ -90,7 +92,7 @@ two_constant_runtime (void)
 void
 f_constant_runtime (void)
 {
-	*--sp = *(double *)w;
+	*--fp = *(double *)w;
 }
 
 void
@@ -599,15 +601,13 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal */
 int
 accept (char *p, int n)
 {
-	struct lined l;
+	extern struct lined accept_lined;
 
-	ZERO (l);
-	l.p = p;
-	l.n = n;
-	l.ins = 1;
-	lined (&l);
+	accept_lined.string = p;
+	accept_lined.max_length = n;
+	lined (&accept_lined);
 	space_();
-	return l.l;
+	return accept_lined.length;
 }
 
 int
@@ -677,7 +677,7 @@ static File *
 free_file_slot (void)
 {
 	File *f;
-	for (f = membot.fil; f < memtop.fil; f++)
+	for (f = membot.files; f < memtop.files; f++)
 		if (f->f == NULL)
 			return f;
 	return NULL;
@@ -690,6 +690,7 @@ create_file (char *p, int n, int mode)
 	if (f == NULL)
 		return NULL;
 	store_asciiz (p, n, f->name, sizeof f->name);
+	f->mode = mode;
 	switch (mode)		/* force file existance */
 	{			/*  if mode other than W/O (BIN) */
 	case FMODE_RO:
@@ -701,10 +702,10 @@ create_file (char *p, int n, int mode)
 		fclose (fopen (f->name, "wb"));
 		break;
 	}
-	strcpy (f->mode, open_mode [mode]);
-	if ((f->f = fopen (f->name, f->mode)) == NULL)
+	strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
+	if ((f->f = fopen (f->name, f->mdstr)) == NULL)
 		return NULL;
-	f->siz = 0;
+	f->size = 0;
 	f->n = -1;
 	return f;
 }
@@ -716,10 +717,11 @@ open_file (char *p, int n, int mode)
 	if (f == NULL)
 		return NULL;
 	store_asciiz (p, n, f->name, sizeof f->name);
-	strcpy (f->mode, open_mode [mode]);
-	if ((f->f = fopen (f->name, f->mode)) == NULL)
+	f->mode = mode;
+	strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
+	if ((f->f = fopen (f->name, f->mdstr)) == NULL)
 		return NULL;
-	f->siz = fsize (f->f) / BPBUF;
+	f->size = fsize (f->f) / BPBUF;
 	f->n = -1;
 	return f;
 }
@@ -781,19 +783,29 @@ write_file (void *p, uCell n, File *f)
 }
 
 int
-read_line (char *p, uCell *u, File *f)
+read_line (char *p, uCell *u, File *f, Cell *ior)
 {
 	int c, n;
 
+	if (feof (f->f))
+	{
+		*u = 0;
+		*ior = 0;
+		return TRUE;
+	}
 	for (n = 0; n < *u; n++)
 		switch (c = getc (f->f))
 		{
 		case EOF:
-			if (!ferror (f->f) && n > 0)
+			if (!ferror (f->f))
 				goto happy;
-			*u = 0;
-			return 0;
+			*u = n;
+			*ior = errno;
+			return FALSE;
 		case '\r':
+			c = getc (f->f);
+			if (c == '\n')
+				ungetc (c, f->f);
 		case '\n':
 			goto happy;
 		case '\t':
@@ -801,9 +813,10 @@ read_line (char *p, uCell *u, File *f)
 		default:
 			*p++ = c;
 		}
- happy:	*u = n;
+happy:	*u = n;
+	*ior = 0;
 	f->n++;
-	return 1;
+	return TRUE;
 }
 
 fpos_t
@@ -887,6 +900,25 @@ resize_file (char *fn, fpos_t size)
 	return 0;
 }
 
+int
+file_access (char *fn, int n)
+/* return best possible access method, */
+/* 0 if no access but file exists, -1 if file not existing (for you) */
+{
+	char buf [80];
+
+	store_asciiz (fn, n, buf, sizeof buf);
+	if (access (buf, F_OK) != 0)
+		return -1;
+	if (access (buf, R_OK|W_OK) == 0)
+		return FMODE_RW;
+	if (access (buf, R_OK) == 0)
+		return FMODE_RO;
+	if (access (buf, W_OK) == 0)
+		return FMODE_WO;
+	return 0;
+}
+
 
 /*****************************************************************************/
 /* source input								     */
@@ -909,10 +941,12 @@ code (query)
 int
 next_line (void)
 {
-	SRC->len = sizeof SRC->buf;
-	if (!read_line (SRC->buf, &SRC->len, SRC))
+	Cell ior;
+
+	SRC->len = sizeof SRC->buffer;
+	if (!read_line (SRC->buffer, &SRC->len, SRC, &ior))
 		return 0;
-	sys.tib = SRC->buf;
+	sys.tib = SRC->buffer;
 	sys.ntib = SRC->len;
 	sys.blk = 0;
 	sys.in = 0;
@@ -924,7 +958,13 @@ next_line (void)
 int
 use_block_file (char *name, int len)
 {
-	File *f = open_file (name, len, FMODE_RWB);
+	int mode;
+	File *f;
+
+	mode = file_access (name, len);
+	if (mode == -1)
+		return FALSE;
+	f = open_file (name, len, mode + FMODE_BIN);
 	if (f == NULL)
 		return FALSE;
 	if (sys.file)
@@ -944,9 +984,9 @@ read_write (File *f, char *p, uCell n, Flag readflag)
 	
 	question_file_open (f);
 	clearerr (f->f);
-	if (n > f->siz)
+	if (n > f->size)
 		throw (THROW_INVALID_BLOCK);
-	if (readflag && n == f->siz)
+	if (readflag && n == f->size)
 	{
 		memset (p, ' ', BPBUF);
 		return;
@@ -965,8 +1005,8 @@ read_write (File *f, char *p, uCell n, Flag readflag)
 		len = fwrite (p, 1, BPBUF, f->f);
 		if (len < BPBUF || ferror (f->f))
 			file_error ();
-		if (n == f->siz)
-			f->siz++;
+		if (n == f->size)
+			f->size++;
 	}
 	return;
 }
@@ -979,14 +1019,14 @@ buffer (uCell n, int *reload)
 	f = sys.file;
 	if (f->n != n)
 	{
-		if (f->upd)
-			read_write (f, f->buf, f->n, FALSE);
+		if (f->updated)
+			read_write (f, f->buffer, f->n, FALSE);
 		f->n = n;
 		*reload = 1;
 	}
 	else
 		*reload = 0;
-	return f->buf;
+	return f->buffer;
 }
 
 char *
@@ -1025,7 +1065,7 @@ source (char **p, int *n)
 		}
 		break;
 	default:		/* source line from text file */
-		*p = SRC->buf;
+		*p = SRC->buffer;
 		*n = SRC->len;
 	}
 }

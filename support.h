@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -69,6 +69,7 @@ code (save_buffers);
 code (close_all_files);
 code (dot_version);
 code (dot_memory);
+code (pocket);
 
 /* runtimes and execution semantics of control flow words ================== */
 
@@ -160,7 +161,6 @@ void spaces (int n);
 code (spaces);			/* in core.c */
 void tab (int n);
 void dot_line (Cell n, Cell l);
-code (key);			/* in core.c */
 int expect (char *p, Cell n);
 int accept (char *p, int n);
 int question_stop (void);
@@ -171,9 +171,10 @@ code (start_question_cr);	/* in misc.c */
 
 enum 
 {
-	FMODE_RO,  FMODE_WO,  FMODE_RW,
-	FMODE_ROB, FMODE_WOB, FMODE_RWB
+	FMODE_RO = 1, FMODE_WO,  FMODE_RW,
+	FMODE_ROB,    FMODE_WOB, FMODE_RWB
 };
+#define FMODE_BIN (FMODE_ROB - FMODE_RO)
 
 void store_asciiz (char *src, int n, char *dst, int max);
 
@@ -184,10 +185,11 @@ fpos_t fsize (FILE *f);
 int reposition_file (fpos_t pos, File *f);
 int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
-int read_line (char *p, uCell *u, File *f);
+int read_line (char *p, uCell *u, File *f, Cell *ior);
 fpos_t file_copy (char *dst, char *src, fpos_t limit);
 int lengthen_file (char *fn, fpos_t n);
 int resize_file (char *fn, fpos_t size);
+int file_access (char *fn, int n);
 
 /* source input ============================================================ */
 

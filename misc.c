@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -301,11 +301,11 @@ code (question_pairs)		/* ?PAIRS */
 code (question_stack)		/* ?STACK */
 {
 	if (sp > sys.s0)	throw (THROW_STACK_UNDER);
-	if (sp < membot.stk)	throw (THROW_STACK_OVER);
+	if (sp < membot.stack)	throw (THROW_STACK_OVER);
 	if (fp > sys.f0)	throw (THROW_FSTACK_UNDER);
-	if (fp < membot.fst)	throw (THROW_FSTACK_OVER);
+	if (fp < membot.fstack)	throw (THROW_FSTACK_OVER);
 	if (rp > sys.r0)	throw (THROW_RSTACK_UNDER);
-	if (rp < membot.rst)	throw (THROW_RSTACK_OVER);
+	if (rp < membot.rstack)	throw (THROW_RSTACK_OVER);
 }
 
 Code (toggle)			/* TOGGLE */
@@ -392,6 +392,13 @@ Code (r_p_fetch)		/* RP@ (--- addr) */
 	*--sp = (Cell)rp;
 }
 
+code (pocket)			/* POCKET (--- addr u) */
+{				/* returns string from last interactive S" */
+	sp -= 2;
+	sp [1] = (Cell)membot.pocket + 1;
+	sp [0] = *(Byte *)membot.pocket;
+}
+
 Code (wl_hash)			/* WL-HASH (addr len -- n) */
 {				/* calc hash-code for selection of thread */
 	sp [1] = wl_hash ((char *)sp [1], sp [0]);
@@ -455,11 +462,11 @@ code (close_all_files)		/* CLOSE-ALL-FILES */
 {
 	File *f;
 
-	for (f = membot.fil; f < memtop.fil; f++)
+	for (f = membot.files; f < memtop.files; f++)
 		if (f->f)
 		{
-			if (f->upd)
-				read_write (f, f->buf, f->n, FALSE);
+			if (f->updated)
+				read_write (f, f->buffer, f->n, FALSE);
 			fclose (f->f);
 		}
 }
@@ -478,9 +485,9 @@ code (dot_memory)
 		"Return stack space:  %7ld cells\n",
 		(long)memsiz.pfa,
 		(long)((char *)sys.dp - (char *)membot.pfa),
-		(long)(memsiz.stk / sizeof (Cell)),
-		(long)(memsiz.fst / sizeof (double)),
-		(long)(memsiz.rst / sizeof (void *)));
+		(long)(memsiz.stack / sizeof (Cell)),
+		(long)(memsiz.fstack / sizeof (double)),
+		(long)(memsiz.rstack / sizeof (void *)));
 }
 
 
@@ -616,8 +623,8 @@ LISTWORDS (misc) =
 	CO ("RESOLVE>",		forward_resolve),
 	CO ("BRANCH",		branch),
 	CO ("?BRANCH",		question_branch),
-	SV ("CONTEXT",		context),
-	SV ("CURRENT",		current),
+	SV ("CONTEXT",		sys.context),
+	SV ("CURRENT",		sys.current),
 /* FORTH-83 controlled reference words */
 	COi("-->",		next_block),
 	COi("END",		until),
@@ -631,7 +638,7 @@ LISTWORDS (misc) =
 	CO ("><",		byte_swap),
 	CO (">MOVE<",		byte_swap_move),
 	CO ("**",		power),
-	SV ("DPL",		dpl),
+	SV ("DPL",		sys.dpl),
 /* FORTH-83 Search order specification and control */
 	CO ("SEAL",		seal),
 /* FORTH-83 definition field address conversion operators */
@@ -649,7 +656,7 @@ LISTWORDS (misc) =
 	OC ("3",		3),
 	CO ("LIT",		literal_execution),
 	CO (".LINE",		dot_line),
-	SV ("CSP",		csp),
+	SV ("CSP",		sys.csp),
 	CO ("!CSP",		store_csp),
 	CO ("?CSP",		question_csp),
 	CO ("?COMP",		question_comp),
@@ -671,11 +678,12 @@ LISTWORDS (misc) =
 	CO ("RUNTIME",		runtime),
 	CO ("VOCS",		vocs),
 /* implementation */
-	SV ("S0",		s0),
-	SV ("R0",		r0),
-	SV ("F0",		f0),
+	SV ("S0",		sys.s0),
+	SV ("R0",		sys.r0),
+	SV ("F0",		sys.f0),
 	CO ("RP@",		r_p_fetch),
 	CO ("FLIT",		f_literal_execution),
+	CO ("POCKET",		pocket),
 	OC ("WSIZE",		sizeof (Cell)),
 	CO ("W@",		w_fetch),
 	CO ("W!",		w_store),
@@ -709,7 +717,7 @@ LISTWORDS (misc) =
 	CO ("NORMAL",		normal),
 /* the block editor */
 	CO ("EDIT",		edit),
-	SV ("BLOCK-FILE",	file),
+	SV ("BLOCK-FILE",	sys.file),
 	CO ("USING",		using),
 	CO ("USING-NEW",	using_new),
 	CO ("EDT",		edit_text_file),

@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -44,18 +44,20 @@
 
 /* Configuration defaults, change to taste */
 
+#define BIG_ENDIAN	0	/* 0 -> low byte first (i86), 1 -> like M68k */
 #define	TOTAL_SIZE	0x80000	/* size of system altogether */
 #define STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
 #define FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
 #define RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
 #define MAX_FILES	0x10	/* maximum number of open files */
+#define MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
+#define MIN_PAD		0x400	/* minimum free space in PAD */
+#define POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
+#define HISTORY_SIZE	0x100	/* size of command line history buffer */
+#define MAX_SIGNAL	17	/* signals used in your system */
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
 #define LD_THREADS	4	/* 2^n is number of threads in words list */
-#define BIG_ENDIAN	0	/* 0 means byte sex like ix86, 1 like M68k */
-#define MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
-#define MIN_PAD		0x400	/* minimum free space in PAD */
-#define MAX_SIGNAL	17	/* signals used in your system */
 #define EDITOR_IS	"emacs"	/* preferred editor for text files */
 
 #define LOGNAME		"duz"	/* if your machine has no env-variable */
@@ -64,8 +66,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.1"
-#define DATE		"28-Jul-93"
+#define VERSION		"0.7.2"
+#define DATE		"29-Jul-93"
 
 #ifdef TRUE
 #undef TRUE

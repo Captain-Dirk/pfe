@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,21 +39,26 @@
  * (duz 08Jun93)
  */
 
-#ifndef __MISSING_H
-#include "missing.h"
-#endif
+/* Simple input of one line only: initialize the members string and max_length
+   and all others with 0, then call lined().
+   For history comfort: before first call to lined() initialize history and
+   history_max with a static or malloc()-ed memory area, all others with 0.
+   Then don't change the components between further calls to lined()
+*/
 
 struct lined
 {
-	char	*p, *h;		/* destination, history */
-	int	n,		/* length of destination */
-		hn;		/* size of history */
-	char	ins,		/* flags: insert */
-		hid;		/*   hidden */
+	char	*string;	/* where to place the result */
+	int	max_length;	/* maximum chars to input */
+	char	*history;	/* where the history is kept */
+	int	history_max;	/* size of history area */
+	int	length;		/* output: how many chars actually typed */
+	char	overtype, hidden;
 	/* these are for internal use only */
-	int	l,		/* actual length of input string */
-		c,		/* cursor position in input string */
-		hr, hw;		/* read/write pos in history */
+	int	cursor,
+		history_length,
+		history_read,
+		history_write;
 };
 
 int lined (struct lined *l);

@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -47,7 +47,9 @@
  *
  *****************************************************************************/
 
+#ifndef __MISSING_H
 #include "missing.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -206,7 +208,7 @@ init_term_device (void)
 /* initialize standard input altogether					     */
 /*===========================================================================*/
 
-static int save_fcntl [3];
+static int saved_fcntl [3];
 
 static void
 kbd_close (void)
@@ -215,7 +217,7 @@ kbd_close (void)
 	int fd;
 
 	for (fd = 0; fd < 3; fd++)
-		fcntl (fd, F_SETFL, save_fcntl [fd]);
+		fcntl (fd, F_SETFL, saved_fcntl [fd]);
 }
 
 static int
@@ -224,7 +226,7 @@ kbd_init (void)
 	int fd;
 
 	for (fd = 0; fd < 3; fd++)
-		save_fcntl [fd] = fcntl (fd, F_GETFL, 0);
+		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
 	no_waitchar (0);
 	atfinish (kbd_close);
 	if (!init_term_device ())
@@ -240,12 +242,13 @@ kbd_init (void)
 
 enum				/* these constants serve as indices */
 {				/* to the vectors below. Same order! */
+	k1, k2, k3, k4, k5, k6, k7, k8, k9, k0,
 	kl, kr, ku, kd,
-	kh, kH, kN, kP,
-	kb, kD, kM, kI,
+	kh, kH, kN, kP,		/* keys must be in the same order */
+	kb, kD, kM, kI,		/* as the enum ekey_code in term.h */
 	kA, kE, kL, kC,
-	k0, k1, k2, k3, k4, k5, k6, k7, k8, k9,
-	MAX_KEY = k9,		/* mark the last key sequence */
+	MAX_KEY = kC,		/* mark the last key sequence */
+
 	cm, ho,
 	bc, le, nd, up, dO,
 	cl, cd, ce, bl,
@@ -257,14 +260,15 @@ enum				/* these constants serve as indices */
 	vb
 };
 
-static char			/* strings for interrogations */
+static unsigned char		/* strings for interrogations */
 tccode [][3] =			/* to termcap data base */
 {				/* same oder as enum above!! */
+	"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k0",
 	"kl", "kr", "ku", "kd",
 	"kh", "kH", "kN", "kP",
 	"kb", "kD", "kM", "kI",
 	"kA", "kE", "kL", "kC",
-	"k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9",
+
 	"cm", "ho",
 	"bc", "le", "nd", "up", "do",
 	"cl", "cd", "ce", "bl",
@@ -275,16 +279,26 @@ tccode [][3] =			/* to termcap data base */
 	"us", "ue",
 	"vb"
 },
-*tcstring [DIM (tccode)],
-*tcreplace [MAX_KEY + 1] =	/* replacement strings for those key codes */
-{
+*tcstring [DIM (tccode)],	/* interrogated strings */
+*tc2ws [MAX_KEY + 1] =		/* replacement strings for those key codes */
+{				/* wordstar-like version for block editor */
+	NULL,	"D",	"X",	"Z",	"E",
+	"W",	NULL,	NULL,	NULL,	"",
+
 	"",	"",	"",	"",
 	"S",	"D",	"",	"",
 	"\x08",	"",	"",	"",
-	"",	"Y",	"",	"Z",
+	"",	"Y",	"",	"Z"
+},
+*tc2ekey [MAX_KEY + 1] =	/* version for EKEY */
+{
+	"\001",	"\002",	"\003",	"\004",	"\005",
+	"\006",	"\007",	"\010",	"\011",	"\012",
 
-	"",	NULL,	"D",	"X",	"Z",
-	"E",	"W",	NULL,	NULL,	NULL
+	"\013",	"\014",	"\015",	"\016",
+	"\017",	"\020",	"\021",	"\022",
+	"\023",	"\024",	"\025",	"\026",
+	"\027",	"\030",	"\031",	"\032"
 };
 
 static int
@@ -392,15 +406,15 @@ keypressed (void)
 }
 
 /*
- * map function and cursor keys to wordstar key sequences:
+ * map function and cursor keys to wordstar key sequences or to EKEY codes:
  */
 
 static char
 	keybuf [8],
 	*keyptr = NULL;
 
-char
-getkey (void)
+static int
+get_remap_key (unsigned char *tcreplace [])
 {
 	int i, n, m;
 
@@ -422,7 +436,7 @@ getkey (void)
 				if (tcstring [i][n] == '\0')
 				{
 					keyptr = tcreplace [i];
-					return *keyptr++;
+					return *keyptr++ | 0x100;
 				}
 				else
 					m = i;
@@ -436,14 +450,18 @@ getkey (void)
 	}
 }
 
-char
-getckey (void)
+int
+getwskey (void)
 {
-	char c = getkey ();
-	return	c < ' '
-		? c + '@'
-		: toupper (c);
+	return get_remap_key (tc2ws)  & ~0x100;
 }
+
+int
+getekey (void)
+{
+	return get_remap_key (tc2ekey);
+}
+
 
 /*===========================================================================*/
 /* Output to screen, control with termcap:				     */

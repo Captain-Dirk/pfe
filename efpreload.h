@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -71,8 +71,8 @@ enum				/* codes encoding the kind of definition */
 
 /* macros to build the entries in the wordlists: */
 #define	CO(NM,CF)		{ "\100"NM, (Cell)(void *)CF##_ }
-#define	SV(NM,V)		{ "\101"NM, (Cell)&sys.V }
-#define	SC(NM,V)		{ "\102"NM, (Cell)&sys.V }
+#define	SV(NM,V)		{ "\101"NM, (Cell)&(V) }
+#define	SC(NM,V)		{ "\102"NM, (Cell)&(V) }
 #define	OC(NM,V)		{ "\103"NM, (Cell)(V) }
 /* these are IMMEDIATE: */
 #define	COi(NM,CF)		{ "\300"NM, (Cell)(void *)CF##_ }

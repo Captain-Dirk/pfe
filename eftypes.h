@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -98,12 +98,13 @@ struct Wordl			/* body of a word list */
 struct File			/* describes a file */
 {
 	FILE	*f;		/* associated ANSI-C file structure */
-	char	mode [4];	/* mode for fopen() */
-	uCell	siz,		/* if block file: size of file in blocks */
+	char	mdstr [4];	/* mode string for fopen() */
+	Cell	mode;		/* mode code for open_file() */
+	uCell	size,		/* if block file: size of file in blocks */
 		len,		/* if stream: length of input line */
 		n,		/* block in buffer or source line */
-		upd;		/* if block file: block updated? */
-	char	buf [1024],	/* buffer for block or input line */
+		updated;	/* if block file: block updated? */
+	char	buffer [1024],	/* buffer for block or input line */
 		name [128];	/* file name */
 };
 
@@ -132,17 +133,21 @@ struct Except
 struct memory			/* contains memory-map, one of lo/hi */
 {				/* each start/end of: */
 	Byte	*pfa;		/*  dictionary */
+	char	*pocket;	/*  POCKET for interactive S" */
 	char	*tib;		/*  TIB */
-	Cell	*stk;		/*  data stack */
-	double	*fst;		/*  floating point stack */
-	CFA *	*rst;		/*  return stack */
-	File	*fil;		/*  files */
+	char	*history;	/*  command line history buffer */
+	Cell	*stack;		/*  data stack */
+	double	*fstack;	/*  floating point stack */
+	CFA *	*rstack;	/*  return stack */
+	File	*files;		/*  files */
 };
 
 struct memsiz			/* size of allocated memory areas */
-{				/* in Cells of type stored there */
-	uCell	pfa, tib, stk,	/* same as above */
-		fst, rst, fil;
+{				/* in items of type stored there */
+	uCell	pfa,	pocket,
+		tib,	history,
+		stack,	fstack,
+		rstack,	files;
 };
 
 struct sysvar			/* all FORTH system variables */

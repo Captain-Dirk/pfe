@@ -1,4 +1,4 @@
-/* This file is version 0.7.1 of 28-Jul-93 */
+/* This file is version 0.7.2 of 29-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -45,12 +45,24 @@
 
 extern int xmax, ymax;
 
+enum ekey_codes
+{
+	EKEY_k1 = 0x101,
+		 EKEY_k2, EKEY_k3, EKEY_k4, EKEY_k5,
+	EKEY_k6, EKEY_k7, EKEY_k8, EKEY_k9, EKEY_k0,
+
+	EKEY_kl, EKEY_kr, EKEY_ku, EKEY_kd,
+	EKEY_kh, EKEY_kH, EKEY_kN, EKEY_kP,
+	EKEY_kb, EKEY_kD, EKEY_kM, EKEY_kI,
+	EKEY_kA, EKEY_kE, EKEY_kL, EKEY_kC
+};
+
 int init_term (void);
 
 int keypressed (void);
 int getch (void);
-char getkey (void);
-char getckey (void);
+int getwskey (void);
+int getekey (void);
 
 void _cputc (int c);
 void cputc (char c);

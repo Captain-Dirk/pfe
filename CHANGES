@@ -1,16 +1,32 @@
-Thanks to your bug reports, I was able to fix these errors:
-===========================================================
 
-0.7.0 -- 0.7.01
+Thanks to your bug reports and suggestions,
+I was able to fix these errors and do the following improvements:
+=================================================================
 
-	- UNTIL now immediate
+0.7.0 -- 0.7.1
+
 	- including file from commandline "activated"
 	- POSTPONE fixed
 	- BLOCK/BUFFER/UPDATE more stable now
 	- the block editor learned
-		. how to search and replace
+		. how to search (^QF) and replace (^QA)
 		. how to insert (^KV) and delete (^KG) screens
 		. how to display some help - there will be more
 	- compressed the distribution with compress instead of gzip
 	- less strong error checking in signal handling
-	- runs with AIX 3.1 now
+	- runs with AIX 3.1 now (BIG_ENDIAN = 1, -DAIX31)
+
+0.7.1 -- 0.7.2
+
+	- fixed FCONSTANT
+	- file access word set completed
+	- POCKET (-- addr u) added for interactive use of S"
+	- USING and EDITOR deal with read-only files now
+		hint: Do EMPTY-BUFFERS if you accidentally UPDATEd
+		a block in a readonly file.
+	- EKEY reworked, now returns a distinct code for every key
+		termcap informs about
+	- better naming of several structure members
+	- history function for commandline is on the way
+
+	- UNTIL now immediate
