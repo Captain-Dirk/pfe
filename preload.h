@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -35,18 +35,18 @@
 
 struct word			/* describe a word for registration */
 {				/* in the dictionary */
-	char *	name;		/* name of word */
-	pcode	ptr;		/* code it executes or something */
+  char *name;			/* name of word */
+  pcode ptr;			/* code it executes or something */
 };				/* according to spc@pineal.math.fau.edu: */
 				/* 'void *' doesn't work here on SGI */
 
 struct words			/* describes the set of words */
 {				/* a module loads into the dictionary */
-	int n;			/* how many words? */
-	struct word *w;		/* pointer to vector of words */
-#	if DEBUG
-	char *name;		/* name of word set */
-#	endif
+  int n;			/* how many words? */
+  struct word *w;		/* pointer to vector of words */
+#if DEBUG
+  char *name;			/* name of word set */
+#endif
 };
 
 #define LISTWORDS(SET)\
@@ -61,13 +61,13 @@ struct words			/* describes the set of words */
 
 enum				/* encoding the kind of definition */
 {				/* i.e. which runtime to fill into the cfa: */
-	CO_def = 0100,		/*  code definition */
-	CI_def,			/*  immediate code definition */
-	CS_def,			/*  immediate state smart words */
-	SV_def,			/*  system variable */
-	SC_def,			/*  system constant */
-	OC_def,			/*  ordinary constant */
-	VO_def			/*  vocabulary */
+  CO_def = 0100,		/*  code definition */
+  CI_def,			/*  immediate code definition */
+  CS_def,			/*  immediate state smart words */
+  SV_def,			/*  system variable */
+  SC_def,			/*  system constant */
+  OC_def,			/*  ordinary constant */
+  VO_def			/*  vocabulary */
 };
 
 /* macros to build the entries in the wordlists: */

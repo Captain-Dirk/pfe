@@ -217,8 +217,21 @@ a)
 	- Slightly changed inner interpreter.
 	- Prepared support for global register variables, see `sysdep.h'.
 		(HP-UX users: please read INSTALLATION)
-	- Moving towards the GNU indentation style (GNU-emacs c-mode default).
+	- Moving C sources towards the GNU indentation style
+		(GNU-emacs' c-mode with default settings).
 
+0.8.11 -- 0.8.12
+
+	- Included Kevin Haddock's structure tool. See file `struct.4'.
+	- Ported to DOS and OS/2 using Eberhard Mattes' `emx'-environment.
+	- C standard io: stdin, stdout, stderr now visible as Forth-files
+		with the obvious names: `STDIN', `STDOUT' and `STDERR'.
+	- Can be used as filter now: Interprets stdin (if not a terminal)
+		until EOF and exits.
+	- Added word `#!' with the same meaning as `REFILL'
+		to support shell scripts like this:
+			#! ./pfe -q
+			1 2 3 4 + + + . BYE
 
 If I haven't fixed the bug you've seen, please drop a line to
 

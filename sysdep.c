@@ -9,23 +9,24 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
  */
 /*
  * sysdep.c ---	put here any definitions missing in your system
+ *		most of this file contributed by Marko Teiste
  * (duz 05Aug93)
  */
 
@@ -33,6 +34,15 @@
 
 /* ========================================================================= */
 #if defined (LINUX)
+/* ========================================================================= */
+
+void
+additional_initializations (void)
+{
+}
+
+/* ========================================================================= */
+#elif defined (EMX)
 /* ========================================================================= */
 
 void
@@ -49,7 +59,7 @@ additional_initializations (void)
 void
 additional_initializations (void)
 {
-	setlocale (LC_NUMERIC, "En_US");
+  setlocale (LC_NUMERIC, "En_US");
 }
 
 /* ========================================================================= */
@@ -155,16 +165,16 @@ double atanh (double n)
 void
 memmove (char *d, const char *s, unsigned n)
 {
-	if (s > d)
-	{
-		while (--n >= 0)
-			*d++ = *s++;
-	}
-	else
-	{
-		while (--n >= 0)
-			d [n] = s [n];
-	}
+  if (s > d)
+    {
+      while (--n >= 0)
+	*d++ = *s++;
+    }
+  else
+    {
+      while (--n >= 0)
+	d [n] = s [n];
+    }
 }
 
 /* ========================================================================= */
@@ -178,18 +188,18 @@ static int atexitfuns = 0;
 void
 atexit (atexit_fp fun)
 {
-	atexitfun [atexitfuns++] = fun;
+  atexitfun [atexitfuns++] = fun;
 }
 
 void
 trick_exit (int n)
 {
-	int i;
+  int i;
 
-	for (i = atexitfuns; --i >= 0; )
-		(*atexitfun [i]) ();
-	#undef exit /* use the real one now: */
-	exit (n);
+  for (i = atexitfuns; --i >= 0; )
+    (*atexitfun [i]) ();
+#undef exit /* use the real one now: */
+  exit (n);
 }
 
 /* ========================================================================= */
@@ -200,36 +210,36 @@ trick_exit (int n)
 int
 rename (const char *source, const char *target)
 /*
- *  Rename file,
- *  This is not foolproof routine, one of those "I'll do it better when
- *  I have more time" things
+ * Rename file,
+ * This is not a foolproof routine, one of those
+ * "I'll do it better when I have more time" things
  */
 {
-	char save_name [PATH_MAX+1]; /* Name of saved file */
+  char save_name [PATH_MAX+1];	/* Name of saved file */
 
-	if (access(target, 0) == 0)
-	{
-		sprintf (save_name, "%s~", target);
-		if (access (save_name, 0) == 0 ||
-		    unlink (save_name) == -1 ||
-		    link (target, save_name) == -1 ||
-		    unlink (target) == -1)
-			return -1;
-	}
-	if (link (source, target) == -1)
-	{
-		if (save_name != NULL)
-			if (link (save_name, target) == -1)
-				return -1;
-			else
-				unlink (save_name);
-		return -1;
-	}
-	if (unlink (source) == -1)
-		return -1;
-	if (save_name != NULL)
-		unlink (save_name);
-	return 0;
+  if (access(target, 0) == 0)
+    {
+      sprintf (save_name, "%s~", target);
+      if (access (save_name, 0) == 0 ||
+	  unlink (save_name) == -1 ||
+	  link (target, save_name) == -1 ||
+	  unlink (target) == -1)
+	return -1;
+    }
+  if (link (source, target) == -1)
+    {
+      if (save_name != NULL)
+	if (link (save_name, target) == -1)
+	  return -1;
+	else
+	  unlink (save_name);
+      return -1;
+    }
+  if (unlink (source) == -1)
+    return -1;
+  if (save_name != NULL)
+    unlink (save_name);
+  return 0;
 }
 
 /* ========================================================================= */

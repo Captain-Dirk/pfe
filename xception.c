@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -39,24 +39,24 @@
 
 Code (catch)
 {
-	*--sp = catch ((CFA)*sp++);
+  *--sp = catch ((CFA)*sp++);
 }
 
 Code (throw)
 {
-	Cell n = *sp++;
+  Cell n = *sp++;
 
-	switch (n)
-	{
-	case 0:	return;
-	case 2:	throw (2, (char *)sp [1], sp [0]);
-	default: throw (n);
-	}
+  switch (n)
+    {
+    case 0:    	return;
+    case 2:	throw (2, (char *)sp [1], sp [0]);
+    default:	throw (n);
+    }
 }
 
 LISTWORDS (exception) =
 {
-	CO ("CATCH",		catch),
-	CO ("THROW",		throw),
+  CO ("CATCH",		catch),
+  CO ("THROW",		throw),
 };
 COUNTWORDS (exception, "Exception + extensions");

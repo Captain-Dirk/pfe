@@ -95,9 +95,12 @@
 \ Shared libraries
 \ =============================================================================
 
+S" HOST-SYSTEM" ENVIRONMENT? DROP S" Linux" COMPARE 0= [IF]
+
 \ creates shared library variable
 : got ( n _)   create ,   does> ( a)  @ @ ;
 
-
 \ creates shared library call
-: plt ( n _)   create ,   does> ( ... cw a - res)   @ call-c ;
+: plt ( n _)   create ,   does> ( ... cw a - res)  @ call-c ;
+
+[THEN]

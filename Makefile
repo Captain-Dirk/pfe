@@ -10,10 +10,11 @@ NAME =		pfe
 # Select system:
 #==============================================================================
 
- FINAL =	1		# remove comment after debugging
+  FINAL =	1		# remove comment after debugging
 
 # comment out other systems than your's:
   LINUX =	1		# PC clone running dos/replace
+# EMX =		1		# PC clone with Eberhard Mattes' EMX system
 # AIX3 =	1		# IBM RS 6000 running AIX 3.x
 # HPUX =	1		# HP 9000/730 running HP-UX
 # ULTRIX =	1		# ULTRIX 4.3.0 RISC
@@ -25,25 +26,37 @@ NAME =		pfe
 
 # USEGPP =	1		# use g++ (for Linux)
 
-
 ifdef LINUX
   SYSTEM =	LINUX
   ifdef USEGPP
-    CC =	g++ -m486 -D_CPLUSPLUS_
+    CC =	g++ -pipe -m486 -D_CPLUSPLUS_
     STRICT =	-Wall
   else
-    CC =	gcc -m486
-    STRICT =	-ansi -pedantic -Wall -Wstrict-prototypes
+    CC =	gcc -pipe -m486
+    STRICT =	-Wall -ansi -pedantic
   endif
-  OPTIMIZE =	-O6 -fomit-frame-pointer
+  OPTIMIZE =	-O2 -fomit-frame-pointer
   DEBUG =	-g -O
   STRIPPED =	-s
   LIBS =	-lm -ltermcap -N
 endif
+ifdef DOS
+.SUFFIXES:	.c .o .exe
+.c.o:
+	$(CC) $(CFLAGS) -c $< -o $@
+  NAME =	PFE.EXE
+  SYSTEM =	DOS
+  CC =		gcc -m486
+  STRICT =	-Wall
+  OPTIMIZE =	-O2 -fomit-frame-pointer
+  DEBUG =	-g -O
+  STRIPPED =	-s
+  LIBS =	-lm -ltermcap
+endif
 ifdef AIX3
   SYSTEM =	AIX3
 # runs with gcc 2.4.5 as well as with the IBM compiler
-# CC =		gcc
+# CC =		gcc -pipe
 # OPTIMIZE =	-O2 -fomit-frame-pointer
   CC =		cc
   OPTIMIZE =	-O
@@ -58,9 +71,9 @@ ifdef HPUX
 # and gcc can't compile for debugging. Hence we use both alternatively:
   CC =		c89
   ifdef FINAL
-    CC =	gcc
+    CC =	gcc -pipe
   endif
-  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall -ansi -pedantic
+  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall -DGLOBREG
   DEBUG =	-g
   STRICT =
   STRIPPED =	-s
@@ -129,7 +142,7 @@ endif
 # dependencies
 #==============================================================================
 
-OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
+OBJECTS =	core.o block.o double.o xception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
 		forth-83.o lpf83.o misc.o debug.o dblsub.o support.o \
 		4ed.o lined.o main.o term.o syserr.o sysdep.o

@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -49,10 +49,13 @@
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
 #if defined (GLOBREG)
+/* use non-ANSI extensions avoiding address-of operator, we have gcc anyway: */
 #define INC(P,T)	(((T *)(P))++)
 #define DEC(P,T)	(--((T *)(P)))
 #define ADD(P,N)	((char *)(P) += (N))
 #else
+/* force (or fool) ANSI-C to do typecast's it normally refuses */
+/* by casting pointers, not objects, and reference the casted pointers: */
 #define INC(P,T)	((*(T **)&(P))++)
 #define DEC(P,T)	(--(*(T **)&(P)))
 #define ADD(P,N)	(*(char **)&(P) += (N))
@@ -98,7 +101,7 @@
 #define DDOTR(D,W,BUF)\
 	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, sys.base))
 #define DOT(N,BUF)\
-	outs (str_dot (N,  &(BUF) [sizeof (BUF)], sys.base))
+	outs (str_dot (N, &(BUF) [sizeof (BUF)], sys.base))
 
 /* Given a Cell or dCell these macros access the half cell components of it: */
 

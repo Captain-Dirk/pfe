@@ -1,37 +1,43 @@
-This is the file README and belongs to version 0.8.9 of August 31th, 1993
+This is the file README and belongs to version 0.9.0 of November 8, 1993
 of the portable Forth-environment.
--------------------------------------------------------------------------
+------------------------------------------------------------------------
 
 What is it?
 ===========
 
-This package contains all neccessary ANSI-C source files to build
-a running Forth-environment on most UNIX machines. It's tested by
-myself with
+This package contains all neccessary ANSI-C source files to build a
+running Forth-environment on most UNIX machines, on DOS and on OS/2.
+It's tested by myself with
 
 	- IBM-PC compatible running Linux (development platform)
+	- IBM-PC compatible running MS-DOS 5.0 and Eberhard Mattes'
+	  emx DOS extender
 	- IBM RS6000 running AIX 3.2
 	- HP 9000/730 running HP-UX A.09.01 A
+	- DECstation 2100 with Ultrix 4.3.0 RISC
 
 Others reported to me that it runs on these systems too:
 
 	- UNIX System V release 2 on an Intel 386 based system
 	- XENIX 386
 	- SGI with IRIX
+	- OS/2 2.1
+
+Probably I forgot to mention some more.
 
 I took any effort to keep it easily portable to any UNIX system
 capable of true ANSI-C and having a straight 32-Bit architecture.
 It might even run on 16 and 64 Bit systems, but I didn't try yet.
 
 The Forth-system is modeled with the coming ANS for Forth in mind.
-I implemented every word of every word set mentioned in the dpANS-5
-document of january 1993. Additionally it is compatible to Forth-83.
+I implemented every word of every word set mentioned in the dpANS-6
+document of june 1993. Additionally it is compatible to Forth-83.
 
 This set of source files is distributed under the GNU general public
-license for libraries. See the file COPYING.LIB for conditions.
-This means that programs you write ON TOP of it are not considered
-a 'derived work' of the portable Forth environment and you are free
-to distribute them under any condition you want.
+license for libraries. See the file COPYING.LIB for conditions.  This
+means that programs you write ON TOP of it are not considered a
+'derived work' of the portable Forth environment and you are free to
+distribute them under any condition you want.
 
 
 Why did I do it?
@@ -65,11 +71,13 @@ in ANSI-C that is
 	- PORTABLE	I hate to rewrite code because of environmental
 			dependencies. Most of the system should be a mere
 			interface between two well defined languages.
-			There are of course such dependencies. But they
-			are documented and factored out in separate
-			input files.
+			There are of course such dependencies. I tried
+			to resort to a common subset of all UNIX bahavior
+			known to me. Fortunately this in fact allowed
+			porting to DOS and OS/2 thanks to the great
+			emx-package.
 
-	- USABLE	A sole kernel helps noone. It should be an
+	- USABLE	A sole kernel helps noone. It should be a
 			development environment. You should be able
 			to manage multiple-source-file-projects from
 			within.
@@ -91,10 +99,10 @@ Status
 Did I achieve the above objectives? Some of them.
 I'll continue working on it.
 
-The system has undergone a two month review period now and there were
-several quite obvious bugs fixed. While there surely are some more, they
-are not as obvious since the system passes several test programs, some
-of them rather sophisticated.
+The system has undergone a four month review period now and there were
+several quite obvious and several quite subtle bugs fixed. While there
+surely are some more, they are not as obvious since the system passes
+several test programs, some of them rather sophisticated.
 
 Once you get the system running, you'll have
 
@@ -114,15 +122,15 @@ Once you get the system running, you'll have
 
 Thus you'll be able to edit, compile an run programs in a moderately
 comfortable way. For the final design of the development environment
-your suggestions are welcome!
+your suggestions still are welcome!
 
-If you try this system, please keep in mind that it is still an
-early release. I appreciate every hint to a bug.
-Please check for the latest version via anonymous ftp from
+If you try this system, please keep in mind that it is still an early
+release. I appreciate every hint to a bug.  Please check for the
+latest version via anonymous ftp from
 
 	roxi.rz.fht-mannheim.de
 
-where the latest version is updated at least weekly in the file
+where the latest version is updated every two weeks or so in the file
 
 	/pub/unix/languages/pfe-?.?.?.tar.Z
 
@@ -135,8 +143,9 @@ Usage
 =====
 
 Once you have it running and see the "ok" prompt after typing return
-you can interactively type in forth words. If you mistype, you can edit
-the command line and recall old command lines with the arrow keys.
+you can interactively type in forth words. If you mistype, you can
+edit the command line and recall old command lines with the arrow
+keys.
 
 To write some more statements try "EDIT-TEXT filename". This will
 invoke your favorite text-file editor on the given file. If it
@@ -144,11 +153,12 @@ doesn't, check the file "const.h" for the #defined symbol "EDITOR_IS".
 
 Having written some code you can load it by "INCLUDE filename".
 
-If you prefer the old style block files, give a file to use as block-file
-with the -b commandline option. Then you can edit a block by "n EDIT-BLOCK".
-If your termcap-mechanism works, the arrow keys and some other function
-keys should be active. Quit the editor with ^U and load blocks with
-"n LOAD".
+If you prefer the old style block files, give a file to use as
+block-file with the -b commandline option. Then you can edit a block
+by "n EDIT-BLOCK". If your termcap-mechanism works well, the arrow
+keys and some other function keys should be active. Quit the editor
+with ^U and load blocks with "n LOAD". If it doesn't work well you
+might not even get a picture.
 
 If you want to change the active block file, type "USING filename".
 
@@ -172,25 +182,46 @@ an EXCELLENT REFERENCE to this system!  You can (could?) ftp it at
 ftp.uu.net in the directory /vendor/minerva/x3j14.
 
 
+Contributions
+=============
+
+are welcome! After the kernel is finished now it makes much sense to
+share the burden of creating and improving a well rounded programming
+environment for all tasks a Forth programmer wants to do. PFE is YOUR
+tool. Get involved in it's design!
+
+There is a mailing list on pfe which you should subscribe to if you
+want to be up to date with the development of the system. Send e-mail
+to duz@roxi.rz.fht-mannheim.de if you want to subscribe to that
+mailing list.
+
+
 Acknowledgements
 ================
 
 I want to express my gratitude to the people who put their efforts in
-the precise descriptions found in these documents:
+the precise descriptions I found in these documents:
 
  - draft proposed American National Standard -- Programming Languages
-   -- Forth (X3J14 dpANS-5, January 30, 1993)
+   -- Forth (X3J14 dpANS-6, June ?, 1993)
 
  - FORTH-83 Standard (August 1983)
 
  - fig-FORTH Installation Manual -- Glossary, Model, Editor
    (Version 1.3, November 1980)
 
-These people gave me valuable hints to possible improvements, were
-patient enough to try the very first releases, made ports to machines
-I never saw myself and kept me from frustration:
+Thanks for providing superb development tools:
 
-Lennert Benschop, Kevin Haddock, Giorgio Richelli, Marko Teiste,
-Sean Conner, Rob Hooft, Thomas Beierlein.
+ - Richard Stallman and the FSF, Linus Thorvalds and all who
+   contribute to Linux and Eberhard Mattes.
+
+Several individuals gave me valuable hints to bugs and possible
+improvements, were patient enough to try the very first releases, made
+ports to machines I never saw myself and kept me from frustration. If
+pfe is stable now it is thanks to them. Most notably in those beginning
+three-bugs-a-day days were
+
+   Lennert Benschop, Kevin Haddock, Giorgio Richelli, Marko Teiste,
+   Sean Conner, Rob Hooft, Thomas Beierlein.
 
 Thank You.

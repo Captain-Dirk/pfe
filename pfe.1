@@ -77,8 +77,8 @@ N is size of return stack in Cells.
 .IP "\fB-sN\fR"
 N is size of data stack in Cells.
 .PP
-The defaults for these options are selectable at compile time and
-depend on your installation. The \fI-h\fR option shows the actual
+The defaults for these options can be set at compile time and depend
+on your installation. The \fI-h\fR option shows the actual
 settings. Turn an option off by appending a '-' to the letter.
 
 .SH INTRODUCTION TO FORTH
@@ -94,33 +94,34 @@ or a small set of words in the language solves the given problem. In
 fact "word" is the technical term in Forth for variables, constants,
 subroutines -- for almost everything you type in -- except numbers.
 
-The typical approach to a programming problem using Forth is `bottom up'
-and interactive. It comes natural at the beginning of a development that
-words are written to solve very small sub-problems and that these
-words are put together to solve bigger parts of the problem and finally
-to the solution of the whole problem.
+The typical approach to a programming problem using Forth is `bottom
+up' and interactive. Most naturally at the beginning of a development
+words are written to solve very small sub-problems. These words are
+put together to solve bigger parts of the problem and finally to form
+the solution of the whole problem.
 
 At any time in the evolution of the program all parts can be tested
 individually by simply typing in the appropriate parameters and words.
 
-Being "stack oriented" means: The central data structure in Forth
-is a stack. Words expect their parameters on top of that stack and
-replace them by the results. It is neccessary in such a
-configuration to write the word that consumes the parameters following
-those parameters, i.e. to use postfix notation:
+Being "stack oriented" means: The central data structure in Forth is a
+stack. Words expect their parameters on top of that stack and replace
+them by the results. It is neccessary in such a configuration to write
+a word consuming the parameters following those parameters, i.e. to
+use postfix notation (or "reverse polish notation", rpn):
 
         123 456 + 78 * .
 
 calculates (123+456)*78 and prints the result. In this example `+' and
 `*' are the "words" doing addition and multiplication, the numbers
-provide the parameters and `.' prints the result.
+provide the parameters and `.' prints the result. You may be
+acquainted to this concept if you have used an HP calculator.
 
 Word names may contain any printable character with the exception of
 space. Space is used to separate words from each other. You can only
 use words that were defined before. These two simple rules and the
 postfix concept make the Forth Interpreter stunningly simple. There is
-no need for what makes other compilers difficult: lexical, syntactic
-and semantic analysis.
+no need for what makes other compilers complex: lexical, syntactic and
+semantic analysis.
 
 When asking if Forth is an interpreted or compiled language you may
 get different answers. I believe -- at least for \fBpfe\fR -- the
@@ -147,13 +148,17 @@ Additionally the compiler can handle all sorts of control structures to
 make decisions and to loop in a convenient way.
 
 .SS The Inner Interpreter
-A word that was build by the compiler is executed by the inner
+A word that was built by the compiler is executed by the inner
 interpreter. This inner interpreter doesn't need to read
 space-separated tokens from the input stream any more. This is already
 done by the compiler. All the inner interpreter has to do is call
 every word the compiler has noted in the list. Obviously a word is
 nothing but a kind of subroutine. Typically the inner interpreter is
 only a handful of machine code instructions.
+
+The lists geneated by the compiler and interpreted by the inner
+interpreter are called "threaded code" and Forth is sometimes referred
+to as a "threaded interpretive language" (TIL).
 
 .SH DESCRIPTION
 To start \fBpfe\fR type \fBpfe\fR. Now you can interactively type in
@@ -354,11 +359,12 @@ buffer for \fIINCLUDED\fR.
 .SH FILES
 \fBpfe\fR relies heavily on termcap functions. If on your installation
 the keyboard doesn't work as described, please check if the function
-keys are set up correctly in \fI/etc/termcap\fR
+keys are set up correctly in \fI/etc/termcap\fR. If you are using pfe
+in an xterm, check your \fI.Xmodmap\fR too.
 
 .SH BUGS
 Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR, e.g. the
-text editor.
+text editor. Those, I didn't notice yet.
 
 .SH AUTHOR
 \fBpfe\fR was written 1993 by Dirk Uwe Zoller, Mannheim, Germany.

@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -467,7 +467,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal */
 	{
 	default:
 	  p [i++] = c;
-	  outc (c);
+	  if (!option.noterm) outc (c);
 	  continue;
 	case 27:
 	  for ( ; i > 0; i--)
@@ -583,12 +583,12 @@ free_file_slot (void)
 }
 
 File *
-create_file (char *p, int n, int mode)
+create_file (char *name, int len, int mode)
 {
   File *f = free_file_slot ();
   if (f == NULL)
     return NULL;
-  store_asciiz (p, n, f->name, sizeof f->name);
+  store_asciiz (name, len, f->name, sizeof f->name);
   f->mode = mode;
   switch (mode)			/* force file existence */
     {				/*  if mode other than W/O (BIN) */
@@ -610,12 +610,12 @@ create_file (char *p, int n, int mode)
 }
 
 File *
-open_file (char *p, int n, int mode)
+open_file (char *name, int len, int mode)
 {
   File *f = free_file_slot ();
   if (f == NULL)
     return NULL;
-  store_asciiz (p, n, f->name, sizeof f->name);
+  store_asciiz (name, len, f->name, sizeof f->name);
   f->mode = mode;
   strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
   if ((f->f = fopen (f->name, f->mdstr)) == NULL)
@@ -1804,6 +1804,11 @@ do_quit (void)
       option.incfile = NULL;
       included (fn, strlen (fn));
     }
+  if (option.stdio)
+    {
+      include_file (sys.stdIn);
+      return;
+    }
   for (;;)
     {
       cr_();
@@ -2128,6 +2133,26 @@ cold (void)
   sys.dp = membot.pfa;
   dictionary_preload ();
   sys.fence = sys.dp;
+
+  memset (memtop.files - 3, 0, sizeof (File) * 3);
+  sys.stdIn = memtop.files - 3;
+  sys.stdIn->f = stdin;
+  strcpy (sys.stdIn->name, "<STDIN>");
+  strcpy (sys.stdIn->mdstr, "r");
+  sys.stdIn->mode = FMODE_RO;
+
+  sys.stdOut = memtop.files - 2;
+  sys.stdOut->f = stdout;
+  strcpy (sys.stdOut->name, "<STDOUT>");
+  strcpy (sys.stdOut->mdstr, "a");
+  sys.stdOut->mode = FMODE_WO;
+
+  sys.stdErr = memtop.files - 1;
+  sys.stdErr->f = stderr;
+  strcpy (sys.stdErr->name, "<STDERR>");
+  strcpy (sys.stdErr->mdstr, "a");
+  sys.stdErr->mode = FMODE_WO;
+
   if (option.verbose)
     dot_memory_();
   if (option.blkfile)

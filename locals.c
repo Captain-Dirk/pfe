@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -40,35 +40,35 @@
 
 code (locals_bar_execution)	/* establish local variables on return stack */
 {
-	Cell *p, *q;
-	Cell n;
+  Cell *p, *q;
+  Cell n;
 
-	p = sp;
-	q = RP;
-	for (n = (Cell)*ip++; --n >= 0; )
-		*--q = *p++;
-	sp = p;
-	*--q = (Cell)lp;
-	*--q = (Cell)rp;
-	lp = q;
-	rp = (CFA **)q;
+  p = sp;
+  q = RP;
+  for (n = (Cell)*ip++; --n >= 0; )
+    *--q = *p++;
+  sp = p;
+  *--q = (Cell)lp;
+  *--q = (Cell)rp;
+  lp = q;
+  rp = (CFA **)q;
 }
 
 code (locals_exit_execution)	/* alternative EXIT */
 {				/* cleans up local variable stack frame */
-	lp = (Cell *)rp [1];
-	rp = (CFA **)*rp;
-	ip = *rp++;
+  lp = (Cell *)rp [1];
+  rp = (CFA **)*rp;
+  ip = *rp++;
 }
 
 code (local_execution)		/* retrieve current value of local variable */
 {
-	*--sp = lp [(Cell)*ip++];
+  *--sp = lp [(Cell)*ip++];
 }
 
 code (to_local_execution)	/* set current value of local variable */
 {
-	lp [(Cell)*ip++] = *sp++;
+  lp [(Cell)*ip++] = *sp++;
 }
 
 
@@ -77,76 +77,76 @@ code (to_local_execution)	/* set current value of local variable */
 int
 find_local (char *nm, int l)	/* returns index i to access local variable */
 {				/* relative to lp [i], 0 if not defined */
-	char name [32];
-	int i;
+  char name [32];
+  int i;
 
-	store_asciiz (nm, l, name, sizeof name);
-	if (sys.lower_case)
-		to_upper (name, l);
-	for (i = 0; i < *sys.locals; i++)
-		if (strcmp (name, sys.local [i]) == 0)
-			return *sys.locals - i + 1;
-	return 0;
+  store_asciiz (nm, l, name, sizeof name);
+  if (sys.lower_case)
+    to_upper (name, l);
+  for (i = 0; i < *sys.locals; i++)
+    if (strcmp (name, sys.local [i]) == 0)
+      return *sys.locals - i + 1;
+  return 0;
 }
 
 int
 compile_local (char *name, int len)
 {
-	static pcode cfa = local_execution_;
-	int n;
+  static pcode cfa = local_execution_;
+  int n;
 
-	if ((n = find_local (name, len)) == 0)
-		return 0;
-	COMMA (&cfa);
-	COMMA (n);
-	return 1;
+  if ((n = find_local (name, len)) == 0)
+    return 0;
+  COMMA (&cfa);
+  COMMA (n);
+  return 1;
 }
 
 static void
 paren_local (char *nm, int l)
 {
-	question_comp_();
-	if (l == 0)
-		return;
-	if (l > 31)
-		throw (THROW_NAME_TOO_LONG);
-	if (sys.lower_case)
-		to_upper (nm, l);
-	if (sys.locals == NULL)
-	{
-		store_asciiz (nm, l, sys.local [0], 32);
-		compile1 ();
-		sys.locals = (Cell *)sys.dp;
-		COMMA (1);
-	}
-	else
-	{
-		if (find_local (nm, l))
-			throw (THROW_INVALID_NAME);
-		store_asciiz (nm, l, sys.local [(*sys.locals)++], 32);
-	}
+  question_comp_();
+  if (l == 0)
+    return;
+  if (l > 31)
+    throw (THROW_NAME_TOO_LONG);
+  if (sys.lower_case)
+    to_upper (nm, l);
+  if (sys.locals == NULL)
+    {
+      store_asciiz (nm, l, sys.local [0], 32);
+      compile1 ();
+      sys.locals = (Cell *)sys.dp;
+      COMMA (1);
+    }
+  else
+    {
+      if (find_local (nm, l))
+	throw (THROW_INVALID_NAME);
+      store_asciiz (nm, l, sys.local [(*sys.locals)++], 32);
+    }
 }
 
 Code (paren_local)
 {
-	paren_local ((char *)sp [1], sp [0]);
-	sp += 2;
+  paren_local ((char *)sp [1], sp [0]);
+  sp += 2;
 }
 COMPILES (paren_local, locals_bar_execution,
 	  SKIPS_CELL, LOCALS_STYLE);
 
 Code (locals_bar)
 {
-	for (;;)
-	{
-		char *p = word (' ');
-		int l = *(Byte *)p++;
+  for (;;)
+    {
+      char *p = word (' ');
+      int l = *(Byte *)p++;
 
-		if (l == 1 && *p == '|')
-			break;
-		paren_local (p, l);
-	}
-	paren_local (NULL, 0);
+      if (l == 1 && *p == '|')
+	break;
+      paren_local (p, l);
+    }
+  paren_local (NULL, 0);
 }
 COMPILES (locals_bar, locals_bar_execution,
 	  SKIPS_CELL, LOCALS_STYLE);
@@ -154,7 +154,7 @@ COMPILES (locals_bar, locals_bar_execution,
 
 LISTWORDS (locals) =
 {
-	CS ("(LOCAL)",		paren_local),
-	CS ("LOCALS|",		locals_bar),
+  CS ("(LOCAL)",	paren_local),
+  CS ("LOCALS|",	locals_bar),
 };
 COUNTWORDS (locals, "Locals + extensions");

@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -43,13 +43,13 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
-#ifdef LACKS_TERMIOS
+#if defined (LACKS_TERMIOS) || defined (EMX)
 #include <sys/termio.h>
 #else
 #include <termios.h>
 #endif
 
-#if defined (LACKS_TERMCAP) || defined (ULTRIX)
+#if defined (LACKS_TERMCAP) || defined (ULTRIX) || defined(EMX)
 #include "termcap.h"		/* our private replacement version */
 #else
 #include <termcap.h>
@@ -67,10 +67,12 @@ typedef struct termio tmode;
 #define set_tmode(F,M) ioctl (F, TCSETAW, M)
 #define get_tmode(F,M) ioctl (F, TCGETA, M)
 
+#ifndef EMX
 #define	VMIN	4
 #define	VTIME	5
 #define	VINTR	0
 #define	VQUIT	1
+#endif
 #define	VSUSP	3 /* there is no suspend in old systems, but 3 does no harm */
 
 #else
@@ -94,59 +96,59 @@ int xmax, ymax;			/* size of graphics window in pixels */
 
 enum				/* these constants serve as indices */
 {				/* to the vectors below. Same order! */
-	k1, k2, k3, k4, k5, k6, k7, k8, k9, k0,
-	kl, kr, ku, kd,
-	kh, kH, kN, kP,		/* keys must be in the same order */
-	kb, kD, kM, kI,		/* as the enum ekey_code in term.h */
-	kA, kE, kL, kC,
-	MAX_KEY = kC,		/* mark the last key sequence */
+  k1, k2, k3, k4, k5, k6, k7, k8, k9, k0,
+  kl, kr, ku, kd,
+  kh, kH, kN, kP,		/* keys must be in the same order */
+  kb, kD, kM, kI,		/* as the enum ekey_code in term.h */
+  kA, kE, kL, kC,
+  MAX_KEY = kC,			/* mark the last key sequence */
 
-	cm, ho,
-	bc, le, nd, up, dO,
-	cl, cd, ce, bl,
-	dc, dl,
-	sf, sr,
-	so, se,
-	md, mr, mb, me,
-	us, ue,
-	vb
+  cm, ho,
+  bc, le, nd, up, dO,
+  cl, cd, ce, bl,
+  dc, dl,
+  sf, sr,
+  so, se,
+  md, mr, mb, me,
+  us, ue,
+  vb
 };
 
 static char			/* strings for interrogations */
 tccode [][3] =			/* to termcap data base */
 {				/* same oder as enum above!! */
-	"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k0",
-	"kl", "kr", "ku", "kd",	"kh", "kH", "kN", "kP",
-	"kb", "kD", "kM", "kI",	"kA", "kE", "kL", "kC",
+  "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k0",
+  "kl", "kr", "ku", "kd", "kh", "kH", "kN", "kP",
+  "kb", "kD", "kM", "kI", "kA", "kE", "kL", "kC",
 
-	"cm", "ho",
-	"bc", "le", "nd", "up", "do",
-	"cl", "cd", "ce", "bl",
-	"dc", "dl",
-	"sf", "sr",
-	"so", "se",
-	"md", "mr", "mb", "me",
-	"us", "ue",
-	"vb"
+  "cm", "ho",
+  "bc", "le", "nd", "up", "do",
+  "cl", "cd", "ce", "bl",
+  "dc", "dl",
+  "sf", "sr",
+  "so", "se",
+  "md", "mr", "mb", "me",
+  "us", "ue",
+  "vb"
 },
 *tcstring [DIM (tccode)],	/* interrogated strings */
 *tc2ws [MAX_KEY + 1] =		/* replacement strings for those key codes */
 {				/* wordstar-like version for block editor */
-	NULL,	"\013D","\013X","\013Z","\013E",
-	"\013W",NULL,	NULL,	NULL,	"",
+  NULL,	"\013D","\013X","\013Z","\013E",
+  "\013W",NULL,	NULL,	NULL,	"",
 
-	"\023",	"\004",	"\005",	"\030",
-	"\021S","\021D","\003",	"\022",
-	"\008",	"\007",	"\026",	"\026",
-	"\016",	"\021Y","\031",	"\021Z"
+  "\023", "\004", "\005", "\030",
+  "\021S","\021D","\003", "\022",
+  "\008", "\007", "\026", "\026",
+  "\016", "\021Y","\031", "\021Z"
 },
 *tc2ekey [MAX_KEY + 1] =	/* version for EKEY */
 {
-	"\000",	"\001",	"\002",	"\003",	"\004",
-	"\005",	"\006",	"\007",	"\010",	"\011",
+  "\000", "\001", "\002", "\003", "\004",
+  "\005", "\006", "\007", "\010", "\011",
 
-	"\020",	"\021",	"\022",	"\023",	"\024",	"\025",	"\026",	"\027",
-	"\030",	"\031",	"\032",	"\033",	"\034",	"\035",	"\036",	"\037",
+  "\020", "\021", "\022", "\023", "\024", "\025", "\026", "\027",
+  "\030", "\031", "\032", "\033", "\034", "\035", "\036", "\037",
 };
 
 static int
@@ -154,7 +156,7 @@ query_termcap (void)
 {
   int i;
   char *ttype = getenv ("TERM"),
-       *tcbuf,		/* for tgetstr() */
+       *tcbuf,			/* for tgetstr() */
        *tctop;
 
 #ifndef LACKS_TERMCAP
@@ -177,8 +179,8 @@ query_termcap (void)
   tctop = tcbuf = (char *)malloc (2048);
 #endif
 
-  rows = tgetnum ("co");
-  cols = tgetnum ("li");
+  rows = tgetnum ("li");
+  cols = tgetnum ("co");
   /* read all termcap strings we need: */
   for (i = 0; i < DIM (tccode); i++)
     tcstring [i] = tgetstr (tccode [i], &tctop);
@@ -186,7 +188,7 @@ query_termcap (void)
   BC = tcstring [bc];
   UP = tcstring [up];
   /* don't remap the backspace key if it sends backspace: */
-  if (strcmp (tcstring [kb], "\b") == 0)
+  if (tcstring [kb] && strcmp (tcstring [kb], "\b") == 0)
     tcstring [kb] = NULL;
   return 1;
 }
@@ -233,8 +235,12 @@ no_waitchar (int fd)		/* "don't wait for character" */
 #define C_IFLAGS_ON	(BRKINT)
 #define C_OFLAGS_OFF	(0)
 #define C_OFLAGS_ON	(0)
+#ifdef EMX
+#define C_LFLAGS_OFF	(ECHO | ICANON | IDEFAULT)
+#else
 #define C_LFLAGS_OFF	(ECHO | ICANON)
-#define C_LFLAGS_ON	(IEXTEN | ISIG)
+#endif
+#define C_LFLAGS_ON	(ISIG)
 
 static tmode saved_tmode;	/* state prior to initialization */
 static tmode intra_tmode;	/* changed state used inside this system */
@@ -532,12 +538,13 @@ cputc (char c)			/* the character is written immediately */
 static int
 printable (int c)
 {
-  return isprint (c) ||
-    c == 'Ä' || c == 'Ö' || c == 'Ü' ||
-    c == 'ä' || c == 'ö' || c == 'ü' || c == 'ß' ||
-    c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú' ||
-    c == 'à' || c == 'è' || c == 'ì' || c == 'ò' || c == 'ù' ||
-    c == 'É';
+  return isprint (c)
+    || c == 'Ä' || c == 'Ö' || c == 'Ü'
+    || c == 'ä' || c == 'ö' || c == 'ü' || c == 'ß'
+    || c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú'
+    || c == 'à' || c == 'è' || c == 'ì' || c == 'ò' || c == 'ù'
+    || c == 'â' || c == 'ê' || c == 'î' || c == 'ô' || c == 'û'
+    || c == 'É';
 }
 
 #else

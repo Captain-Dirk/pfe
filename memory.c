@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -38,33 +38,33 @@
 
 Code (allocate)
 {
-	if ((*sp = (Cell)malloc ((size_t)*sp)) != 0)
-		*--sp = 0;
-	else
-		*--sp = errno;
+  if ((*sp = (Cell)malloc ((size_t)*sp)) != 0)
+    *--sp = 0;
+  else
+    *--sp = errno;
 }
 
 Code (free)
 {
-	errno = 0;
-	free (*(void **)sp);
-	*sp = errno;
+  errno = 0;
+  free (*(void **)sp);
+  *sp = errno;
 }
 
 Code (resize)
 {
-	void *p = realloc ((void *)sp [1], (size_t)sp [0]);
-	if (p == NULL)
-		sp [0] = errno;
-	else
-		sp [1] = (Cell)p, sp [0] = 0;
+  void *p = realloc ((void *)sp [1], (size_t)sp [0]);
+  if (p == NULL)
+    sp [0] = errno;
+  else
+    sp [1] = (Cell)p, sp [0] = 0;
 }
 
 
 LISTWORDS (memory) =
 {
-	CO ("ALLOCATE",		allocate),
-	CO ("FREE",		free),
-	CO ("RESIZE",		resize)
+  CO ("ALLOCATE",	allocate),
+  CO ("FREE",		free),
+  CO ("RESIZE",		resize)
 };
 COUNTWORDS (memory, "Memory allocation");

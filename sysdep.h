@@ -9,17 +9,17 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -45,6 +45,7 @@
 /*
  * Explanations of some constants that MUST be given here for any system:
  *
+ * HOST_SYSTEM		string descibing the host system, e.g. "Linux"
  * BIG_ENDIAN		0 -> low byte first (i86), 1 -> like M68k
  * CELL_TYPE		integer type assignment compatible to a pointer
  * HALF_CELL_TYPE	integer type using half as much bits as CELL_TYPE
@@ -73,7 +74,7 @@
  * LACKS_AH_TRIG	define if you don't have atanh, acosh and asinh
  *			(this is first aid only, if you really need these
  *			you should get them e.g. from GNU lib)
- * LACKS_MEMMOVE	this will compile implementation of memmove if
+ * LACKS_MEMMOVE	this will compile an implementation of memmove if
  *			you don't have one and you don't trust your memcpy
  * LACKS_STRERROR	define this if you don't have strerror()
  * LACKS_USLEEP		define this if you don't have usleep() in unistd.h
@@ -103,6 +104,7 @@
 #if defined (LINUX)
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"Linux"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -159,9 +161,34 @@ typedef struct
 #define highfresult(x)		lowfresult(x);
 
 /* ========================================================================= */
+#elif defined (EMX)
+/* ========================================================================= */
+
+#define HOST_SYSTEM	"EMX"
+#define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	0
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
+			SIGALRM
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM
+
+#define LACKS_USLEEP
+#define LACKS_TERMIOS
+#define LACKS_AH_TRIG
+
+#include <io.h>
+
+/* ========================================================================= */
 #elif defined (AIX3)
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"AIX/rs6000"
 #define BIG_ENDIAN	1
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -185,6 +212,7 @@ extern int errno;
 #elif defined (HPUX)
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"HP-UX"
 #define BIG_ENDIAN	1
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -206,8 +234,8 @@ extern int errno;
 #define LACKS_USLEEP
 
 #if defined (GLOBREG) && defined (__GNUC__)
-/* for some reason, unfortunately declaring the most important variable sp
- * as register, doesn't work here. */
+/* unfortunately, though it has enough registers, for some reason declaring
+ * the most important variable sp as register, doesn't work on this machine. */
 #define register_ip	register
 #define register_w	register
 #define register_sp
@@ -216,15 +244,15 @@ extern int errno;
 #define register_fp	register
 
 #define ext_reg_ip	register
-#define ext_reg_w	extern
-#define ext_reg_sp	register
+#define ext_reg_w	register
+#define ext_reg_sp	extern
 #define ext_reg_rp	register
 #define ext_reg_lp	register
 #define ext_reg_fp	register
 
 #define the_reg_ip	asm ("%r18")
 #define the_reg_w	asm ("%r17")
-#define the_reg_sp
+#define the_reg_sp   /* asm ("%r16") */
 #define the_reg_rp	asm ("%r15")
 #define the_reg_lp	asm ("%r14")
 #define the_reg_fp	asm ("%r13")
@@ -234,6 +262,7 @@ extern int errno;
 #elif defined (ULTRIX)
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"Ultrix/RISC"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -255,6 +284,7 @@ extern int errno;
 #elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"IRIX"
 #define BIG_ENDIAN	1
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -275,6 +305,7 @@ extern int errno;
 #elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"SYSVR2"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -306,6 +337,7 @@ typedef unsigned long fpos_t;
 #elif defined (XNX386)		/* provided by: mte@cirion.fi, Marko Teiste  */
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"XNX386"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -341,9 +373,10 @@ typedef unsigned long fpos_t;
 #define LACKS_MEMMOVE
 
 /* ========================================================================= */
-#elif defined (AIX12)		/* duz, cloned from Marko's SYSVR2 port	     */
+#elif defined (AIX12) /* duz, cloned from Marko's SYSVR2 port, doesn't work! */
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"PS/2-AIX"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	int
 #define HALF_CELL_TYPE	short
@@ -374,6 +407,7 @@ typedef unsigned long fpos_t;
 #elif defined (ALPHA_OSF1) /*provided by HOOFT@EMBL-Heidelberg.DE, Rob Hooft */
 /* ========================================================================= */
 
+#define HOST_SYSTEM	"Alpha/OSF1"
 #define BIG_ENDIAN	0
 #define CELL_TYPE	long
 #define HALF_CELL_TYPE	int

@@ -9,22 +9,22 @@
  *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Library General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
  *
  * You should have received a copy of the GNU Library General Public
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.11 of 28-Oct-93
+ * This file is version 0.9.0 of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
  */
-/* 
+/*
  * main.c ---	basic initializations, startup
  * (duz 15Jul93)
  */
@@ -68,6 +68,7 @@ struct options option =		/* initialized with defaults */
   0,				/* quiet */
   0,				/* verbose */
   0,				/* noterm */
+  0,				/* stdio */
   TOTAL_SIZE,			/* total_size of system in bytes */
   STACK_SIZE			/* stack size in cells */
     ? STACK_SIZE
@@ -128,7 +129,7 @@ allocate (void *p, uCell size)
   (memtop.AREA = (TYPE *)q, memsiz.AREA = SIZE, ADD (q, -(SIZE)),\
    membot.AREA = (TYPE *)q)
 
-  ALLOC (File,	files,	option.max_files * sizeof (File));
+  ALLOC (File,	files,	(option.max_files + 3) * sizeof (File));
   ALLOC (char,	history,HISTORY_SIZE);
   ALLOC (char,	tib,	TIB_SIZE);
   ALLOC (char,	pocket,	POCKET_SIZE);
@@ -330,7 +331,7 @@ main (int argc, char *argv [])
 	  option.stack_size = atoi (++t);
 	  break;
 	case 't':
-	  if (sscanf (++t, "%dx%d", &option.cols, &option.rows) != 2)
+	  if (sscanf (t, "t%dx%d", &option.cols, &option.rows) != 2)
 	    option.cols = TEXT_COLS,
 	    option.rows = TEXT_ROWS;
 	  break;
@@ -356,16 +357,29 @@ main (int argc, char *argv [])
       if (war) outs (warranty_string);
       outs ("\n\nTo quit say BYE.\n\nHi there, enjoy Forth!\n");
     }
-  if (!prepare_terminal ())
+  if (isatty (0))
     {
-      fputs ("Warning: unknown terminal, "
-	     "no advanced features available!\n", stderr);
+      if (prepare_terminal ())
+	{
+	  interactive_terminal ();
+	  atexit (system_terminal);
+	  option.noterm = 0;
+	  option.stdio = 0;
+	}
+      else
+	{
+	  fputs ("[unknown terminal!]\n", stderr);
+	  option.noterm = 1;
+	  option.stdio = 0;
+	}
+    }
+  else
+    {
       option.noterm = 1;
+      option.stdio = 1;
     }
   if (rows == 0) rows = option.rows;
   if (cols == 0) cols = option.cols;
-  interactive_terminal ();
-  atexit (system_terminal);
   t = (char *)getmem ((size_t)option.total_size);
   allocate (t, option.total_size);
   cold ();
