@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -78,7 +78,7 @@ Code (delete_file)
 Code (file_position)
 {
   File *fid = (File *) sp[0];	/* file-id */
-  fpos_t pos = ftell (fid->f);
+  long pos = ftell (fid->f);
   udCell ud;
 
   sp -= 2;
@@ -98,7 +98,7 @@ Code (file_position)
 Code (file_size)
 {
   File *fid = (File *) sp[0];	/* fileid */
-  fpos_t size = fsize (fid->f);
+  long size = fsize (fid->f);
   udCell ud;
 
   sp -= 2;
@@ -169,7 +169,7 @@ Code (read_line)
 Code (reposition_file)
 {
   File *fid = (File *) sp[0];
-  fpos_t pos = UDC2UL (sp[1], sp[2]);
+  long pos = UDC2UL (sp[1], sp[2]);
 
   sp += 2;
   sp[0] = reposition_file (fid, pos);
@@ -178,7 +178,7 @@ Code (reposition_file)
 Code (resize_file)
 {
   File *fid = (File *) sp[0];
-  fpos_t size = UDC2UL (sp[1], sp[2]);
+  long size = UDC2UL (sp[1], sp[2]);
 
   sp += 2;
   if (resize_file (fid, size) != 0)

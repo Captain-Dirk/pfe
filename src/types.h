@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -41,6 +41,11 @@
 #ifndef FILE
 #include <stdio.h>
 #endif
+
+#if defined HAVE_SYS_TYPES_H
+# include <sys/types.h>		/* size_t, time_t and friends */
+#endif
+
 
 typedef unsigned char Byte;	/* an 8-bit unsigned number */
 typedef unsigned short WORD;	/* a 16-bit unsigned number (probably) */
@@ -74,7 +79,7 @@ struct File			/* describes a file */
     signed char last_op;	/* -1 write, 0 none, 1 read */
     WORD len;			/* if stream: length of input line */
     uCell size;			/* if block file: size of file in blocks */
-    fpos_t pos;			/* a saved position, e.g. beginning of line */
+    long pos;			/* a saved position, e.g. beginning of line */
     uCell n;			/* block in buffer or source line */
     Cell updated;		/* if block file: block updated? */
     char name[PATH_LENGTH];	/* file name */
@@ -86,7 +91,7 @@ struct Input			/* an input source specification */
     Cell source_id;		/* SOURCE-ID */
     File *block_file;		/* which file is active? */
     uCell blk;			/* currently loaded block */
-    fpos_t pos;			/* stream file: beginning of line in file */
+    long pos;			/* stream file: beginning of line in file */
     char *tib;			/* points to TIB or to EVALUATED string */
     uCell number_tib;		/* #TIB, length of string in TIB */
     uCell to_in;		/* input parsing position */
@@ -150,6 +155,24 @@ struct Dict			/* all system variables needed to describe */
     char *hld;			/* auxiliary pointer for number output */
     Cell dpl;			/* position of input decimal point */
   };
+
+#if defined __IBMC__ && defined __OS2__
+enum dictOffs			/* normally these are determined with */
+  {				/* OFFSET_OF, C Set/2 can't do that. */
+    do_dp		= 0,
+    do_fence		= do_dp + 4,
+    do_last		= do_fence + 4,
+    do_voc_link		= do_last + 4,
+    do_context		= do_voc_link + 4,
+    do_only		= 16 + 4 * ORDER_LEN,
+    do_current		= do_only + 4,
+    do_forth		= do_current + 4,
+    do_dforder		= do_forth + 4,
+    do_application	= do_dforder + 4 * ORDER_LEN,
+    do_hld		= do_application + 4,
+    do_dpl		= do_hld + 4
+  };
+#endif
 
 struct sysvar			/* all FORTH system variables */
   {

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -140,12 +140,18 @@ Code (latest)			/* LATEST */
 
 code (smudge)			/* SMUDGE (modified from FIG definition) */
 {				/* FIG definition toggles the bit! */
-  *LAST |= SMUDGED;
+  if (LAST)
+    *LAST |= SMUDGED;
+  else
+    tHrow (THROW_ARG_TYPE);
 }
 
 code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 {				/* neccessary because SMUDGE modified */
-  *LAST &= ~SMUDGED;
+  if (LAST)
+    *LAST &= ~SMUDGED;
+  else
+    tHrow (THROW_ARG_TYPE);
 }
 
 /************************************************************************/
@@ -536,6 +542,40 @@ Code (license)
 Code (warranty)
 {
   outs (warranty_string);
+}
+
+Code (show_status)		/* ( --- ) display internal variables */
+{
+  cr_();
+  dot_version_();
+  cr_();
+  dot_pfe_date_();
+  cr_();
+  outf ("\nMemory overview:");
+  dot_memory_();
+  outf ("\nsearch path for source files:         %s", option.incpaths);
+  outf ("\nextensions for source files:          %s", option.incext);
+  outf ("\nsearch path for block files:          %s", option.blkpaths);
+  outf ("\nextensions for block files:           %s", option.blkext);
+  outf ("\nsearching help files in:              %s", HELPDIR);
+  outf ("\neditor called by EDIT-TEXT:           %s", option.editor);
+  cr_();
+  outf ("\nmaximum number of open files:         %u", option.max_files);
+  outf ("\nmaximum simultaneous interpretive S\"  %u", option.pockets);
+  outf ("\ndictionary threads configured         %u", 1<<LD_THREADS);
+  outf ("\nmaximum length of search order        %u", ORDER_LEN);
+  cr_();
+  outf ("\nText screen size:                     %dx%d", rows, cols);
+  cr_();
+#define flag(X) ((X) ? "ON" : "OFF")
+  outf ("\nLOWER-CASE    %s", flag (LOWER_CASE));
+  outf ("\nLOWER-CASE-FN %s", flag (LOWER_CASE_FN));
+  outf ("\nRESET-ORDER   %s", flag (RESET_ORDER));
+  outf ("\nREDEFINED-MSG %s", flag (REDEFINED_MSG));
+  outf ("\nFLOAT-INPUT   %s", flag (FLOAT_INPUT));
+#undef flag
+  outf ("\nPRECISION     %d", PRECISION);
+  space_();
 }
 
 /************************************************************************/
@@ -956,11 +996,17 @@ Code (system_quote)
 COMPILES (system_quote, system_quote_execution,
 	  SKIPS_STRING, DEFAULT_STYLE);
 
+Code (raise)			/* sends signal to itself */
+{
+  raise (*sp++);
+}
+
 Code (signal)			/* xt1 n --- xt2 ; install signal handler */
 {				/* return old signal handler */
   sp[1] = (Cell) forth_signal (sp[0], (Xt) sp[1]);
   sp++;
 }
+
 /* *INDENT-OFF* */
 LISTWORDS (misc) =
 {
@@ -1028,6 +1074,7 @@ LISTWORDS (misc) =
   OC ("OF_MAGIC",	OF_MAGIC),
   CO ("FLIT",		f_literal_execution),
   SV ("F0",		sys.f0),
+  CO ("SHOW-STATUS",	show_status),
   SV ("LOWER-CASE",	LOWER_CASE),
   SV ("LOWER-CASE-FN",	LOWER_CASE_FN),
   SV ("REDEFINED-MSG",	REDEFINED_MSG),
@@ -1157,6 +1204,7 @@ LISTWORDS (misc) =
   CO ("INCLUDE",	include),
   CO ("SYSTEM",		system),
   CS ("SYSTEM\"",	system_quote),
+  CO ("RAISE",		raise),
   CO ("SIGNAL",		signal),
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

@@ -21,7 +21,7 @@ PFEHLP	= $(PFELIB)\\help
 SYSTEM	= EMX
 
 CC	= gcc -Wall
-OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS
+OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 DEBUG	= -g
 
 CL	= $(CC)

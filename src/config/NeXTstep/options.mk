@@ -15,7 +15,8 @@ PFEHLP	= $(PFELIB)/help
 #DEBUG	= -g -O
 
 CC	= gcc -Wall
-OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+# comment out -DUNROLL_NEXT when you run it on a Pentium
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 DEBUG	= -g -O
 
 CL	= $(CC)

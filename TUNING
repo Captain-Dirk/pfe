@@ -1,6 +1,31 @@
 TUNING THE PORTABLE FORTH ENVIRONMENT			-*- indented-text -*-
 #####################################
 
+1) Loop unrolling in the inner interpreter
+==========================================
+
+The most time critical piece of code in pfe is the inner interpreter,
+a tight loop calling all primitives compiled into a high-level
+definition. You find it in file support.c, function run_forth().
+
+On some CPU's it significantly saves time when the code of the inner
+interpreter is unrolled several times without the need to jump back to
+the start of the loop after every primitive is executed. On other
+CPU's it doesn't help or even makes it slightly slower.
+
+For example the benchmark-performance of pfe on a 486 is about 15%
+better with unrolled NEXT, while the performance on a Pentium becomes
+worse.
+
+You'll have to try it, what is better on your machine. To enable the
+feature, add the following compiler option in Makefile:
+
+	 -DUNROLL_NEXT
+
+
+2) Using global register variables
+==================================
+
 pfe is designed for best portability. This means it can be compiled
 with a variety of compilers on many systems. Obviously this prevented
 me from squeezing the last bit of performance out of any special
@@ -116,8 +141,9 @@ for dupe_:
         br
 
 Reading more of the generated assembler source allowed a guess that
-gcc never uses registers with numbers around 16 while the cpu seems to
-have 32 such registers.
+ - Gcc talks to the assembler about registers by their numbers only.
+ - Gcc never uses registers with numbers around 16 while the cpu seems
+   to have 32 such registers.
 
 Next edit the file `src/virtual.h'. Add a system specific section of
 preprocessor definitions naming CPU registers to use for virtual

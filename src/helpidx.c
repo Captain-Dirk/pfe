@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -43,15 +43,17 @@
 #include <string.h>
 
 #if defined HAVE_GETOPT_H
-#include <getopt.h>
-#elif defined NeXTstep
-#include <libc.h>
-#elif defined ULTRIX
-extern char *optarg;
-extern int optind, opterr;
-
+# include <getopt.h>
+#else
+# if defined HAVE_LIBC_H
+#  include <libc.h>
+# endif
+# if defined HAVE_UNISTD_H
+#  include <unistd.h>
+# endif
 #endif
 
+#include "missing.h"		/* SEEK_SET */
 #include "help.h"
 
 #define NEW(P,N)	((P) = xalloc ((N) * sizeof *(P)))
@@ -67,16 +69,15 @@ struct node
     Node *left, *right;
   };
 
-static HHeader hheader =
-{
-  {'H', 'E', 'L', 'P'}};
+static HHeader hheader = {{'H', 'E', 'L', 'P'}};
 static char (*file)[PATH_LENGTH];
 static Node *root = NULL;
 
-static void
+static int
 insert (HRecord *new)
 /*
  * Insert *new into a binary tree starting at root.
+ * Result: 1 if ok, 0 if record with same name already in tree.
  */
 {
   Node **p = &root, *q;
@@ -88,7 +89,7 @@ insert (HRecord *new)
       if (cmp == 0)
 	{
 	  fprintf (stderr, "\"%s\" is redefined\n", new->name);
-	  return;
+	  return 0;
 	}
       if (cmp < 0)
 	p = &(*p)->left;
@@ -99,13 +100,14 @@ insert (HRecord *new)
   q->rec = *new;
   q->left = q->right = NULL;
   *p = q;
+  return 1;
 }
 
 /*
  * Read records from file and insert them in the tree.
  */
 
-static fpos_t
+static long
 scan_record (FILE * f, char *name)
 /*
  * Reads the file until a `:' is found in column 0. Returns the name in *name.
@@ -114,7 +116,7 @@ scan_record (FILE * f, char *name)
 {
   for (;;)
     {
-      fpos_t pos = ftell (f);
+      long pos = ftell (f);
       char line[0x80];
       char *p = fgets (line, sizeof line, f);
 
@@ -134,7 +136,7 @@ scan_record (FILE * f, char *name)
 }
 
 static void
-skip_record (FILE * f)
+skip_record (FILE* f)
 /*
  * Skip over all lines in file until either two empty lines
  * or a `:' in column 0 is found.
@@ -144,7 +146,7 @@ skip_record (FILE * f)
 
   for (;;)
     {
-      fpos_t pos = ftell (f);
+      long pos = ftell (f);
       char line[0x80];
       char *p = fgets (line, sizeof line, f);
 
@@ -171,7 +173,7 @@ skip_record (FILE * f)
 }
 
 static void
-read_file (FILE * f, int fidx)
+read_file (FILE *f, int fidx)
 {
   HRecord x;
 
@@ -182,8 +184,8 @@ read_file (FILE * f, int fidx)
       if (x.pos == -1)
 	return;
       skip_record (f);
-      insert (&x);
-      hheader.nitems++;
+      if (insert (&x))
+	hheader.nitems++;
     }
 }
 

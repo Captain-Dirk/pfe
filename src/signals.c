@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -67,10 +67,18 @@ typedef struct			/* all we need to know about a signal */
   }
 Siginfo;
 
+#ifdef OLDCPP
 #ifdef HAVE_SYS_SIGLIST
-#define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), SIG_DFL }
+#define SIG(NM,CL,MSG)		{ NM, CL, "NM", SIG_DFL }
 #else
-#define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), MSG, SIG_DFL }
+#define SIG(NM,CL,MSG)		{ NM, CL, "NM", MSG, SIG_DFL }
+#endif
+#else
+#ifdef HAVE_SYS_SIGLIST
+#define SIG(NM,CL,MSG)		{ NM, CL, #NM, SIG_DFL }
+#else
+#define SIG(NM,CL,MSG)		{ NM, CL, #NM, MSG, SIG_DFL }
+#endif
 #endif
 
 /*
@@ -248,7 +256,7 @@ sig_handler (int sig)		/* Signal handler for all signals */
   Siginfo *s;
   const char *msg;
 
-#if !defined KEEPS_SIGNALS
+#if !KEEPS_SIGNALS
   signal (sig, sig_handler);	/* reinstall handler */
 #endif
 #if defined EMX || defined WC_OS2V2
@@ -289,7 +297,7 @@ sig_handler (int sig)		/* Signal handler for all signals */
 static void
 stop_hdl (int sig)
 {
-#if !defined KEEPS_SIGNALS
+#if !KEEPS_SIGNALS
   signal (sig, stop_hdl);
 #endif
   on_stop ();
@@ -308,7 +316,7 @@ stop_hdl (int sig)
 static void
 winchg_hdl (int sig)
 {
-#if !defined KEEPS_SIGNALS
+#if !KEEPS_SIGNALS
   signal (sig, winchg_hdl);
 #endif
   on_winchg ();
@@ -350,7 +358,7 @@ install_signal_handlers (void)
     }
 #endif
 #ifdef SIGWINCH
-#if defined KEEPS_SIGNALS
+#ifdef KEEPS_SIGNALS
   signal (SIGWINCH, winchg_hdl);
 #endif
   winchg_hdl (SIGWINCH);

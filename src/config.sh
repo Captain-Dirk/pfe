@@ -24,14 +24,14 @@
 #   Available system names are: (* detected automatically)
 #
 #	* Linux
-#	* FreeBSD	FreeBSD or BSD386
+#	  FreeBSD	FreeBSD(*) or BSD386 or NetBSD
 #	* EMX		DOS or OS/2 with gcc and EMX DOS extender
 #	  WATCOM	Watcom C, set TARGET in the Makefile!
 #	* AIX1		AIX version 1.2 on PS/2
 #	* AIX3		AIX version 3.x on RS/6000
-#	* HPUX		HP-UX 8.x or later on HP900/4x or HP9000/[78]x
+#	* HPUX		HP-UX 8.x or later on HP9000/4x or HP9000/[78]x
 #	* NeXTstep	for Intel
-#	* SunOS		SunOS 4.3, maybe also Solaris 2.3
+#	* SunOS		SunOS 4.3, maybe also Solaris 2.4 but not 2.3
 #	* ULTRIX	DEC ULTRIX RISC 4.3 on DecStation
 #	* OSF1		DEC OSF1 2.x on DEC Alpha workstation
 #
@@ -122,7 +122,7 @@ if [ -f config/$system/config.h ]
 then
   cp -p config/$system/config.h .
 else
-  . ./guesscfg.sh $system > config.h
+  . ./guesscfg.sh $system
 fi
 
 echo "Configuration created." >&2

@@ -20,3 +20,13 @@ D SPACE					\ stack must be empty on entry!
 
 : UNDEF		S" :-) 0 Y " ;		UNDEF ' EVALUATE CATCH -13 = Y
 					2DROP  D
+
+\
+\ Test handling signals with Forth words.
+\
+
+CR
+: SIG-TERM-HDL	." SIGTERM handled ok. " ;
+' SIG-TERM-HDL SIGTERM SIGNAL .
+SIGTERM RAISE
+0 SIGTERM SIGNAL ' SIG-TERM-HDL = Y

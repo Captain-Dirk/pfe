@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -35,10 +35,6 @@
 
 #ifndef __NONANSI_H
 #define __NONANSI_H
-
-#if defined HAVE_SYS_TYPES_H
-# include <sys/types.h>	/* fpos_t, size_t, time_t and less prominent friends */
-#endif
 
 #if defined HAVE_SYS_IOCTL_H
 # include <sys/ioctl.h>	/* structs and constants for low level tty access */
@@ -96,6 +92,10 @@
 # include <io.h>	/* equivalent to unistd.h on some DOS like systems */
 #endif
 
+#if defined HAVE_LIBC_H	/* NeXT has this */
+# include <libc.h>
+#endif
+
 #if defined HAVE_CONIO_H
 # include <conio.h>	/* DOS like systems define cputs() here */
 #endif
@@ -114,10 +114,6 @@
 
 #if defined HAVE_STRINGS_H
 # include <strings.h>	/* place where old BSD systems keep bcopy() */
-#endif
-
-#if defined NeXTstep
-# include <libc.h>
 #endif
 
 #endif /* ndef __NONANSI_H */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -130,11 +130,11 @@ code (plus_loop_execution)
   Cell i = *sp++;
 
   if (i < 0
-      ? (*RP += i) < 0
-      : (*RP += i) >= 0)
-    rp += 3;
-  else
+      ? (*RP += i) >= 0
+      : (*RP += i) < 0)
     ip = rp[2];
+  else
+    rp += 3;
 }
 
 Code (plus_loop)
@@ -559,10 +559,10 @@ code (does_execution)
   *p = does_defined_runtime;
   --p;
   *(Xt **) p = ip;
-  if (lp == RP)
-    locals_exit_execution_ ();
-  else
+  if (lp != RP)
     ip = *rp++;
+  else
+    locals_exit_execution_ ();
 }
 
 Code (does)
@@ -779,10 +779,10 @@ Code (i)
 
 code (if_execution)
 {
-  if (*sp++)
-    ip++;
-  else
+  if (!*sp++)
     BRANCH;
+  else
+    ip++;
 }
 /* *INDENT-OFF* */
 Code (if)
@@ -796,7 +796,10 @@ COMPILES (if, if_execution,
 
 Code (immediate)
 {
-  *LAST |= IMMEDIATE;
+  if (LAST)
+    *LAST |= IMMEDIATE;
+  else
+    tHrow (THROW_ARG_TYPE);
 }
 
 code (invert)
@@ -840,10 +843,10 @@ COMPILES (literal, literal_execution,
 
 code (loop_execution)
 {
-  if (++*RP == 0)		/* increment top of return stack */
-    rp += 3;			/* if zero: terminate loop */
+  if (++*RP)			/* increment top of return stack */
+    ip = rp[2];			/* if nonzero: loop back */
   else
-    ip = rp[2];			/* else loop back */
+    rp += 3;			/* if zero: terminate loop */
 }
 
 Code (loop)
@@ -950,7 +953,10 @@ Code (r_fetch)
 Code (recurse)
 {
   question_comp_ ();
-  COMMA (name_from (LAST));
+  if (LAST)
+    COMMA (name_from (LAST));
+  else
+    tHrow (THROW_ARG_TYPE);
 }
 
 Code (repeat)
@@ -1395,10 +1401,10 @@ Code (nip)
 
 code (of_execution)
 {
-  if (sp[0] == sp[1])		/* tos equals second? */
-    sp += 2, ip++;		/* yes: drop both, don't branch */
-  else
+  if (sp[0] != sp[1])		/* tos equals second? */
     sp += 1, BRANCH;		/* no: drop top, branch */
+  else
+    sp += 2, ip++;		/* yes: drop both, don't branch */
 }
 
 Code (of)

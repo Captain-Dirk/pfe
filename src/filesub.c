@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -91,7 +91,7 @@ access (const char *fn, int how)
 }
 #endif
 
-fpos_t
+long
 fsize (FILE * f)		/* Result: file length, -1 on error */
 {
 #if defined HAVE_FSTAT && defined HAVE_FILENO
@@ -105,7 +105,7 @@ fsize (FILE * f)		/* Result: file length, -1 on error */
 
 #else
 
-  fpos_t pos, len;		/* ANSI-C version using fseek()/ftell() */
+  long pos, len;		/* ANSI-C version using fseek()/ftell() */
 
   clearerr (f);
   pos = ftell (f);
@@ -121,7 +121,7 @@ fsize (FILE * f)		/* Result: file length, -1 on error */
 #endif
 }
 
-fpos_t
+long
 size (const char *fn)		/* Result: file length, -1 on error */
 {
 #if defined HAVE_STAT
@@ -135,7 +135,7 @@ size (const char *fn)		/* Result: file length, -1 on error */
 #else
 
   FILE *f;
-  fpos_t len;
+  long len;
 
   f = fopen (fn, "r");
   if (f == NULL)
@@ -147,8 +147,8 @@ size (const char *fn)		/* Result: file length, -1 on error */
 #endif
 }
 
-fpos_t
-copy (const char *src, const char *dst, fpos_t limit)
+long
+copy (const char *src, const char *dst, long limit)
 /*
  * Copies file, but at most limit characters.
  * Returns destination file length if successful, -1 otherwise.
@@ -157,14 +157,14 @@ copy (const char *src, const char *dst, fpos_t limit)
   FILE *f, *g;
   char buf[BUFSIZ];
   size_t n;
-  fpos_t m;
+  long m;
 
   if ((f = fopen (src, "rb")) == NULL)
-    return (fpos_t)-1;
+    return -1;
   if ((g = fopen (dst, "wb")) == NULL)
     {
       fclose (f);
-      return (fpos_t)-1;
+      return -1;
     }
   for (m = limit; m; m -= n)
     {
@@ -176,7 +176,7 @@ copy (const char *src, const char *dst, fpos_t limit)
   n = ferror (f) || ferror (g);
   fclose (f);
   fclose (g);
-  return n ? (fpos_t)-1 : limit - m;
+  return n ? -1 : limit - m;
 }
 
 int
@@ -199,9 +199,9 @@ move (const char *src, const char *dst)
 }
 
 static int
-fextend (FILE * f, fpos_t size)	/* make file longer */
+fextend (FILE * f, long size)	/* make file longer */
 {
-  fpos_t n;
+  long n;
 
   if (fseek (f, 0, SEEK_END) != 0)
     return -1;
@@ -212,7 +212,7 @@ fextend (FILE * f, fpos_t size)	/* make file longer */
 }
 
 static int
-extend (const char *fn, fpos_t size)
+extend (const char *fn, long size)
 {
   FILE *f;
   int result;
@@ -230,7 +230,7 @@ int
 truncate (const char *path, long length)
 {
   char tfn[L_tmpnam];
-  fpos_t len;
+  long len;
 
   tmpnam (tfn);
   len = copy (path, tfn, length);
@@ -247,16 +247,16 @@ truncate (const char *path, long length)
 #endif
 
 int
-resize (const char *fn, fpos_t new_size)
+resize (const char *fn, long new_size)
 /*
  * Truncates or extends file.
  * Returns 0 if successful, -1 otherwise.
  */
 {
-  fpos_t old_size;
+  long old_size;
 
   old_size = size (fn);
-  if (old_size == (fpos_t) - 1)
+  if (old_size == -1)
     return -1;
   if (old_size <= new_size)
     return extend (fn, new_size);

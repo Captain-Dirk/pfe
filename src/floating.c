@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -282,7 +282,12 @@ Code (d_to_f)
     sign = 1, dnegate ((dCell *) &sp[0]);
   else
     sign = 0;
+#if Linux
+  /* slackware 2.2.0.1 (at least) has a bug in ldexp()  */
+  res = (uCell) sp[0] * ((double)(1<<31) * 2) + (uCell) sp[1];
+#else
   res = ldexp ((uCell) sp[0], CELLBITS) + (uCell) sp[1];
+#endif
   sp += 2;
   *--fp = sign ? -res : res;
 }

@@ -3,7 +3,7 @@
 # guesscfg.sh -	Create a config.h file based on guesses.
 #		Called by `config.sh' like this:
 #
-#			guesscfg.sh $system > config.h
+#			. ./guesscfg.sh $system
 #
 # This script produces just a first guess that might be ok if your system's
 # include files are sane -- i.e. rarely.
@@ -25,7 +25,7 @@ case $system in
     e=.exe		# executable file extension
     null=NUL		# null-device name
     ;;
-  WATCOM)
+  WATCOM|OS2-ICC)
     o=.obj
     e=.exe
     null=NUL
@@ -42,7 +42,7 @@ esac
 #
 
 tmpc=tmp$$
-trap "rm -f $tmpc.*; exit 0" 0 1 2 3 15
+trap "rm -f $tmpc*; exit 0" 0 1 2 3 15
 
 if [ "`echo -n asdf`" = "asdf" ]
 then
@@ -66,9 +66,9 @@ includes=""
 
 hasinc ()		# test if an include file is available
 {
-  rm -f $tmpc.i
   echo_n "$1 ... " >&2
   echo "#include <$1>" > $tmpc.c
+  rm -f $tmpc.i
   if $make $tmpc.i >$null 2>&1
   then
     echo "yes" >&2
@@ -124,7 +124,7 @@ compile ()
   echo_n "$1 ... " >&2
   shift
 
-  rm -f $tmpc.c
+  rm -f $tmpc.c $tmpc$o
   for i
   do
     echo $i >> $tmpc.c
@@ -137,7 +137,7 @@ compile ()
     return 0
   else
     echo "no" >&2
-    rm -f $tmpc.c $tmpc.i
+    rm -f $tmpc.c $tmpc$o
     return 1
   fi
 }
@@ -146,6 +146,8 @@ compile ()
 #
 # Start output of `config.h':
 #
+
+{
 
 echo "/*
  * config.h --	Automatically generated file, don't change.
@@ -184,40 +186,6 @@ then
 else
   define UNIX_FILENAMES
   define ISO_CHARSET
-fi
-
-
-#
-# Determine Cell type, byte sex and alignment restrictions:
-#
-
-$make clean >&2
-rm -f check_c$e check_c$o
-if $make check_c$e >&2
-then
-  ./check_c$e
-  rm -f check_c$e check_c$o
-else
-  echo compiling test program failed >&2
-  echo aborting. >&2
-  rm -f check_c$e check_c$o
-  rm -f $config_h
-  exit 1
-fi
-
-if compile const \
-   "const char *p;"
-then : # ok, compiler did grok const.
-else
-  echo "#define const"
-fi
-
-if compile "ANSI cpp" \
-   "#define STR(X) #X" \
-   "char s [] = STR(asdf);"
-then : # ok, compiler did understand #X substitution.
-else
-  define OLDCPP
 fi
 
 
@@ -468,8 +436,56 @@ then
   define HAVE_OSPEED
 fi
 
+
+if has optind getopt.h $funnyincs
+then
+  : # I assume optarg is defined too.
+else
+  echo "extern int optind;"
+  echo "extern char *optarg;"
+fi
+
+#
+# Compiler properties.
+#
+
+if compile const \
+   "const char *p;"
+then : # ok, compiler did grok const.
+else
+  echo "#define const"
+fi
+
+if compile "ANSI cpp" \
+   "#define STR(X) #X" \
+   "char s [] = STR(asdf);"
+then : # ok, compiler did understand #X substitution.
+else
+  define OLDCPP
+fi
+
+} > config.h
+
+
+#
+# Determine Cell type, byte sex and alignment restrictions:
+#
+
+$make clean >&2
+rm -f check_c$e check_c$o
+if $make check_c$e >&2
+then
+  ./check_c$e >> config.h
+  rm -f check_c$e check_c$o
+else
+  echo compiling test program failed >&2
+  echo aborting. >&2
+  rm -f check_c$e check_c$o
+  exit 1
+fi
+
 echo "
-#endif"
+#endif" >> config.h
 
 # Some shells need this explicitly to execute the trap-code.
 exit 0

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -166,7 +166,11 @@ no_waitchar (int fd)		/* "don't wait for character" */
 static struct termios tty_system;
 #define tty_save()	tcgetattr (STDIN_FILENO, &tty_system)
 #define tty_restore()	tcsetattr (STDIN_FILENO, TCSAFLUSH, &tty_system)
-#define tty_ospeed	(tty_system.c_cflag & CBAUD)
+#ifdef CBAUD
+# define tty_ospeed	(tty_system.c_cflag & CBAUD)
+#else
+# define tty_ospeed	(tty_system.c_ospeed)
+#endif
 
 int
 tty_interrupt_key (char ch)
@@ -186,12 +190,17 @@ tty_interrupt_key (char ch)
     return -1;
   if (tcgetattr (STDIN_FILENO, &tty) != 0)
     return -1;
-  if (ch)
-    tty.c_iflag |= BRKINT;
-  else
-    tty.c_iflag &= ~BRKINT;
   old = tty.c_cc[VINTR];
-  tty.c_cc[VINTR] = ch;
+  if (ch)
+    {
+      tty.c_iflag |= BRKINT;
+      tty.c_cc[VINTR] = 0xFF;
+    }
+  else
+    {
+      tty.c_iflag &= ~BRKINT;
+      tty.c_cc[VINTR] = ch;
+    }
   tcsetattr (0, TCSAFLUSH, &tty);
   return old;
 }
@@ -564,6 +573,8 @@ query_database (void)
   /* rawkey_string [EKEY_enter - EKEY_k1] = "\r"; */
   for (i = 0; i < DIM (tcctlcode); i++)
     control_string[i] = tgetstr (tcctlcode[i], &tctop);
+  if (control_string [cursor_left] == NULL)
+    control_string [cursor_left] = "\b";
 
 #if defined HAVE_OSPEED
   {
@@ -652,6 +663,8 @@ query_database (void)
   KINIT (kC, key_clear);	/* clear screen key */
 
 #undef KINIT
+  if (cursor_left == NULL)
+    cursor_left = "\b";
   return 1;
 }
 

@@ -10,6 +10,16 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.12 -- 0.9.13
+
+	- Made it faster by reordering some if/else clauses and
+	    partially unrolling the inner interpreter loop.
+	- Made `AHEAD' immediate as it should be.
+	- Fixed yet more bugs in the configuration script.
+	- Fixed an ugly bug: Instead of signal names SIGxyz the
+	    numbers were defined as constants. The same bug messed
+	    up search paths for source and block files.
+
 0.9.11 -- 0.9.12
 
 	- Extracted the glossary parts from dpANS6 for online help.

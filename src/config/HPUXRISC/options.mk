@@ -22,12 +22,12 @@ SYSTEM	= HPUX
 CC	= gcc -pipe -Wall
 OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
 DEBUG	= -g -O
-OPTIONS	= -D_HPUX_SOURCE
+OPTIONS	= -D_HPUX_SOURCE -DUSE_TERMCAP
 
 #CC	= c89 -Aa
 #OPTIM	= +O1
 #DEBUG	= -g
-#OPTIONS = -D_HPUX_SOURCE -Dconst=""
+#OPTIONS = -D_HPUX_SOURCE -DUSE_TERMCAP -Dconst=""
 
 CL	= $(CC)
 CPP	= $(CC) -E

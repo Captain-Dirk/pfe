@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -444,7 +444,6 @@ main (int argc, char *argv[])
 	    option.total_size);
 
   initialize_system ();
-  read_help_index (HELPDIR, "index");
 
   /* If a dictionary image was built and saved, quit now: */
   if (option.save_dict)

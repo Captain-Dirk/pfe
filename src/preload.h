@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -127,8 +127,13 @@ const Words APPEND (SET,_words) =		\
 #define	SV(NM,VAR)	{ "\101"NM, (pCode)&(VAR) }
 #define	SC(NM,VAR)	{ "\102"NM, (pCode)&(VAR) }
 
+#if __IBMC__ && __OS2__	/* IBM C Set/2 thinks OFFSET_OF is no constant expr */
+#define	DV(NM,MEMBER)	{ "\103"NM, (pCode)do_##MEMBER }
+#define	DC(NM,MEMBER)	{ "\104"NM, (pCode)do_##MEMBER }
+#else
 #define	DV(NM,MEMBER)	{ "\103"NM, (pCode)OFFSET_OF(Dict, MEMBER) }
 #define	DC(NM,MEMBER)	{ "\104"NM, (pCode)OFFSET_OF(Dict, MEMBER) }
+#endif
 
 #define OV(NM)		{ "\105"NM, (pCode)0) }
 #define	OC(NM,VAL)	{ "\106"NM, (pCode)(VAL) }

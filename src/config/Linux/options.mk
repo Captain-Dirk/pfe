@@ -8,7 +8,10 @@ PFEHLP	= $(PFELIB)/help
 
 # specifying -ansi -pedantic disables global register variables
 CC	= gcc -m486 -pipe -Wall #-ansi -pedantic
-OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+
+# comment out -DUNROLL_NEXT when you run it on a Pentium
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
+
 DEBUG	= -g -O
 
 CL	= $(CC)

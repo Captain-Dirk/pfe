@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -143,11 +143,11 @@ code (start_question_cr);	/* in misc.c */
 
 /* files =================================================================== */
 
-fpos_t fsize (FILE *f);
-fpos_t size (const char *fn);
-fpos_t copy (const char *dst, const char *src, fpos_t limit);
+long fsize (FILE *f);
+long size (const char *fn);
+long copy (const char *dst, const char *src, long limit);
 int move (const char *src, const char *dst);
-int resize (const char *fn, fpos_t size);
+int resize (const char *fn, long size);
 
 int systemf (const char *s, ...);
 
@@ -157,10 +157,10 @@ int file_access (const char *fn, int len);
 File *create_file (const char *p, int n, int mode);
 File *open_file (const char *p, int n, int mode);
 int close_file (File *f);
-int reposition_file (File *f, fpos_t pos);
+int reposition_file (File *f, long pos);
 int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
-int resize_file (File *f, fpos_t size);
+int resize_file (File *f, long size);
 int read_line (char *p, uCell *u, File *f, Cell *ior);
 
 /* source input ============================================================ */

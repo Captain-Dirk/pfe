@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -99,7 +99,6 @@ getch0 (void)
 
       if (c != -1)
 	return c;
-      /* while (errno == EINTR); */
     }
 }
 
@@ -114,16 +113,24 @@ c_getkey (void)			/* for function keys. */
 void
 c_putc_noflush (char c)
 {
-  switch (c)
-    {
-    case '\r':			/* v_putc doesn't interpret carriage return */
-      {
-	int x, y;
+  int x, y;
 
+  switch (c)			/* v_putc doesn't interpret some */
+    {				/* very common control codes */
+    case '\r':
+      v_getxy (&x, &y);
+      v_gotoxy (0, y);
+      break;
+    case '\b':
+      c_goleft ();
+      break;
+    case '\t':
+      do
+      {
+	v_putc (' ');
 	v_getxy (&x, &y);
-	v_gotoxy (0, y);
-	OUT = 0;
       }
+      while (x % 8);
       break;
     default:
       v_putc (c);
@@ -168,8 +175,8 @@ addxy (int x, int y)
   col += x;
   row += y;
   v_gotoxy (col, row);
-  OUT = col;
 }
+
 /* *INDENT-OFF* */
 void c_goleft (void)		{ addxy (-1,  0); }
 void c_goright (void)		{ addxy ( 1,  0); }

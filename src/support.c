@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -1139,7 +1139,7 @@ close_file (File *fid)
 }
 
 int
-reposition_file (File *fid, fpos_t pos)
+reposition_file (File *fid, long pos)
 {
   fid->last_op = 0;
   return fseek (fid->f, pos, SEEK_SET) ? errno : 0;
@@ -1158,8 +1158,8 @@ can_read (File *fid)
     case FMODE_WOB:
       return 0;
     }
-  if (!fid->last_op < 0)	/* last operation was write? */
-    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
+  if (fid->last_op < 0)		/* last operation was write? */
+    fseek (fid->f, 0, SEEK_CUR); /* then seek to this position */
   fid->last_op = 1;
   return 1;
 }
@@ -1177,8 +1177,8 @@ can_write (File *fid)
     case FMODE_ROB:
       return 0;
     }
-  if (!fid->last_op > 0)	/* last operation was read? */
-    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
+  if (fid->last_op > 0)		/* last operation was read? */
+    fseek (fid->f, 0, SEEK_CUR); /* then seek to this position */
   fid->last_op = -1;
   return 1;
 }
@@ -1211,16 +1211,16 @@ write_file (void *p, uCell n, File *fid)
 }
 
 int
-resize_file (File *fid, fpos_t size)
+resize_file (File *fid, long size)
 {
-  fpos_t pos;
+  long pos;
   int r;
 
   if (fid == NULL || fid->f == NULL)
     tHrow (THROW_FILE_NEX);
 
   pos = ftell (fid->f);
-  if (pos == (fpos_t) - 1)
+  if (pos == -1)
     return -1;
 
   fclose (fid->f);
@@ -1643,7 +1643,7 @@ Code (jump)			/* longjmp via (jumpbuf*) following inline */
 {				/* purpose: stop the inner interpreter */
   jumpbuf *buf = (jumpbuf *) *ip;
 
-#ifdef REGRP
+#ifdef REGRP			/* save global register variables */
   buf->rp = rp;
 #endif
 #ifdef REGSP
@@ -1671,8 +1671,8 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
   ip = list;
   if (setjmp (stop.jmp))
     {
-#ifdef REGRP
-      rp = stop.rp;
+#ifdef REGRP			/* restore global register variables */
+      rp = stop.rp;		/* clobbered by longjmp() */
 #endif
 #ifdef REGSP
       sp = stop.sp;
@@ -1688,12 +1688,16 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
   for (;;)
     {
 #ifdef W
-      Xt w = *ip++;		/* ip is register but W isn't */
-
-      (*w) ();
+      Xt w;
+#define NEXT w = *ip++, (*w) ()	/* ip is register but W isn't */
 #else
-      W = *ip++;		/* ip and W are same: register or not */
-      (*W) ();
+#define NEXT W = *ip++, (*W) ()	/* ip and W are same: register or not */
+#endif
+#ifdef UNROLL_NEXT		/* if it helps */
+      NEXT; NEXT; NEXT; NEXT;	/* do a little loop unrolling for speed */
+      NEXT; NEXT; NEXT; NEXT;
+#else
+      NEXT;			/* on some machines it doesn't do any good */
 #endif
     }
 }
@@ -2276,6 +2280,8 @@ initialize_system (void)	/* and initialize the dictionary */
 	  && strcmp (option.block_file, DEFAULT_BLKFILE) != 0)
 	fatal ("Can't find block file %s", option.block_file);
     }
+
+  read_help_index (HELPDIR, "index");
 
   REDEFINED_MSG = FALSE;
   init_dictionary (sys.dict, memsiz.dict);

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -136,6 +136,7 @@ forget (char *above)
     VOC_LINK = VOC_LINK->prev;
   /* free dictionary space: */
   DP = (Byte *) above;
+  LAST = NULL;
   if (CURRENT >= (Wordl *) above)
     tHrow (THROW_CURRENT_DELETED);
 }
@@ -361,6 +362,8 @@ to_name (Xt c)
 Xt
 runtime (void)
 {
+  if (!LAST)
+    tHrow (THROW_ARG_TYPE);
   return name_from (LAST);
 }
 
@@ -628,6 +631,7 @@ preload_dictionary (void)
 			 preload_list[i]->wid);
 
   FENCE = DP;
+  LAST = NULL;
 
 #if defined DEBUG
   /* Maybe output some statistics: */

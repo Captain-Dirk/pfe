@@ -2,6 +2,9 @@
 -c33 -cp33 -cd33
 -sc
 -psl
+-T FILE
+-T fpos_t
+-T size_t
 -T Cell
 -T uCell
 -T dCell

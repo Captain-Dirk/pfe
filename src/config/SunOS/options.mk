@@ -24,7 +24,7 @@ CL	= $(CC)
 CPP	= $(CC) -E
 
 STRIP	= -s
-OPTIONS	= -D_BSD -DUSE_TERMCAP
+OPTIONS	= -D_BSD
 TERM_O	= termunix$o
 SYS_O	= unix$o
 LFLAGS	= 

@@ -26,7 +26,7 @@ DEBUG	= -g -O
 CL	= $(CC)
 CPP	= $(CC) -E
 
-OPTIONS	= -DUSE_TERMCAP
+OPTIONS	=
 STRIP	= -s
 TERM_O	= termunix$o
 SYS_O	= unix$o

@@ -16,17 +16,32 @@ S" tester.fr" INCLUDED
 S" core.fr"   INCLUDED
 FORGET-TESTER/CORE
 
-EXTENSIONS ALSO FORTH
+CR
+CR .( running checkans, a test for words missing from the ANS word sets)
+CR .( =================================================================)
+CR
+MARKER FORGET-CHECKANS
+S" checkans.fs" INCLUDED
+FORGET-CHECKANS
+
 
 CR
 CR .( testing pfe extensions:)
+EXTENSIONS ALSO FORTH
 INCLUDE defs.4th
 WAIT
 
-\ display environment
-INCLUDE environ.4th
-
+\ display status and environment
+SHOW-STATUS
 WAIT
+
+INCLUDE environ.4th
+WAIT
+
+\ test help
+HELP FE.
+WAIT
+
 
 CR
 CR .( More tests:)

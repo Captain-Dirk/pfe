@@ -14,12 +14,12 @@ PFEHLP	= $(PFELIB)/help
 SYSTEM	= AIX1
 
 CC	= gcc -pipe
-OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 DEBUG	= -g -O
 
 CL	= $(CC)
 CPP	= $(CC) -E
-OPTIONS	= -DHAVE_SELECT -DUSE_TERMCAP
+OPTIONS	= -DHAVE_SELECT
 STRIP	= -s
 TERM_O	= termunix$o
 SYS_O	= unix$o

@@ -20,7 +20,7 @@ PFEHLP	= $(PFELIB)/help
 SYSTEM	= HPUX
 
 CC	= gcc -pipe -Wall
-OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 DEBUG	= -g -O
 OPTIONS	= -D_HPUX_SOURCE -DUSE_TERMCAP
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.12 of 28-Apr-95
+ * This file is version 0.9.13 of 17-July-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -42,23 +42,23 @@
 #if defined DOS_FILENAMES	/* MS-DOS like file and path names */
 
 #if defined WATCOM
-# define STR(X) X
+# define _STR_(X) X
 #else
-# define STR(X) STRING(X)
+# define _STR_(X) STRING1(X)
 #endif
 
 # ifdef PREFIX
-#   define ROOTDIR		STR (PREFIX)
+#   define ROOTDIR		_STR_(PREFIX)
 # else
 #   define ROOTDIR		"C:"
 # endif
 # ifdef PFELIB
-#   define LIBDIR		STR (PFELIB)
+#   define LIBDIR		_STR_ (PFELIB)
 # else
 #   define LIBDIR		ROOTDIR"\\PFE"
 # endif
 # ifdef PFEHLP
-#   define HELPDIR		STR (PFEHLP)
+#   define HELPDIR		_STR_ (PFEHLP)
 # else
 #   define HELPDIR		LIBDIR"\\HELP"
 # endif
@@ -68,7 +68,7 @@
 # define INC_PATHS		";"LIBDIR"\\INCLUDE"
 # define INC_EXTENSIONS		";.PFE;.FS;.4TH;.FTH"
 # define BLK_PATHS		INC_PATHS
-# define BLK_EXTENSIONS		";.BLK;.SCR"
+# define BLK_EXTENSIONS		";.BLK;.SCR;.FB"
 # define PFERC_FILE		"PFE0.RC"
 # define DEFAULT_BLKFILE	"PFE.BLK"
 # define LLCMD			"DIR"
@@ -77,17 +77,17 @@
 #elif defined UNIX_FILENAMES	/* UNIX-like file and path names */
 
 # ifdef PREFIX
-#   define ROOTDIR		STRING (PREFIX)
+#   define ROOTDIR		STRING1 (PREFIX)
 # else
 #   define ROOTDIR		"/usr/local"
 # endif
 # ifdef PFELIB
-#   define LIBDIR		STRING (PFELIB)
+#   define LIBDIR		STRING1 (PFELIB)
 # else
 #   define LIBDIR		ROOTDIR"/lib/pfe"
 # endif
 # ifdef PFEHLP
-#   define HELPDIR		STRING (PFEHLP)
+#   define HELPDIR		STRING1 (PFEHLP)
 # else
 #   define HELPDIR		LIBDIR"/help"
 # endif
@@ -97,7 +97,7 @@
 # define INC_PATHS		":~/.pfe:"LIBDIR"/include"
 # define INC_EXTENSIONS		":.pfe:.fs:.4th:.fth:.forth"
 # define BLK_PATHS		INC_PATHS
-# define BLK_EXTENSIONS		":.blk:.scr"
+# define BLK_EXTENSIONS		":.blk:.scr:.fb"
 # define PFERC_FILE		"~/.pferc"
 # define DEFAULT_BLKFILE	"pfe.blk"
 # define LLCMD			"ls -alF"

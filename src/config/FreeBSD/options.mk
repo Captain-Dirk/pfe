@@ -12,7 +12,13 @@ PFEHLP	= $(PFELIB)/help
 SYSTEM	= FreeBSD
 
 CC	= gcc -pipe -Wall
-OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS
+
+# for Pentium:
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+
+# for 486:
+OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
+
 DEBUG	= -g
 
 CL	= $(CC)
@@ -22,7 +28,7 @@ OPTIONS	= -D_BSD -DUSE_TERMCAP
 STRIP	= -s
 TERM_O	= termunix$o
 SYS_O	= unix$o
-LFLAGS	= -static
+LFLAGS	= 
 LIBS	= -ltermcap -lm
 
 

@@ -13,7 +13,7 @@ PFEHLP	= $(PFELIB)/help
 SYSTEM	= UNIX
 
 CC	= cc
-OPTIM	= -O# -DUSE_REGS
+OPTIM	= -O# -DUSE_REGS -DUNROLL_NEXT
 DEBUG	= -g
 
 CL	= $(CC)
