@@ -81,6 +81,14 @@ RUNNING `OUTER':                   TOOK   550 ms
 RUNNING `25 FIB':    75025         TOOK   440 ms
 RUNNING `SEARCHSP':                TOOK   830 ms ok
 
+Intel 486DX4/100, Windows 95, MS Visual C++ 4.2, /Ox /Ot /Ob2 /Gf /Gy
+---------------------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK  1650 ms
+RUNNING `SIMPLE':                  TOOK   490 ms
+RUNNING `OUTER':                   TOOK  1380 ms
+RUNNING `25 FIB':    75025         TOOK  1040 ms
+RUNNING `SEARCHSP':                TOOK   600 ms
+
 
 Pentium 66 MHz, NeXTstep, cc -O2 -fomit-frame-pointer
 -----------------------------------------------------
