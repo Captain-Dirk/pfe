@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -95,22 +95,19 @@ compile2 (void)			/* of an even smarter word (e.g. TO) */
 /*****************************************************************************/
 
 void
-to_lower (char *p, int n)	/* tolower() applied to counted string */
+lower (char *p, int n)		/* tolower() applied to counted string */
 {
   while (--n >= 0)
     *p = tolower (*p), p++;
 }
 
 void
-to_upper (char *p, int n)	/* toupper() applied to counted string */
+upper (char *p, int n)		/* toupper() applied to counted string */
 {
   while (--n >= 0)
     *p = toupper (*p), p++;
 }
 
-#ifndef HAVE_STPCPY
-#define stpcpy(DST,SRC) (strcpy(DST,SRC) + strlen(SRC))
-#endif
 
 char *
 expand_filename (const char *nm, const char *path,
@@ -183,6 +180,60 @@ search (char *p1, int u1, const char *p2, int u2)
       p1 = p + 1;
       u1--;
     }
+}
+
+static int
+do_match (const short *pattern, const char *string)
+/* match with a processed pattern, i.e. one without `\' escapes */
+{
+  int c;
+
+  for (;;)
+    switch (c = *pattern++)
+      {
+      case '\0':
+	return *string == '\0';
+      case -'*':
+	while (*string && !do_match (pattern, string))
+	  string++;
+	continue;
+      case -'?':
+	if (*string++)
+	  continue;
+	return 0;
+      default:
+	if (*string++ == c)
+	  continue;
+	return 0;
+      }
+}
+
+int
+match (const char *pattern, const char *string)
+/*
+ * match string against pattern.
+ * Pattern knows wildcards `*' and `?' and `\' to escape a wildcard.
+ */
+{
+  short buf [0x80], *p = buf;
+
+  /* preprocess pattern, remove `\' */
+  for (;;)
+    {
+      int c = *(unsigned char *)pattern;
+      pattern++;
+      switch (c)
+	{
+	default: *p++ = c; continue;
+	case '\0': *p = 0; break;
+	case '\\': *p++ = *pattern++; continue;
+	case '?': *p++ = -'?'; continue;
+	case '*': *p++ = -'*'; continue;
+	}
+      break;
+    }
+  /* match with preprocessed pattern */
+  return do_match (buf, string);
 }
 
 
@@ -366,7 +417,7 @@ to_float (char *p, Cell n, double *f)
     }
   store_asciiz (p, n, buf, sizeof buf);
   if (LOWER_CASE)
-    to_upper (buf, n);
+    upper (buf, n);
   q = strrchr (buf, 'D');
   if (q) *q = 'E';
   if (buf [n - 1] == 'E')
@@ -479,13 +530,15 @@ outf (const char *s, ...)	/* type a string with formatting */
 void
 type (const char *s, Cell n)	/* TYPE counted string to terminal */
 {
-  int x, y;
+  outf ("%.*s", n, s);
+}
 
-  while (--n >= 0)
-    cputc (*s++);
-  fflush (stdout);
-  wherexy (&x, &y);
-  OUT = x;
+void
+type_on_line (const char *s, Cell n)
+{
+  if (OUT + n >= cols)
+    cr_();
+  type (s, n);
 }
 
 void
@@ -516,12 +569,29 @@ dot_line (Cell n, Cell l)
 
 /* input */
 
+static int
+get_line (char *p, Cell n)
+{
+  char *q, buf [0x100];
+  extern code (bye);
+
+  q = fgets (buf, n, stdin);
+  if (q == NULL)
+    bye_();
+  q = strrchr (q, '\n');
+  if (q) *q = '\0';
+  strcpy (p, buf);
+  return strlen (p);
+}
+
 int
 expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 {				/* simple editing facility with Backspace, */
   int i;			/* very traditional, use lined() instead! */
   char c;
 
+  if (option.canonical)
+    return get_line (p, n);
   for (i = 0; i < n; )
     {
       switch (c = getkey ())
@@ -569,6 +639,8 @@ accept (char *p, int n)		/* better input facility using lined() */
 {
   extern struct lined accept_lined;
 
+  if (option.canonical)
+    return get_line (p, n);
   accept_lined.string = p;
   accept_lined.max_length = n;
   lined (&accept_lined, NULL);
@@ -593,6 +665,8 @@ int
 question_cr (void)		/* like CR but stop after one screenful */
 {				/* and return flag if 'q' pressed */
   cr_();
+  if (option.canonical)
+    return 0;
   if (sys.lines < sys.more)
     return 0;
   sys.lines = 0;
@@ -1147,6 +1221,14 @@ word (char del)			/* action of WORD callable from C functions */
 /* inner and outer interpreter						     */
 /*****************************************************************************/
 
+void
+normal_call_word (void)
+{
+  (**w) ();
+}
+
+void (*call_word) (void) = normal_call_word;
+
 Code (longjmp)			/* longjmp via *(jmp_buf*) following inline */
 {				/* purpose: stop the inner interpreter */
   longjmp (**(jmp_buf **)ip, 1);
@@ -1352,6 +1434,7 @@ quit_initializations (void)	/* Things quit has to initialize: */
   lp = NULL;			/* including all local variables */
   STATE = FALSE;		/* interpreting now */
   sys.cAtch = NULL;		/* and no exceptions caught */
+  debug_off ();			/* turn off debugger */
 }
 
 static void			/* normal interactive QUIT */

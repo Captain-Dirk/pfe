@@ -45,3 +45,6 @@ number of this package to 1.0:
   - Kevin Haddock has provided the ability to call Linux' shared
     library functions from within Forth. Still experimental.
     Work on that continues with the creation of header files.
+
+  - Lennart Benschop provided a nice 6809 simulator with assembler
+    as a demo program.

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -60,6 +60,16 @@ static void right (int dist)	{ while (--dist >= 0) goright (); }
 #define HL	(l->history_length)
 #define HR	(l->history_read)
 #define HW	(l->history_write)
+
+static void
+redisplay (struct lined *l)
+{
+  int i;
+
+  for (i = 0; i < L; i++)
+    cputc_printable (P [i]);
+  left (i - C);
+}
 
 static void
 replace_string (struct lined *l, char *s)
@@ -177,7 +187,7 @@ int
 lined (struct lined *l, char *dflt)
 {
   char *b, buf [0x100];		/* scratchpad to work on */
-  int c, i;
+  int c, i, display = 0;
 
   b = P, P = buf;		/* switch to scratchpad */
   C = L = 0;
@@ -221,7 +231,20 @@ lined (struct lined *l, char *dflt)
 	      char cpl [0x100];
 
 	      store_asciiz (P, C, cpl, sizeof cpl);
-	      c = l->complete (cpl, cpl);
+	      if (display)
+		{
+		  extern void cr_(void);
+		  cr_();
+		  c = l->complete (cpl, cpl, 1);
+		  cr_();
+		  redisplay (l);
+		}
+	      else
+		{
+		  c = l->complete (cpl, cpl, 0);
+		  display = 1;
+		}
+
 	      if (c == 0)
 		{
 		  bing ();
@@ -233,17 +256,15 @@ lined (struct lined *l, char *dflt)
 		insertc (l, ' ');
 	      else
 		bing ();
+	      continue;
 	    }
-	  else
 #endif
-	    {
-	      do
-		if (C < L && l->overtype)
-		  ++C, goright ();
-		else
-		  insertc (l, ' ');
-	      while (C % 8 != 0);
-	    }
+	  do
+	    if (C < L && l->overtype)
+	      ++C, goright ();
+	    else
+	      insertc (l, ' ');
+	  while (C % 8 != 0);
 	  break;
 	case 'D'-'@':
 	case EKEY_kr:
@@ -348,9 +369,10 @@ lined (struct lined *l, char *dflt)
 	case 'J'-'@':
 	case 'M'-'@':
 /*	case EKEY_enter:
-*/	  goto end;
+ */	  goto end;
 	}
-      dflt = 0;
+      display = 0;
+      dflt = NULL;
     }
  end: right (L - C);
   P [L] = '\0';

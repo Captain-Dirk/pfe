@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -61,12 +61,13 @@ code (key_question);
 
 /* strings ================================================================= */
 
-void to_lower (char *p, int n);
-void to_upper (char *p, int n);
+void lower (char *p, int n);
+void upper (char *p, int n);
 void store_asciiz (const char *src, int n, char *dst, int max);
 char *expand_filename (const char *nm, const char *path,
 		       const char *ext, char *fn);
 char *search (char *p1, int u1, const char *p2, int u2);
+int match (const char *pattern, const char *string);
 
 /* floored divide and number i/o conversion ================================ */
 
@@ -109,6 +110,7 @@ void outc (char c);		/* these work on C-strings */
 void outs (const char *s);	/* but adjust the OUT variable */
 int outf (const char *s, ...);
 void type (const char *s, Cell n); /* this works with a Forth-string */
+void type_on_line (const char *s, Cell n);
 
 code (type);			/* in core.c */
 code (space);			/* in core.c */
@@ -171,7 +173,7 @@ int wl_hash (const char *s, int l);
 char **thread_with_latest (const Wordl *w);
 char *latest (void);
 
-char *search_wordlist (const char *nm, int l, const Wordl *w);
+char *search_wordlist (const char *nm, int l, /*const*/ Wordl *w);
 char *find (const char *nm, int l);
 char *tick (Xt *xt);
 
@@ -195,7 +197,8 @@ Xt name_from (const char *p);
 Xt runtime (void);
 void dot_name (const char *nfa);
 
-int complete_dictionary (char *in, char *out);
+void wild_words (const Wordl *wl, const char *pattern);
+int complete_dictionary (char *in, char *out, int display);
 
 code (only);
 code (also);
@@ -210,9 +213,14 @@ int reload_dictionary (const char *fn, Dict *dict);
 
 /* inner and outer interpreter ============================================= */
 
+extern void (*call_word) (void);
+void normal_call_word (void);
+void debug_off (void);
+
 void run_forth (Xt xt);
 code (interpret);
 void evaluate (char *p, int n);
+
 void load (uCell blk);
 void include_file (File *f);
 void included (const char *fn, int n);

@@ -16,10 +16,11 @@ Currently the program is tested by myself with these systems:
 "Tested" means: It compiles, the result runs the testsuite and the
 tetris demo without problems.
 
-Others ran it on SGI with IRIX, SunOS, DomainOS, Xenix, Intel based
-System VR3 systems and OS/2. Any reasonably up to date Unix system
-with a true ANSI-C compiler should do it with almost no change. Please
-report any problems, I'll try to make it easier for you if you do!
+Others ran it on SGI with IRIX, SunOS, Solaris, DomainOS, Xenix, Intel
+based System VR3 systems and OS/2. Any reasonably up to date Unix
+system with a true ANSI-C compiler should do it with almost no
+change. Please report any problems, I'll try to make it easier for you
+if you do!
 
 A configuration script is provided in src/config.
 
@@ -74,6 +75,17 @@ Overview
    below. Most important: check if you should set the BSD-switch.
    Then compile the system with make.
 
+   If you don't seem to have definitions that config finds in your
+   header files, then check the header files if these definitions are
+   conditional. If they are, define the neccessary symbols to activate
+   them. E.g. HP-UX knows very little about it's own library if not
+   either
+	#define POSIX_SOURCE
+   or	#define XOPEN_SOUCE
+   or	#define HPUX_SOURCE or or or...
+
+   is given, at best as commandline option -D... in makefile
+
 
 Options in config.h
 -------------------
@@ -92,7 +104,7 @@ HAVE_MEMMOVE	define this if your system has memmove() in it's
 		void memmove (char *, const char *, const unsigned);
 
 HAVE_STRDUP	define this if your system has strdup() declared in
-		string.h. Else define like this:
+		string.h. Else define a prototype like this:
 
 		char *strdup (const char *);
 
@@ -139,7 +151,7 @@ If you have neither of the three, think of a method to wait some
 milliseconds and rewrite the function millisec in `src/sysdep.c'.
 Otherwise the Forth-word MS will perform very poorly.
 
-If your system doesn't define fpos_t, define like this:
+If your system doesn't define fpos_t, then define like this:
 
 		#define fpos_t long
 
@@ -147,6 +159,9 @@ If your compiler can't handle the const-keyword, define like this:
 
 		#define const
 
+
+IMPORTANT:
+----------
 More important options, where the config script makes no attempt to
 check them out:
 
@@ -158,7 +173,7 @@ BSD		define this to 1 if your system is BSD-like. This
 		that needs it, the program dies or hangs immediately...
 
 ISO_CHARSET	the config-script simply defines this symbol because
-		most workstations have this ISO characters. If you
+		most workstations have these ISO characters. If you
 		don't see letters here "ƒ÷‹‰ˆ¸ﬂ", then your system
 		has no ISO characters or (more likely) your terminal
 		connection, your `more' or whoknowswhatelse isn't
@@ -190,8 +205,8 @@ I recently tried was version 1.42.
 You can compile pfe with a C++ compiler too (tested with g++).
 
 
-What warning level should be used?
-----------------------------------
+Which warning level should be used?
+-----------------------------------
 
 The source code of pfe passes gcc at the highest warning level with
 very few harmless warnings, provided that the header files of the
@@ -290,31 +305,21 @@ Hope you like it! -duz
 Hints for certain systems follow:
 ======================================================================
 
+X-Window's xterm vt100 emulator
+===============================
+
+Nothing special any more. I finally learned how to handle this
+correctly.
+
+
 Linux
 =====
 
 Since pfe was developed on a Linux box, there are no serions problems.
 
- - Issue `stty -ixon' before starting pfe. I try to do this setting
-   from inside pfe but this fails on Linux. It worked with an elder
-   release of Linux and it works with other systems so I assume it is
-   a bug in Linux.
-   Recent note: Linux 1.0 is ok again!
-
- - On the console, pfe detects the function keys right. Problems arise
-   with the different terminal emulators you can use under X.
-   . If you have the slackware distribution, pfe runs nicely in rxvt.
-   . If you prefer xterm, you might want to correct your /etc/termcap.
-     A changed termcap entry for use with Linux/xterm is found in
-     etc/termcap.linux-xterm
-   More problems can arise if your .Xmodmap is set up wrong.
-
-   Lennard Benshop writes:
-   Last week I installed the new Linux system, Slackware 1.1.0 with
-   the new XFree. This one comes with three different settings
-   of the xterm, the regular xterm, the color xterm and a vt100
-   emulating xterm, only the last one is O.K. under PFE with respect
-   to cursor keys.
+ - On some versions of Linux it was neccessary to issue `stty -ixon'
+   before starting pfe. I try to do this setting from inside pfe but
+   this fails on these versions. It isn't needed in recent releases.
 
  - If you want to use the curses-based terminal driver curses.c, then
    you'll first have to set up your /usr/include a little:

@@ -3,16 +3,17 @@ Some Benchmark results:
 
 Linux on 486DX33 box, gcc -O6 -fomit-frame-pointer:
 ---------------------------------------------------
+
 RUNNING "BENCHMARK": 1899 Primes...
-TOOK: 2770ms 
+TOOK: 2800ms 
 RUNNING "SIMPLE":    
-TOOK: 1090ms 
+TOOK: 1080ms 
 RUNNING "OUTER":     
-TOOK: 3200ms 
+TOOK: 3120ms 
 RUNNING "25 FIB":    75025 
-TOOK: 2300ms 
+TOOK: 2260ms 
 RUNNING "SEARCHSP":  
-TOOK: 2290ms 
+TOOK: 2280ms 
 
 
 HP-UX A.09.01 A 9000/730 with c89 +O1:

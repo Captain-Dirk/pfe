@@ -375,6 +375,15 @@ else
   echo "void memmove (char *, const char *, unsigned);"
 fi
 
+# check for stpcpy:
+###################
+
+if grep stpcpy $INCDIR/string.h >/dev/null 2>&1
+then :
+else
+  echo "#define stpcpy(DST,SRC) (strcpy(DST,SRC) + strlen(SRC))"
+fi
+
 # check for strdup:
 ###################
 
@@ -401,11 +410,11 @@ fi
 
 # check for sys_siglist[]:
 ##########################
-
-if grep 'sys_siglist' $INCDIR/signal.h >/dev/null 2>&1
-then
-  echo "#define HAVE_SYS_SIGLIST 1"
-fi
+#
+# if grep 'sys_siglist' $INCDIR/signal.h >/dev/null 2>&1
+# then
+#   echo "#define HAVE_SYS_SIGLIST 1"
+# fi
 
 # check for incorrect sprintf:
 ##############################

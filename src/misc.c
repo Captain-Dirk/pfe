@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -366,6 +366,16 @@ Code (wl_hash)			/* WL-HASH (addr len -- n) */
 {				/* calc hash-code for selection of thread */
   sp [1] = wl_hash ((char *)sp [1], sp [0]);
   sp++;
+}
+
+Code (wwords)			/* WWORDS */
+{				/* words with wildcards */
+  char *pattern = word (' ');
+  Wordl *wl = CONTEXT [0] ? CONTEXT [0] : ONLY;
+
+  if (LOWER_CASE)
+    upper (pattern + 1, *pattern);
+  wild_words (wl, pattern + 1);
 }
 
 Code (w_fetch)			/* W@ */
@@ -790,6 +800,7 @@ LISTWORDS (misc) =
   CO ("W!",		w_store),
   CO ("W+!",		w_plus_store),
   CO ("WL-HASH",	wl_hash),
+  CO ("WWORDS",		wwords),
   CO ("(FORGET)",	paren_forget),
   CO ("BELL",		bell),
   CO ("TAB",		tab),
@@ -854,7 +865,7 @@ LISTWORDS (misc) =
   OC ("K9",		EKEY_k9),
   OC ("K10",		EKEY_k0),
   CS ("EXECUTES",	executes),
-  /* the editors and system hooks: */
+  /* editors and system hooks: */
   SC ("STDIN",		sys.stdIn),	/* --- fid */
   SC ("STDOUT",		sys.stdOut),	/* --- fid */
   SC ("STDERR",		sys.stdErr),	/* --- fid */

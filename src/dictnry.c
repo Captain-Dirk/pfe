@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -141,7 +141,7 @@ search_thread (const char *nm, int l, char *t)
     return NULL;
   memcpy (name, nm, l);
   if (LOWER_CASE)
-    to_upper (name, l);
+    upper (name, l);
   while (t)
     {
       if ((*t & 0x3F) == l && strncmp (name, t + 1, l) == 0)
@@ -152,7 +152,7 @@ search_thread (const char *nm, int l, char *t)
 }
 
 char *
-search_wordlist (const char *nm, int l, const Wordl *w)
+search_wordlist (const char *nm, int l, /*const*/ Wordl *w)
 {
   return search_thread (nm, l, w->thread [wl_hash (nm, l)]);
 }
@@ -242,10 +242,10 @@ make_head (const char *name, int count, char **nfa, Wordl *wid)
   if (count > 0x1F)
     tHrow (THROW_NAME_TOO_LONG);
   if (REDEFINED_MSG && find (name, count))
-    outf ("\"%.*s\" is redefined\n", count, name);
+    outf ("\n\"%.*s\" is redefined ", count, name);
   *nfa = LAST = alloc_string (name, count);
   if (LOWER_CASE)
-    to_upper (*nfa + 1, *(Byte *)*nfa);
+    upper (*nfa + 1, *(Byte *)*nfa);
   **nfa |= 0x80;
   h = (Head *)DP;
   INC (DP, Head);
@@ -362,6 +362,45 @@ dot_name (const char *nfa)
   space_();
 }
 
+/* words with wildcards */
+
+void
+wild_words (const Wordl *wl, const char *pattern)
+/*
+ * show words in word list matching pattern
+ */
+{
+  Wordl wcopy = *wl;		/* clobbered by thread_with_latest */
+  char **t;
+
+  cr_();
+  start_question_cr_();
+  for (t = thread_with_latest (&wcopy); *t;
+       t = thread_with_latest (&wcopy))
+    {
+      char wbuf [0x20];
+      char *w = *t;
+      char **s = name_to_link (w);
+      int l = *w++ & 0x1F;
+      store_asciiz (w, l, wbuf, sizeof wbuf);
+      if (match (pattern, wbuf))
+	{
+	  if (OUT + 20 - OUT % 20 + 2 + l > cols)
+	    {
+	      if (question_cr ())
+		break;
+	    }
+	  else
+	    {
+	      if (OUT)
+		tab (20);
+	    }
+	  outf ("%c %.*s ", category (*link_from (s)), l, w);
+	}
+      *t = *s;
+    }
+}
+
 /* completion of word against dictionary */
 
 static char *
@@ -385,7 +424,12 @@ search_incomplete (const char *name, int len, Wordl *w)
 }
 
 static int
-complete_word (const char *in, int len, char *out)
+complete_word (const char *in, int len, char *out, int display)
+/*
+ * Try to complete string in/len from dictionary.
+ * Store completion in out (asciiz), return number of possible completions.
+ * If display is true, display alternatives.
+ */
 {
   Wordl	w, **p, **q;
   char	*s, *t;			/* no, s and m are NOT used uninitialized */
@@ -397,19 +441,26 @@ complete_word (const char *in, int len, char *out)
       for (q = CONTEXT; *q != *p; q++);
       if (q != p) continue;
       for (w = **p; (t = search_incomplete (in, len, &w)); cnt++)
-	if (cnt == 0)
-	  {
-	    s = t + 1;
-	    m = *t & 0x1F;
-	  }
-	else
-	  {
-	    ++t;
-	    for (n = 0; n < m; n++)
-	      if (s [n] != t [n])
-		break;
-	    m = n;
-	  }
+	{
+	  if (display)
+	    {
+	      space_();
+	      type_on_line (t + 1, *t & 0x1F);
+	    }
+	  if (cnt == 0)
+	    {
+	      s = t + 1;
+	      m = *t & 0x1F;
+	    }
+	  else
+	    {
+	      ++t;
+	      for (n = 0; n < m; n++)
+		if (s [n] != t [n])
+		  break;
+	      m = n;
+	    }
+	}
     }
   if (cnt)
     store_asciiz (s, m, out, 32);
@@ -417,7 +468,7 @@ complete_word (const char *in, int len, char *out)
 }
 
 int
-complete_dictionary (char *in, char *out)
+complete_dictionary (char *in, char *out, int display)
 {
   char *lw, buf [32];
   int n;
@@ -428,8 +479,8 @@ complete_dictionary (char *in, char *out)
   else
     lw = in;
   memcpy (out, in, lw - in);
-  to_upper (lw, strlen (lw));
-  n = complete_word (lw, strlen (lw), buf);
+  upper (lw, strlen (lw));
+  n = complete_word (lw, strlen (lw), buf, display);
   strcpy (&out [lw - in], buf);
   return n;
 }

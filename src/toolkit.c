@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -136,103 +136,17 @@ Code (dump)
 
 Code (see)
 {
-  char *nfa, buf [80];
+  char *nfa;
   Xt xt;
 
-  cr_();
   nfa = tick (&xt);
-  if (*xt == create_runtime || *xt == sysvar_runtime)
-    {
-      outs ("VARIABLE ");
-      dot_name (nfa);
-    }
-  else if (*xt == constant_runtime)
-    {
-      DOT (*TO_BODY (xt), buf);
-      outs ("CONSTANT ");
-      dot_name (nfa);
-    }
-  else if (*xt == value_runtime)
-    {
-      DOT (*TO_BODY (xt), buf);
-      outs ("VALUE ");
-      dot_name (nfa);
-    }
-  else if (*xt == sysconst_runtime)
-    {
-      DOT (**(Cell **)TO_BODY (xt), buf);
-      outs ("CONSTANT ");
-      dot_name (nfa);
-    }
-  else if (*xt == two_constant_runtime)
-    {
-      DDOTR (*(dCell *)TO_BODY (xt), 0, buf);
-      outs (". 2CONSTANT ");
-      dot_name (nfa);
-    }
-  else if (*xt == f_constant_runtime)
-    {
-      outf ("%g FCONSTANT ", *(double *)TO_BODY (xt));
-      dot_name (nfa);
-    }
-  else if (*xt == marker_runtime)
-    {
-      outs ("MARKER ");
-      dot_name (nfa);
-    }
-  else if (*xt == vocabulary_runtime)
-    {
-      outs ("VOCABULARY ");
-      dot_name (nfa);
-    }
-  else if (*xt == colon_runtime ||
-	   *xt == debug_colon_runtime)
-    {
-      outs (": ");
-      dot_name (nfa);
-      decompile ((Xt *)TO_BODY (xt));
-    }
-  else if (*xt == does_defined_runtime ||
-	   *xt == debug_does_defined_runtime)
-    {
-      outs ("DOES> ");
-      decompile (((Xt **)xt) [-1]);
-    }
-  else
-    {
-      dot_name (nfa);
-      outf ("is primitive ");
-    }
-  if (*nfa & IMMEDIATE)
-    outs ("IMMEDIATE ");
+  decompile (nfa, xt);
 }
 
 Code (words)
 {
-  Wordl w;
-  char **t, **s, l;
-
-  cr_();
-  start_question_cr_();
-  w = CONTEXT [0] ? *CONTEXT [0] : *ONLY;
-  for (t = thread_with_latest (&w); *t;
-       t = thread_with_latest (&w))
-    {
-      l = **t & 0x1F;
-      if (OUT + 20 - OUT % 20 + 2 + l > cols)
-	{
-	  if (question_cr ())
-	    break;
-	}
-      else
-	if (OUT)
-	  tab (20);
-      s = name_to_link (*t);
-      outf ("%c ", category (*link_from (s)));
-      dot_name (*t);
-      *t = *s;
-    }
-  space_();
+  Wordl *wl = CONTEXT [0] ? CONTEXT [0] : ONLY;
+  wild_words (wl, "*");
 }
 
 /* Programming-Tools Extension words */
@@ -243,7 +157,7 @@ code (ahead)
   *--sp = ORIG_MAGIC;
 }
 
-Code (bye)
+code (bye)
 {
   save_buffers_();
   close_all_files_();
@@ -290,7 +204,7 @@ Code (bracket_else)
 	  if ((len = *(Byte *)p++) == 0)
 	    break;
 	  if (sys.lower_case)
-	    to_upper (p, len);
+	    upper (p, len);
 	  if (len == 4 && strncmp (p, "[IF]", 4) == 0)
 	    ++level;
 	  else	if (len == 6 && strncmp (p, "[ELSE]", 6) == 0)

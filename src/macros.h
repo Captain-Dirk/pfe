@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -52,7 +52,7 @@
 #define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
-#if defined __GNUC__ && !defined __cplusplus
+#if 0 && defined __GNUC__ && !defined __cplusplus
 /* Use non-ANSI extensions avoiding address-of operator: */
 #define INC(P,T)	(((T *)(P))++)
 #define DEC(P,T)	(--((T *)(P)))
@@ -105,7 +105,7 @@
 #define	COMMA(X)	(*(Cell *)DP = (Cell)(X), INC (DP, Cell))
 #define FCOMMA(F)	(*(double *)DP = (F), INC (DP, double))
 
-#define EXECUTE(X)	(w = (Xt)(X), (**w) ())
+#define EXECUTE(X)	(w = (Xt)(X), call_word ())
 
 #define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
 #define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))

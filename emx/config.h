@@ -16,6 +16,7 @@
 #define DFLOAT_ALIGN 4
 #define HAVE_MEMMOVE 1
 #define HAVE_STRDUP 1
+#define stpcpy(DST,SRC) (strcpy (DST, SRC) + strlen (SRC))
 #define HAVE_ATEXIT 1
 #define HAVE_RAISE 1
 #define HAVE_REMOVE 1

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -42,6 +42,7 @@
 #include <errno.h>		/* EINTR */
 
 #include "config.h"
+#include "forth.h"
 
 #if HAVE_TERMIOS_H
 # include <termios.h>		/* a new system */
@@ -79,7 +80,7 @@
 
 #include "term.h"
 
-#define DIM(X)	(sizeof(X)/sizeof*(X))
+/*#define DIM(X)	(sizeof(X)/sizeof*(X))*/
 
 /*
  * configurable options:
@@ -126,7 +127,8 @@ enum				/* These constants serve as indices */
   sf, sr,			/* I use the same codes as indices here */
   so, se,			/* to refer to the features. */
   md, mr, mb, me,		/* This is meaningless outside this file. */
-  us, ue
+  us, ue,
+  ks, ke
 };
 enum
 {
@@ -148,10 +150,12 @@ tcctlcode [][3] =		/* control strings same oder as enum above! */
   "sf", "sr",
   "so", "se",
   "md", "mr", "mb", "me",
-  "us", "ue"
+  "us", "ue",
+  "ks", "ke",
 },
 *control_string [DIM (tcctlcode)]; /* results are stored here */
 
+#if ASSUME_VT100
 static char			/* in case termcap doesn't work... */
 *vt100ctl [] =			/* hardcoded vt100 sequences: */
 {
@@ -178,6 +182,8 @@ static char			/* in case termcap doesn't work... */
   "\033[m",			/* me - turn off all appearance modes */
   "\033[4m",			/* us - turn on underline mode */
   "\033[m",			/* ue - turn off underline mode */
+  "\033[?1h\033=",		/* ks - make function keys transmit */
+  "\033[?1l\033>",		/* ke - make function keys work locally */
 },
 *vt100key [] =			/* vt100 and xterm keys */
 {
@@ -214,6 +220,7 @@ static char			/* in case termcap doesn't work... */
 
   "\r"				/* enter key, for uniformity with curses */
 };
+#endif
 
 static char
 tckeycode [][3] =		/* Strings to query the termcap data base, */
@@ -235,7 +242,7 @@ query_termcap (void)
 {
   int i;
   char	*ttype = getenv ("TERM"),
-	*tcbuf, *tctop, *p;
+  *tcbuf, *tctop;
 
 #if BSD
   char tcent [2048];
@@ -262,19 +269,27 @@ query_termcap (void)
   cols = tgetnum ("co");
 
   /* Read all termcap strings we need, */
-  /* assume vt100 where termcap has nothing: */
   for (i = 0; i < DIM (tcctlcode); i++)
     {
-      p = tgetstr (tcctlcode [i], &tctop);
+#if ASSUME_VT100
+      /* assume vt100 where termcap has nothing: */
+      char *p = tgetstr (tcctlcode [i], &tctop);
       control_string [i] = p ? p : vt100ctl [i];
+#else
+      control_string [i] = tgetstr (tcctlcode [i], &tctop);
+#endif
     }
   for (i = 0; i < NO_OF_KEYS; i++)
     {
-      p = tgetstr (tckeycode [i], &tctop);
+#if ASSUME_VT100
+      char *p = tgetstr (tckeycode [i], &tctop);
       rawkey_string [i] = (unsigned char *)(p ? p : vt100key [i]);
+#else
+      rawkey_string [i] = (unsigned char *)tgetstr (tckeycode [i], &tctop);
+#endif
     }
-/*rawkey_string [EKEY_enter - EKEY_k1] = "\r";
-*/
+  /*rawkey_string [EKEY_enter - EKEY_k1] = "\r";
+   */
 #if HAVE_TERMCAP && !BSD
   /* these are defined inside the termcap-library for use by tgoto(): */
   BC = control_string [bc];
@@ -282,6 +297,21 @@ query_termcap (void)
 #endif
 
   return 1;
+}
+
+static int			/* putchar() is a macro, we need a */
+ct_putc (int c)			/* function for tputs() */
+{
+  return putchar (c);
+}
+
+static void
+ct_puts (int tcidx, int n)	/* issue termcap string to terminal */
+{
+  if (!control_string [tcidx])
+    /* no harm if feature not available */
+    return;
+  tputs (control_string [tcidx], n, ct_putc);
 }
 
 void
@@ -422,7 +452,7 @@ interactive_terminal (void)
 {
   tmode t = system_tmode;
 
-  if (!isatty (0))
+  if (!isatty (0) || option.canonical)
     return;
   t.c_iflag &= ~C_IFLAGS_OFF; t.c_iflag |= C_IFLAGS_ON;
   t.c_oflag &= ~C_OFLAGS_OFF; t.c_oflag |= C_OFLAGS_ON;
@@ -437,7 +467,7 @@ interactive_terminal (void)
   t.c_cc [VSTOP] = '\xFF';
 #endif
   set_tmode (0, &t);
-  no_waitchar (0);
+  ct_puts (ks, 0);
 }
 
 void				/* resets terminal state to */
@@ -445,10 +475,13 @@ system_terminal (void)		/* as it was before */
 {
   int fd;
 
+  if (!isatty (0) || option.canonical)
+    return;
   fflush (stdout);
   if (!isatty (0))
     return;
   set_tmode (0, &system_tmode);
+  ct_puts (ke, 0);
   for (fd = 0; fd < 3; fd++)
     fcntl (fd, F_SETFL, saved_fcntl [fd]);
 }
@@ -487,9 +520,11 @@ prepare_terminal (void)		/* Call only once at startup. */
 #endif
   if (!query_termcap ())
     {
+#if ASSUME_VT100
       /* completely assume vt100 */
       memcpy (rawkey_string,  vt100key, sizeof rawkey_string);
       memcpy (control_string, vt100ctl, sizeof control_string);
+#endif
       result = 0;
     }
   else
@@ -522,44 +557,46 @@ nextch (void)
  * Read a single character from standard input.
  */
 {
-  unsigned char c = 0;
-  int err;
+  unsigned char c;
 
   if (nxch != NOCH)
     {
       c = (unsigned char)nxch;
       nxch = NOCH;
+      return c;
     }
   else
     for (;;)
-      {
-	waitchar (0);
-	err = read (0, &c, 1);
-	no_waitchar (0);
-	if (err != -1)
-	  break;
-	/* Note, the EWOULDBLOCK test handles the case that we were
-	 * suspended and restarted, in which case on_continue() goes
-	 * and puts us in O_NDELAY mode... */
-	if (errno != EWOULDBLOCK)
+      switch (read (0, &c, 1))
+	{
+	case -1:
+	  if (errno == EAGAIN)
+	    continue;
 	  return -1;
-      }
-  return c;
+	case 0:
+	  return -1;
+	default:
+	  return c;
+	}
 }
 
 int
 keypressed (void)
 /*
  * Checks if a character is available in the standard input. Saves it in nxch.
- * Returns: 1 if char available, 0 if not
+ * Returns: 1 if char available, 0 otherwise
  */
 {
   unsigned char c;		/* place to read the character */
+  int result;
 
   fflush (stdout);
   if (nxch != NOCH)
     return 1;			/* char from previos keypressed() */
-  if (read (0, &c, 1) != 1)
+  no_waitchar (STDIN_FILENO);
+  result = read (0, &c, 1);
+  waitchar (STDIN_FILENO);
+  if (result != 1)
     return 0;
   nxch = c;
   return 1;
@@ -568,12 +605,8 @@ keypressed (void)
 int
 getkey (void)
 {
-  int c;
-
-  fflush (stdout);		/* make sure screen is up to date */
-  do c = nextch ();
-  while (c == -1 && errno == EINTR);
-  return c;
+  fflush (stdout);
+  return nextch ();
 }
 
 
@@ -582,20 +615,6 @@ getkey (void)
 /*****************************************************************************/
 
 static int row, col;		/* position of curser as tracked */
-
-static int			/* put control character to screen */
-ct_putc (int c)			/* not updating cursor position */
-{
-  return putchar (c);		/* putchar() is a macro, we need a */
-}				/* function for tputs() */
-
-static void
-ct_puts (int tcidx, int n)	/* issue termcap string to terminal */
-{
-  if (!control_string [tcidx])	/* no harm if feature not available */
-    return;
-  tputs (control_string [tcidx], n, ct_putc);
-}
 
 static void			/* output character and */
 cputc_(int c)			/* trace the cursor position */

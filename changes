@@ -10,6 +10,36 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.5 -- 0.9.6
+
+	- Fixed a bug in the debugger (when EXECUTE is involved).
+	- Fixed another old bug in the debugger (with locals).
+	- Termcap driver now issues "ks" and "ke" strings, fixing
+		cursor key trouble on xterm et al.
+	- Termcap driver: vt100 assumption made optional.
+		When disabled (default) input from unknown terminals
+		is received simply with fgets().
+		This works better in emacs shell mode.
+	- Termcap driver: simplified handling of nonblocking input,
+		i.e. KEY? and fixed it to work with FreeBSD.
+	- Added Lennart Benshop's 6809 simulator to the demos.
+	- Improved keyboard handling of tetris demo.
+	- Improved command line completion:
+		Type TAB twice to see possible completions.
+	- WWORDS is like WORDS but with wildcards.
+		Usage:
+			WWORDS pattern
+		Form patterns like this:
+			* matches any sequence of characters
+			? matches any single character
+			\ quotes * and ?
+			any other character matches this character
+		Try:
+			WWORDS ??
+			WWORDS E*
+			WWORDS F*A*
+			WWORDS *\?
+
 0.9.4 -- 0.9.5
 
 	- Fixed parse and word to accept any whitespace given blank

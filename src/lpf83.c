@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -58,7 +58,7 @@ Code (perform)			/* PERFORM ( addr --- ) */
   EXECUTE (*(Xt *)*sp++);
 }
 
-Code (question_leave)		/* (?LEAVE) */
+Code (question_leave)		/* ?LEAVE */
 {
   if (*sp++)
     {
@@ -80,7 +80,7 @@ Code (r_p_store)		/* RP! (addr ---) */
   rp = (Xt **)*sp++;
 }
 
-Code (s_p_store)		/* SP! (x addr ---) */
+Code (s_p_store)		/* SP! (... addr ---) */
 {				/* sets stack pointer */
   sp = *(Cell **)sp;
 }
@@ -145,7 +145,14 @@ Code (upc)			/* UPC ( c1 --- c2 ) */
 
 Code (upper)			/* UPPER ( addr cnt --- ) */
 {				/* convert string to upper case */
-  to_upper ((char *)sp [1], sp [0]);
+  upper ((char *)sp [1], sp [0]);
+  sp += 2;
+}
+
+/* This is not in L&P's F83 but provided for symmetry: */
+Code (lower)			/* LOWER ( addr cnt --- ) */
+{				/* convert string to lower case */
+  lower ((char *)sp [1], sp [0]);
   sp += 2;
 }
 
@@ -266,6 +273,7 @@ LISTWORDS (lpf83) =
   CO ("4DUP",		four_dup),
   CO ("UPC",		upc),
   CO ("UPPER",		upper),
+  CO ("LOWER",		lower),
   CO ("SKIP",		skip),
   CO ("SCAN",		scan),
   CO ("PLACE",		place),

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1993  Dirk Uwe Zoller
+ * Copyright (C) 1994  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.5 of 15-May-94
+ * This file is version 0.9.6 of 28-Jul-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/pfe-VERSION.tar.gz
+ *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -49,9 +49,10 @@
 # define SPRFIX(X) X
 #endif
 
-static int locals;
+static int debugging, level, maxlevel;
+static short locals [10];
 
-Xt *
+static Xt *
 decompile_word (Xt *ip, char *p, Decomp *d)
 {
   static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0 };
@@ -70,26 +71,26 @@ decompile_word (Xt *ip, char *p, Decomp *d)
     {
       int i;
 
-      locals += *(Cell *)ip;
+      locals [level] = *(Cell *)ip;
       p += SPRFIX (sprintf (p, "LOCALS| "));
-      for (i = locals; --i >= 0; )
-	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals - i));
+      for (i = locals [level]; --i >= 0; )
+	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals [level] - i));
       p += SPRFIX (sprintf (p, "| "));
       return ++ip;
     }
   if (*xt == local_execution_)
     {
-      sprintf (p, "<%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      sprintf (p, "<%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
       return ++ip;
     }
   if (*xt == to_local_execution_)
     {
-      sprintf (p, "TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      sprintf (p, "TO <%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
       return ++ip;
     }
   if (*xt == plus_to_local_execution_)
     {
-      sprintf (p, "+TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      sprintf (p, "+TO <%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
       return ++ip;
     }
   if (s == NULL)
@@ -141,8 +142,8 @@ decompile_word (Xt *ip, char *p, Decomp *d)
     }
 }
 
-void
-decompile (Xt *ip)
+static void
+decompile_rest (Xt *ip)
 {
   char buf [0x80];
   Seman2 *s;
@@ -152,7 +153,6 @@ decompile (Xt *ip)
   cr_();
   start_question_cr_();
   spaces (indent);
-  locals = 0;
   for (;;)
     {
       s = (Seman2 *)to_semant (*ip);
@@ -183,12 +183,83 @@ decompile (Xt *ip)
     }
 }
 
+void
+decompile (char *nfa, Xt xt)
+{
+  char buf [80];
+
+  cr_();
+  if (*xt == create_runtime ||
+      *xt == sysvar_runtime)
+    {
+      outs ("VARIABLE ");
+      dot_name (nfa);
+    }
+  else if (*xt == constant_runtime)
+    {
+      DOT (*TO_BODY (xt), buf);
+      outs ("CONSTANT ");
+      dot_name (nfa);
+    }
+  else if (*xt == value_runtime)
+    {
+      DOT (*TO_BODY (xt), buf);
+      outs ("VALUE ");
+      dot_name (nfa);
+    }
+  else if (*xt == sysconst_runtime)
+    {
+      DOT (**(Cell **)TO_BODY (xt), buf);
+      outs ("CONSTANT ");
+      dot_name (nfa);
+    }
+  else if (*xt == two_constant_runtime)
+    {
+      DDOTR (*(dCell *)TO_BODY (xt), 0, buf);
+      outs (". 2CONSTANT ");
+      dot_name (nfa);
+    }
+  else if (*xt == f_constant_runtime)
+    {
+      outf ("%g FCONSTANT ", *(double *)TO_BODY (xt));
+      dot_name (nfa);
+    }
+  else if (*xt == marker_runtime)
+    {
+      outs ("MARKER ");
+      dot_name (nfa);
+    }
+  else if (*xt == vocabulary_runtime)
+    {
+      outs ("VOCABULARY ");
+      dot_name (nfa);
+    }
+  else if (*xt == colon_runtime ||
+	   *xt == debug_colon_runtime)
+    {
+      outs (": ");
+      dot_name (nfa);
+      decompile_rest ((Xt *)TO_BODY (xt));
+    }
+  else if (*xt == does_defined_runtime ||
+	   *xt == debug_does_defined_runtime)
+    {
+      outs ("DOES> ");
+      decompile_rest (((Xt **)xt) [-1]);
+    }
+  else
+    {
+      dot_name (nfa);
+      outf ("is primitive ");
+    }
+  if (*nfa & IMMEDIATE)
+    outs ("IMMEDIATE ");
+}
+
 
 /*****************************************************************************/
 /* debugger								     */
 /*****************************************************************************/
-
-static int debugging, level, maxlevel;
 
 char
 category (pCode p)
@@ -223,7 +294,7 @@ display (Xt *ip)
     }
   cr_();
   decompile_word (ip, buf, &style);
-  outf ("%*s%c %-*.*s", indent, "", category (**ip), width, width, buf);
+  outf ("%*s%c %.*s", indent, "", category (**ip), width, buf);
 }
 
 static void
@@ -259,23 +330,63 @@ interaction (Xt *ip)
 	case 'Q':
 	  debugging = 0;
 	  tHrow (THROW_QUIT);
-	case 'H':
-	case '?': outf ("\nArrow down, 'X', CR:\texecute word"
-			"\nArrow right, 'D':\tsingle step word"
-			"\nArrow left, 'S':\tfinish word"
-			" w/o single stepping"
-			"\n'Q'\t\t\tQUIT"
-			"\n'?', 'H':\t\tthis message");
+	case 'L':
+	  decompile (to_name (*ip), *ip);
 	  display (ip);
+	  continue;
+	case 'H':
+	case '?': outf ("\nArrow down, 'X', CR\t"
+			"execute word"
+			"\nArrow right, 'D'\t"
+			"single step word"
+			"\nArrow left, 'S'\t\t"
+			"finish word w/o single stepping"
+			"\n'L'\t\t\t"
+			"SEE word to be executed"
+			"\n'Q'\t\t\t"
+			"QUIT"
+			"\n'?', 'H'\t\t"
+			"this message");
+	  display (ip);
+	  continue;
 	}
     }
+}
+
+static void
+debug_call_word (void)
+{
+  if (*w == colon_runtime ||
+      *w == debug_colon_runtime ||
+      *w == does_defined_runtime ||
+      *w == debug_does_defined_runtime)
+    level++;
+  else if (*w == semicolon_execution_ ||
+	   *w == locals_exit_execution_)
+    level--;
+  (**w) ();
+}
+
+static void
+debug_on (void)
+{
+  debugging = 1;
+  call_word = debug_call_word;
+  level = maxlevel = 0;
+}
+
+void
+debug_off (void)
+{
+  debugging = 0;
+  call_word = normal_call_word;
 }
 
 static void			/* modfied inner interpreter for */
 single_step (void)		/* single stepping */
 {
   spaces (34 - OUT);
-  for (;;)
+  while (level >= 0)
     {
       if (level <= maxlevel)
 	{
@@ -284,19 +395,7 @@ single_step (void)		/* single stepping */
 	  interaction (ip);
 	}
       w = *ip++;
-      if (*w == colon_runtime ||
-	  *w == debug_colon_runtime ||
-	  *w == does_defined_runtime ||
-	  *w == debug_does_defined_runtime)
-	level++;
-      else if (*w == semicolon_execution_ ||
-	       *w == locals_exit_execution_)
-	if (--level < 0)
-	  {
-	    (**w) ();
-	    return;
-	  }
-      (**w) ();
+      debug_call_word ();
     }
 }
 
@@ -306,11 +405,9 @@ debug_colon_runtime (void)
   colon_runtime ();
   if (!debugging)
     {
-      debugging = 1;
-      locals = 0;
-      level = maxlevel = 0;
+      debug_on ();
       single_step ();
-      debugging = 0;
+      debug_off ();
     }
 }
 
@@ -320,11 +417,9 @@ debug_does_defined_runtime (void)
   does_defined_runtime ();
   if (!debugging)
     {
-      debugging = 1;
-      locals = 0;
-      level = maxlevel = 0;
+      debug_on ();
       single_step ();
-      debugging = 0;
+      debug_off ();
     }
 }
 
