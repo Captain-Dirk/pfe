@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -141,7 +141,7 @@ decompile (CFA *ip)
 		s = (Seman2 *)to_semant (*ip);
 		ip = decompile_word (ip, buf, &d);
 		indent += d.ind_bef;
-		if (d.cr_bef || sys.out + strlen (buf) >= xmax)
+		if (d.cr_bef || sys.out + strlen (buf) >= cols)
 		{
 			if (question_cr ())
 				break;
@@ -198,7 +198,7 @@ display (CFA *ip)
 	for (i = 0; i < depth; i++)
 	{
 		outf ("%10ld ", (long)sp [i]);
-		if (sys.out + 11 >= xmax)
+		if (sys.out + 11 >= cols)
 			break;
 	}
 	cr_();

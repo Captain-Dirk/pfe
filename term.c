@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -49,7 +49,7 @@
 #include <termios.h>
 #endif
 
-#ifdef LACKS_TERMCAP
+#if defined (LACKS_TERMCAP) || defined (ULTRIX)
 #include "termcap.h"		/* our private replacement version */
 #else
 #include <termcap.h>
@@ -85,8 +85,10 @@ typedef struct termios tmode;
 /* initialization for usage of screen package				     */
 /*****************************************************************************/
 
-int xmax, ymax;
-static int xpos, ypos;		/* of curser, is tracked */
+int rows, cols;			/* size of text screen */
+int row, col;			/* position of curser as tracked */
+
+int xmax, ymax;			/* size of graphics window in pixels */
 
 /* 1. prepare for termcap usage */
 
@@ -175,8 +177,8 @@ query_termcap (void)
 	tctop = tcbuf = (char *)malloc (2048);
 #endif
 
-	xmax = tgetnum ("co");
-	ymax = tgetnum ("li");
+	rows = tgetnum ("co");
+	cols = tgetnum ("li");
 	/* read all termcap strings we need: */
 	for (i = 0; i < DIM (tccode); i++)
 		tcstring [i] = tgetstr (tccode [i], &tctop);
@@ -227,9 +229,12 @@ no_waitchar (int fd)		/* "don't wait for character" */
 	fcntl (fd, F_SETFL, flags | O_NDELAY);
 }
 
-#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON))
-#define C_OFLAGS	(~(0))
-#define C_LFLAGS	(~(ICANON | ECHO))
+#define	C_IFLAGS_OFF	(ICRNL | IGNBRK | IGNCR | INLCR | ISTRIP | IXOFF)
+#define C_IFLAGS_ON	(BRKINT)
+#define C_OFLAGS_OFF	(0)
+#define C_OFLAGS_ON	(0)
+#define C_LFLAGS_OFF	(ECHO | ICANON)
+#define C_LFLAGS_ON	(IEXTEN | ISIG)
 
 static tmode saved_tmode;	/* state prior to initialization */
 static tmode intra_tmode;	/* changed state used inside this system */
@@ -242,9 +247,9 @@ init_tmode (void)
 
 	get_tmode (0, &t);
 	saved_tmode = t;
-	t.c_iflag &= C_IFLAGS;
-	t.c_oflag &= C_OFLAGS;
-	t.c_lflag &= C_LFLAGS;
+	t.c_iflag &= ~C_IFLAGS_OFF; t.c_iflag |= C_IFLAGS_ON;
+	t.c_oflag &= ~C_OFLAGS_OFF; t.c_oflag |= C_OFLAGS_ON;
+	t.c_lflag &= ~C_LFLAGS_OFF; t.c_lflag |= C_LFLAGS_ON;
 	t.c_cc [VMIN] = 1;
 	t.c_cc [VTIME] = 0;
 	t.c_cc [VINTR] = INTR_KEY;
@@ -274,18 +279,20 @@ set_interrupt_key (char ch)
 	return old;
 }
 
-#ifdef TIOCGWINSZ		/* handle change of win size if appropriate */
+#ifdef TIOCGWINSZ		/* handle change of win size if available */
 
 static void
 winchg_hdl (int sig)
 {
 	struct winsize size;
 
-	Signal (sig, winchg_hdl);
-	if (ioctl (0, TIOCGWINSZ, (char *)&size) >= 0)
+	if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
 	{
-		xmax = size.ws_col;
-		ymax = size.ws_row;
+		Signal (sig, winchg_hdl);
+		rows = size.ws_row;
+		cols = size.ws_col;
+		xmax = size.ws_xpixel;
+		ymax = size.ws_ypixel;
 	}
 }
 
@@ -329,6 +336,8 @@ prepare_terminal (void)		/* call only once at startup */
 	if (!query_termcap ())
 		return 0;
 	winchg_hdl (SIGWINCH);
+	if (rows == 0) rows = 25;
+	if (cols == 0) cols = 80;
 	return 1;
 }
 
@@ -494,22 +503,22 @@ _cputc (int c)			/* cursor position tracking */
 	case '\a':
 		break;
 	case '\b':
-		if (xpos > 0)
-			xpos--;
+		if (col > 0)
+			col--;
 		break;
 	case '\r':
-		xpos = 0;
+		col = 0;
 		break;
 	default:
-		if (xpos < xmax - 1)
+		if (col < cols - 1)
 		{
-			xpos++;
+			col++;
 			break;
 		}
 	case '\n':
-		xpos = 0;
-		if (ypos < ymax - 1)
-			ypos++;
+		col = 0;
+		if (row < rows - 1)
+			row++;
 	}
 }
 
@@ -575,8 +584,8 @@ cprintf (char *fmt, ...)
 void
 gotoxy (int x, int y)
 {
-	xpos = x;
-	ypos = y;
+	col = x;
+	row = y;
 	tputs (tgoto (tcstring [cm], x, y), 1, ct_putc);
 	fflush (stdout);
 }
@@ -584,16 +593,16 @@ gotoxy (int x, int y)
 void
 wherexy (int *x, int *y)
 {
-	*x = xpos;
-	*y = ypos;
+	*x = col;
+	*y = row;
 }
 
-void goleft (void)		{ ct_puts (le, 1); --xpos; }
-void goright (void)		{ ct_puts (nd, 1); ++xpos; }
-void goup (void)		{ ct_puts (up, 1); --ypos; }
-void godown (void)		{ ct_puts (dO, 1); ++ypos; }
+void goleft (void)		{ ct_puts (le, 1); --col; }
+void goright (void)		{ ct_puts (nd, 1); ++col; }
+void goup (void)		{ ct_puts (up, 1); --row; }
+void godown (void)		{ ct_puts (dO, 1); ++row; }
 
-void home (void)		{ ct_puts (ho, 1); xpos = ypos = 0; }
+void home (void)		{ ct_puts (ho, 1); row = col = 0; }
 void clrscr (void)		{ ct_puts (cl, ymax); home (); }
 void clreol (void)		{ ct_puts (ce, 1); }
 void clrdown (void)		{ ct_puts (cd, 1); }

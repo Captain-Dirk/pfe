@@ -10,17 +10,18 @@ NAME =		pfe
 # Select system:
 #==============================================================================
 
-  FINAL =	1		# remove comment after debugging
+ FINAL =	1		# remove comment after debugging
 
 # comment out other systems than your's:
   LINUX =	1		# PC clone running dos/replace
 # AIX3 =	1		# IBM RS 6000 running AIX 3.x
 # HPUX =	1		# HP 9000/730 running HP-UX
+# ULTRIX =	1		# ULTRIX 4.3.0 RISC
 # IRIX =	1		# IRIX (SGI machines) 4.0.x
-# ALPHA_OSF1 =	1		# a new BIG machine
 # SYSVR2 =	1
-# AIX12 =	1		# IBM PS/2 Model 70 running AIX 1.2
 # XNX386 = 	1		# SCO XENIX 386 with gcc 1.37
+# AIX12 =	1		# IBM PS/2 Model 70 running AIX 1.2
+# ALPHA_OSF1 =	1		# a new BIG machine
 
 # USEGPP =	1		# use g++ (for Linux)
 
@@ -51,30 +52,26 @@ ifdef AIX3
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
-ifdef AIX12	# doesn't work yet
-  SYSTEM =	AIX12
-  CC =		gcc
-  OPTIMIZE = 	-O2 -fomit-frame-pointer
-  DEBUG =	-g -O
-  STRICT =
-  STRIPPED =	-s
-  LIBS =	-lm -lcurses
-endif
 ifdef HPUX
   SYSTEM =	HPUX
+# on the HP-UX I know, `c89 -O' seems to be broken
+# and gcc can't compile for debugging. Hence we use both alternatively:
   CC =		c89
-  OPTIMIZE =#	-O	currently it doesn't work with optimization.
+  ifdef FINAL
+    CC =	gcc
+  endif
+  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall -ansi -pedantic
   DEBUG =	-g
   STRICT =
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
-ifdef ALPHA_OSF1 # not finished yet!
-  SYSTEM =	ALPHA_OSF1
-  CC =		cc
-  OPTIMIZE =	-O
-  DEBUG =	-O # -g is not yet available in gcc 2.4.5 for ALPHA
-  STRICT =	#-Wall -ansi -pedantic
+ifdef ULTRIX
+  SYSTEM =	ULTRIX
+  CC =		gcc
+  OPTIMIZE =	-O2 -fomit-frame-pointer
+  DEBUG =	-g
+  STRICT =	-ansi -pedantic -Wall
   STRIPPED =	-s
   LIBS =	-lm -ltermcap
 endif
@@ -101,12 +98,30 @@ ifdef IRIX	# see INSTALL for caveats on IRIX 4.0.1
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
+ifdef AIX12	# doesn't work yet
+  SYSTEM =	AIX12
+  CC =		gcc
+  OPTIMIZE = 	-O2 -fomit-frame-pointer
+  DEBUG =	-g -O
+  STRICT =
+  STRIPPED =	-s
+  LIBS =	-lm -lcurses
+endif
+ifdef ALPHA_OSF1 # not finished yet!
+  SYSTEM =	ALPHA_OSF1
+  CC =		cc
+  OPTIMIZE =	-O
+  DEBUG =	-O # -g is not yet available in gcc 2.4.5 for ALPHA
+  STRICT =	#-Wall -ansi -pedantic
+  STRIPPED =	-s
+  LIBS =	-lm -ltermcap
+endif
 
 ifdef FINAL
-  CFLAGS =	$(STRICT) $(OPTIMIZE) -D$(SYSTEM)
+  CFLAGS =	$(OPTIMIZE) $(STRICT) -D$(SYSTEM)
   LDFLAGS =	$(STRIPPED)
 else
-  CFLAGS =	$(STRICT) $(DEBUG) -DDEBUG -D$(SYSTEM)
+  CFLAGS =	$(DEBUG) $(STRICT) -DDEBUG -D$(SYSTEM)
   LDFLAGS =	$(DEBUG)
 endif
 

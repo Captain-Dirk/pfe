@@ -191,6 +191,18 @@ a)
 	  Stevens. It has been reported however that this is
 	  unreliable at least on Linux. So don't define USE_SIGACTION.
 
+0.8.9 -- 0.8.10
+
+	- Ported it to ULTRIX.
+	- Renamed constants: `XMAX' to `COLS' and `YMAX' to `ROWS'.
+		`XMAX' and `YMAX' might some day become the pixel size
+		of a graphics window.
+	- Added support for hex number input regardless of `BASE':
+		In `const.h' define PREFIX_HEX as prefix character,
+		e.g. '$' to make pfe understand $100 as 256.
+	- Same support exists for binary numbers, prefix defaults to '%'.
+	- Fixed `VALUE' to expect an initializer when defining a value.
+
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de
@@ -203,12 +215,12 @@ There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
 	- Saving and reloading the dictionary will not work on
-	  every machine.
+		every machine.
 	- Processing of (shell) command line options could be better.
 	- Job control is not yet fully understood by myself.
 		You can suspend pfe. But if you suspend an editor
 		lauched with a system()-call from inside pfe, something
-		strange happens (on Linux), on AIX you can't suspend
+		strange happens (on Linux) -- on AIX you can't suspend
 		that editor at all. Any hint is appreciated!
 
 Thanks for your patience. -- Dirk Zoller

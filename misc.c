@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -35,6 +35,7 @@
 #include <string.h>
 #include <setjmp.h>
 #include <errno.h>
+#include <time.h>
 #include <sys/time.h>		/* i -tho */
 
 #include "term.h"
@@ -398,7 +399,7 @@ Code (question_stop)		/* ?STOP (-- flag) check for 'q' pressed */
 
 code (start_question_cr)	/* START?CR */
 {				/* initialize for more-like effect */
-	sys.more = ymax - 2;
+	sys.more = rows - 2;
 	sys.lines = 0;
 }
 
@@ -564,6 +565,11 @@ COMPILES (executes, executes_execution,
 /*****************************************************************************/
 /* hooks to editors and os services					     */
 /*****************************************************************************/
+
+Code (clock)			/* CLOCK ( --- ticks )	return clock() */
+{
+	*--sp = clock ();
+}
 
 Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
 {
@@ -795,6 +801,8 @@ LISTWORDS (misc) =
 	CO ("(TYPE)",		paren_type),
 	CO ("STANDARD-I/O",	standard_io),
 /* more advanced screen control */
+	SC ("ROWS",		rows),
+	SC ("COLS",		cols),
 	SC ("XMAX",		xmax),
 	SC ("YMAX",		ymax),
 	CO ("TERMCAP",		termcap),
@@ -826,6 +834,8 @@ LISTWORDS (misc) =
 	OC ("K10",		EKEY_k0),
 	CS ("EXECUTES",		executes),
 /* the editors and system hooks: */
+	CO ("CLOCK",		clock),
+	OC ("CLK_TCK",		CLOCKS_PER_SEC),
 	CO ("U-SEC",		u_sec),	/* i -tho */
 	SC ("BLOCK-FILE",	BLKF),
 	CO ("USING",		using),

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -327,7 +327,8 @@ Code (to_body)
 Code (to_number)
 {
 	sp [1] = (Cell)to_number
-		((char *)sp [1], (uCell *)&sp [0], (udCell *)&sp [2]);
+		((char *)sp [1], (uCell *)&sp [0], (udCell *)&sp [2],
+		 sys.base);
 }
 
 Code (to_r)
@@ -1279,7 +1280,8 @@ Code (compile_comma)
 Code (convert)
 {
 	uCell n = UINT_MAX;
-	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [1]);
+	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [1],
+				  sys.base);
 }
 
 Code (endcase)
@@ -1464,7 +1466,7 @@ Code (unused)
 Code (value)
 {
 	header (constant_runtime, 0);
-	COMMA (0);
+	COMMA (*sp++);
 }
 
 Code (within)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -179,8 +179,9 @@ u_d_mul (udCell *ud, uCell w, uCell c)
 	D0 (*ud) = D0 (*ud) * w + c;
 }
 
-int				/* get value of digit c into *n, */
-dig2num (Byte c, uCell *n)	/* return flag: valid digit */
+int
+dig2num (Byte c, uCell *n, uCell base)
+/* get value of digit c into *n, return flag: valid digit */
 {
 	if (c < '0')
 		return FALSE;
@@ -201,7 +202,7 @@ dig2num (Byte c, uCell *n)	/* return flag: valid digit */
 			c -= 'a' - ('9' - '0' + 1) - ('Z' - 'A' + 1);
 		}
 	}
-	if (c >= sys.base)
+	if (c >= base)
 		return FALSE;
 	*n = c;
 	return TRUE;
@@ -214,7 +215,7 @@ num2dig (uCell n)		/* make digit */
 }
 
 void
-hold (char c)			/* insert in pictured numeric output string */
+hold (char c)			/* insert into pictured numeric output string*/
 {
 	if (sys.hld <= (char *)sys.dp)
 		throw (THROW_PICNUM_OVER);
@@ -222,14 +223,14 @@ hold (char c)			/* insert in pictured numeric output string */
 }
 
 char *
-to_number (char *p, uCell *n, udCell *d)
+to_number (char *p, uCell *n, udCell *d, uCell base)
 {
 	for ( ; *n > 0; p++, --*n)
 	{
 		uCell c;
-		if (!dig2num (*p, &c))
+		if (!dig2num (*p, &c, base))
 			break;
-		u_d_mul (d, sys.base, c);
+		u_d_mul (d, base, c);
 		if (sys.dpl >= 0)
 			sys.dpl++;
 	}
@@ -239,21 +240,48 @@ to_number (char *p, uCell *n, udCell *d)
 int
 number_question (char *p, uCell n, dCell *d)
 {
-	int sign;
+	uCell base = 0;
+	int sign = 0;
 
+	for ( ; n; p++, n--)
+	{
+		switch (*p)
+		{
+		default:
+			break;
+		case '-':
+			if (sign)
+				return 0;
+			sign = 1;
+			continue;
+#if PREFIX_HEX
+		case PREFIX_HEX:
+			if (base)
+				return 0;
+			base = 16;
+			continue;
+#endif
+#if PREFIX_BINARY
+		case PREFIX_BINARY:
+			if (base)
+				return 0;
+			base = 2;
+			continue;
+#endif
+		}
+		break;
+	}
+	if (base == 0)
+		base = sys.base;
 	d->lo = d->hi = 0;
-	if (*p == '-')
-		sign = 1, p++, n--;
-	else
-		sign = 0;
 	sys.dpl = -1;
-	p = to_number (p, &n, (udCell *)d);
+	p = to_number (p, &n, (udCell *)d, base);
 	if (n == 0)
 		goto happy;
 	if (*p != '.')
 		return 0;
 	sys.dpl = 0; p++; n--;
-	p = to_number (p, &n, (udCell *)d);
+	p = to_number (p, &n, (udCell *)d, base);
 	if (n != 0)
 		return 0;
  happy:
@@ -513,7 +541,7 @@ question_cr (void)
 		case 'q':
 			return 1;
 		case ' ':
-			sys.more = ymax - 2;
+			sys.more = rows - 2;
 			return 0;
 		case '\r':
 		case '\n':

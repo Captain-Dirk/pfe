@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -146,6 +146,27 @@ extern int errno;
 #define LACKS_USLEEP
 
 /* ========================================================================= */
+#elif defined (ULTRIX)
+/* ========================================================================= */
+
+#define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	0
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
+			SIGALRM, SIGCHLD, SIGEMT, SIGBUS, SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, \
+			SIGTERM 
+
+#define unix
+#define LACKS_USLEEP
+
+/* ========================================================================= */
 #elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
 /* ========================================================================= */
 
@@ -166,27 +187,6 @@ extern int errno;
 #define LACKS_TERMCAP
 
 /* ========================================================================= */
-#elif defined (ALPHA_OSF1) /*provided by HOOFT@EMBL-Heidelberg.DE, Rob Hooft */
-/* ========================================================================= */
-
-#define BIG_ENDIAN	0
-#define CELL_TYPE	long
-#define HALF_CELL_TYPE	int
-
-#define CELL_ALIGN	8
-#define DFLOAT_ALIGN	8
-#define SFLOAT_ALIGN	8
-
-#define SIGS_TO_IGNORE	0
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
-			SIGALRM, SIGCHLD, SIGEMT, SIGBUS, SIGSYS
-#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, \
-			SIGTERM 
-
-#define LACKS_TERMCAP
-#define _POSIX_JOB_CONTROL
-
-/* ========================================================================= */
 #elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */
 /* ========================================================================= */
 
@@ -205,36 +205,6 @@ extern int errno;
 			SIGPWR
 
 #define LACKS_TERMIOS
-#define LACKS_TERMCAP
-#define LACKS_ATEXIT
-#define LACKS_RENAME
-#define LACKS_AH_TRIG
-#define LACKS_MEMMOVE
-#define LACKS_STRERROR
-
-#define remove unlink
-
-#include <sys/types.h>
-typedef unsigned long fpos_t;
-
-/* ========================================================================= */
-#elif defined (AIX12)		/* duz, cloned from Marko's SYSVR2 port	     */
-/* ========================================================================= */
-
-#define BIG_ENDIAN	0
-#define CELL_TYPE	int
-#define HALF_CELL_TYPE	short
-
-#define CELL_ALIGN	4
-#define DFLOAT_ALIGN	4
-#define SFLOAT_ALIGN	4
-
-#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
-			SIGSYS
-#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
-			SIGPWR
-
 #define LACKS_TERMCAP
 #define LACKS_ATEXIT
 #define LACKS_RENAME
@@ -286,11 +256,64 @@ typedef unsigned long fpos_t;
 #define LACKS_MEMMOVE
 
 /* ========================================================================= */
+#elif defined (AIX12)		/* duz, cloned from Marko's SYSVR2 port	     */
+/* ========================================================================= */
+
+#define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
+
+#define LACKS_TERMCAP
+#define LACKS_ATEXIT
+#define LACKS_RENAME
+#define LACKS_AH_TRIG
+#define LACKS_MEMMOVE
+#define LACKS_STRERROR
+
+#define remove unlink
+
+#include <sys/types.h>
+typedef unsigned long fpos_t;
+
+/* ========================================================================= */
+#elif defined (ALPHA_OSF1) /*provided by HOOFT@EMBL-Heidelberg.DE, Rob Hooft */
+/* ========================================================================= */
+
+#define BIG_ENDIAN	0
+#define CELL_TYPE	long
+#define HALF_CELL_TYPE	int
+
+#define CELL_ALIGN	8
+#define DFLOAT_ALIGN	8
+#define SFLOAT_ALIGN	8
+
+#define SIGS_TO_IGNORE	0
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
+			SIGALRM, SIGCHLD, SIGEMT, SIGBUS, SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, \
+			SIGTERM 
+
+#define LACKS_TERMCAP
+#define _POSIX_JOB_CONTROL
+
+/* ========================================================================= */
 #else
 /* ========================================================================= */
+
 #define LINUX
 #undef __SYSDEP_H
 #include "sysdep.h"
+
 /* ========================================================================= */
 #endif
 /* ========================================================================= */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -46,6 +46,8 @@
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
 #define LD_THREADS	5	/* 2^n is number of threads in words list */
+#define PREFIX_HEX	'$'	/* 0 or prefix for input of hex numbers */
+#define PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
 #define	INTR_KEY	''	/* which key should send a SIGINT */
 #define	QUIT_KEY	''	/* which key should send a SIGQUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
@@ -91,8 +93,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.9"
-#define DATE		"27-Sep-93"
+#define VERSION		"0.8.10"
+#define DATE		"14-Oct-93"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

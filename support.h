@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.9 of 27-Sep-93
+ * This file is version 0.8.10 of 14-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -69,10 +69,10 @@ fdiv_t fdiv (Cell num, Cell denom);
 uCell u_d_div (udCell *ud, uCell denom);
 void u_d_mul (udCell *ud, uCell w, uCell c);
 
-int dig2num (Byte c, uCell *n);
+int dig2num (Byte c, uCell *n, uCell base);
 char num2dig (uCell n);
 void hold (char c);
-char *to_number (char *p, uCell *n, udCell *d);
+char *to_number (char *p, uCell *n, udCell *d, uCell base);
 int number_question (char *p, uCell n, dCell *d);
 Flag to_float (char *p, Cell n, double *f);
 
