@@ -1,0 +1,251 @@
+/* This file is version 0.7.0 of 26-Jul-93 */
+/*****************************************************************************/
+/* This is a preliminary version. It's provided for evaluation and comment   */
+/* only. It's updated weekly!						     */
+/*****************************************************************************/
+/*									     */
+/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  It is copyright Dirk Uwe Zoller 1993.				     */
+/*									     */
+/*  You are welcome to use and modify it and to copy and share it with	     */
+/*  others on disks, via e-mail, ftp or bulletin board systems		     */
+/*  PROVIDED THAT:							     */
+/*									     */
+/*	- you leave THIS MESSAGE INTACT on every file			     */
+/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
+/*	- you CHARGE NO FEE for copying it				     */
+/*	- if you choose to give away a changed version:			     */
+/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
+/*	  you started from						     */
+/*									     */
+/*  I want this system to be a working, really usable piece of software.     */
+/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
+/*  Also tell me if you would like to have more features implemented. Of     */
+/*  cause: I can't promise to implement everything.			     */
+/*  Please send your comments via internet to				     */
+/*									     */
+/*		duz@roxi.rz.fht-mannheim.de				     */
+/*									     */
+/*  Check for the latest version of this package via anonymous ftp at	     */
+/*									     */
+/*		roxi.rz.fht-mannheim.de					     */
+/*		/pub/unix/languages/ef-VERSION.tar.z			     */
+/*									     */
+/*  Thank You.								     */
+/*									     */
+/*****************************************************************************/
+/* 
+ * main.c ---	basic initializations, startup
+ * (duz 15Jul93)
+ */
+
+#include "missing.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "syserr.h"
+#include "term.h"
+#include "ef.h"
+#include "support.h"
+
+
+struct memory
+	membot,			/* start of each area */
+	memtop;			/* end of each area */
+
+struct memsiz
+	memsiz;			/* size of each area in cells */
+
+Cell *	sp;			/* the stack pointer */
+double *fp;			/* the floating point stack pointer */
+Cell *	lp;			/* pointer to local variables */
+CFA **	rp;			/* the return stack pointer */
+CFA *	ip;			/* the instruction pointer */
+CFA	w;			/* used inside the inner interpreter */
+				/* points to data area of any EXECUTEd word */
+
+struct sysvar sys;		/* all other FORTH variables */
+
+struct options option =		/* initialized with defaults */
+{
+	0,			/* verbose */
+	0,			/* quiet */
+	0,			/* debug */
+	0,			/* noterm */
+	TOTAL_SIZE,		/* total_size of system in bytes */
+	STACK_SIZE		/* stack size in cells */
+		? STACK_SIZE
+		: (TOTAL_SIZE >> 3) / sizeof (Cell),
+	FLT_STACK_SIZE		/* floating point stack size in items */
+		? FLT_STACK_SIZE
+		: (TOTAL_SIZE >> 4) / sizeof (double),
+	RET_STACK_SIZE		/* return stack size in items */
+		? RET_STACK_SIZE
+		: (TOTAL_SIZE >> 4) / sizeof (Cell),
+	MAX_FILES,		/* files */
+	ORDER_LEN,		/* length of search order */
+	LD_THREADS,		/* threads in dictionary */
+	EDITOR_IS,		/* preferred text file editor */
+	NULL,			/* blkfile */
+	NULL,			/* incfile */
+};
+
+void *
+getmem (size_t n)
+{
+	void *p = malloc (n);
+	if (p == NULL)
+		fatal ("out of memory");
+	return p;
+}
+
+/* Initialisierungen ====================================================== */
+
+static void
+allocate (Byte *p, uCell size)
+/* verteilt den gegebenen Speicher an die einzelnen Speicherbereiche */
+{
+	void *q = p + size;
+	#define ALLOC(AREA,SIZE) ( \
+		memtop.AREA = q, memsiz.AREA = SIZE, ADD (q, -(SIZE)), \
+		membot.AREA = q)
+
+	ALLOC (fil, option.max_files * sizeof (File));
+	ALLOC (tib, TIB_SIZE);
+	ALLOC (rst, option.ret_stack_size * sizeof (Cell));
+	ALLOC (fst, option.flt_stack_size * sizeof (double));
+	ALLOC (stk, option.stack_size * sizeof (Cell));
+	if ((Byte *)q < p + 0x4000)
+		fatal ("impossible memory map");
+	membot.pfa = p;
+	memtop.pfa = q;
+	memsiz.pfa = (Byte *)q - p;
+	#undef ALLOC
+}
+
+static void
+init0 (void)
+/* initialisiert Systemvariablen */
+{
+	ZERO (sys);
+	sys.s0 = memtop.stk;
+	sys.f0 = memtop.fst;
+	sys.r0 = memtop.rst;
+	sys.base = 10;
+	sys.dpl = -1;
+	sys.fprec = 6;
+	sys.dp = membot.pfa;
+	sys.tib = membot.tib;
+	sys.local = (char (*) [32])membot.stk;
+	sys.xmax = xmax;
+	sys.ymax = ymax;
+	dictionary_preload ();
+	sys.fence = sys.dp;
+	if (option.blkfile)
+		sys.file = open_file (	option.blkfile,
+					strlen (option.blkfile),
+					FMODE_RWB);
+}
+
+static void
+abosig (int sig)
+{
+	char *s = sigmsg (sig);
+	throw (-2, s, strlen (s));
+}
+
+sighdl_fp hdl [17] =
+{
+	NULL,	abosig,	NULL,	abosig,
+	NULL,	NULL,	NULL,	abosig,
+	NULL,	abosig,	abosig,	NULL,
+	NULL,	NULL,	abosig,	abosig,
+	abosig,
+};
+
+static void
+howto (char *myname)
+{
+	fprintf (stderr,
+		"Usage: %s [-befhkrsv] [file]\n"
+		"  -bFILE"	"\tuse file as block device\n"
+		"  -eNAME"	"\tname of preferred editor [%s]\n"
+		"  -fN\t"	"\tmaximum N simultaneously open files [%d]\n"
+		"  -h\t"	"\tdisplay this message and exit\n"
+		"  -kSIZE"	"\tsize of system in KBytes [%dK]\n"
+		"  -rSIZE"	"\tsize of return stack in cells [%d]\n"
+		"  -sSIZE"	"\tsize of stack in cells [%d]\n"
+		"  -v\t"	"\tverbose\n"
+		"the given file is loaded initially\n\n",
+		myname,
+		option.editor,
+		option.max_files,
+		option.total_size >> 10,
+		option.ret_stack_size,
+		option.stack_size);
+	exit (1);
+}
+
+void
+main (int argc, char *argv [])
+{
+	char *t;
+	void *p;
+
+	for (argc--, p = *argv++; argc && *(t = *argv) == '-'; argc--, argv++)
+	{
+		switch (*++t)
+		{
+		case 'b':
+			option.blkfile = ++t;
+			break;
+		case 'd':
+			option.debug = 1;
+			break;
+		case 'e':
+			option.editor = ++t;
+			break;
+		case 'f':
+			option.max_files = atoi (++t);
+			break;
+		default:
+		case 'h':
+			howto (p);
+		case 'k':
+			option.total_size = atoi (++t) << 10;
+			break;
+		case 'q':
+			option.quiet = 1;
+			break;
+		case 'r':
+			option.ret_stack_size = atoi (++t);
+			break;
+		case 's':
+			option.stack_size = atoi (++t);
+			break;
+		case 'v':
+			option.verbose = 1;
+			break;
+		}
+	}
+	if (argc)
+		option.incfile = *argv;
+	install_signal_handlers (hdl);
+	p = getmem ((size_t)option.total_size);
+	if (!option.quiet)
+	{
+		dot_version_();
+		outf ("\n\nHi there, enjoy Forth!\n\n");
+	}
+	if (!init_term ())
+	{
+		fputs ("Warning: screen control not operating!\n", stderr);
+		option.noterm = 1;
+	}
+	allocate (p, option.total_size);
+	init0 ();
+	if (option.verbose)
+		dot_memory_();
+	do_abort ();
+}

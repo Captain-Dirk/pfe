@@ -1,0 +1,47 @@
+
+These are my current plans with that system. They are divided into
+short term and long term plans. The long term plans are more or less
+vague ideas.
+
+1. Short term plans:
+
+After the following things are achieved I'll increment the version
+number of this package to 1.0:
+
+  - history function for the command line
+
+  - provide a test-suite that ensures proper operation of those
+    hundreds of words
+
+  - alternatively use curses instead of termcap which seems to be
+    missing on some systems
+
+  - finish the block editor
+
+  - a debugger
+
+  - ability to save a system state
+
+  - ability to save a set of compiled words
+
+  - independance from gcc, i.e. writing clean ANSI-C code for 64 bit
+    integer arithmetics
+
+  - some documentation
+
+
+2. Long term projects / plans / ideas:
+
+  - provide or adapt a metacompiler for a simple Forth-kernel in Forth source
+
+  - provide the ability to link (and maybe dynamically create) object
+    files created by the C-compiler. How about constructions like
+
+	:C DUP { sp++ } END-C
+    or
+	: XXX ... ;C { int i; char *p = W; .... } END-C
+
+    replacing CODE and ;CODE. (Only if it can be done in a portable way.)
+
+  - create a native code compiler, maybe by stealing the object code
+    from existing primitives that were created by the C-compiler.

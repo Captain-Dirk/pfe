@@ -1,0 +1,127 @@
+/* This file is version 0.7.0 of 26-Jul-93 */
+/*****************************************************************************/
+/* This is a preliminary version. It's provided for evaluation and comment   */
+/* only. It's updated weekly!						     */
+/*****************************************************************************/
+/*									     */
+/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  It is copyright Dirk Uwe Zoller 1993.				     */
+/*									     */
+/*  You are welcome to use and modify it and to copy and share it with	     */
+/*  others on disks, via e-mail, ftp or bulletin board systems		     */
+/*  PROVIDED THAT:							     */
+/*									     */
+/*	- you leave THIS MESSAGE INTACT on every file			     */
+/*	- you copy and share the PACKAGE AS A WHOLE only, not in parts	     */
+/*	- you CHARGE NO FEE for copying it				     */
+/*	- if you choose to give away a changed version:			     */
+/*	  clearly STATE, WHAT THESE CHANGES ARE and which original version   */
+/*	  you started from						     */
+/*									     */
+/*  I want this system to be a working, really usable piece of software.     */
+/*  If you find any bugs in it, please let me know. I'll try to fix them.    */
+/*  Also tell me if you would like to have more features implemented. Of     */
+/*  cause: I can't promise to implement everything.			     */
+/*  Please send your comments via internet to				     */
+/*									     */
+/*		duz@roxi.rz.fht-mannheim.de				     */
+/*									     */
+/*  Check for the latest version of this package via anonymous ftp at	     */
+/*									     */
+/*		roxi.rz.fht-mannheim.de					     */
+/*		/pub/unix/languages/ef-VERSION.tar.z			     */
+/*									     */
+/*  Thank You.								     */
+/*									     */
+/*****************************************************************************/
+/*
+ * efconst.h ---	constants determining size of system
+ * (duz 09Jul93)
+ */
+
+#ifndef __EFCONST_H
+#define __EFCONST_H
+
+/* Configuration defaults, change to taste */
+
+#define	TOTAL_SIZE	0x80000	/* size of system altogether */
+#define STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
+#define FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
+#define RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
+#define MAX_FILES	0x10	/* maximum number of open files */
+#define	ORDER_LEN	16	/* maximum word lists in search order */
+#define LD_LOCALS	5	/* 2^n is number of local variables allowed */
+#define LD_THREADS	4	/* 2^n is number of threads in words list */
+#define BIG_ENDIAN	0	/* 0 means byte sex like ix86, 1 like M68k */
+#define MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
+#define MIN_PAD		0x400	/* minimum free space in PAD */
+#define EDITOR_IS	"emacs"	/* preferred editor for text files */
+
+/* other constants, do not change! */
+
+#define VERSION		"0.7.0"
+#define DATE		"26-Jul-93"
+
+#ifdef TRUE
+#undef TRUE
+#endif
+
+#ifdef FALSE
+#undef FALSE
+#endif
+
+#define	TRUE		((Cell)-1)
+#define	FALSE		((Cell)0)
+
+#define	SMUDGED		0x20	/* these bits are flags in */
+#define	IMMEDIATE	0x40	/* the count byte of a definition */
+
+#define	TIB_SIZE	0x100	/* size of terminal input buffer */
+#define	BPBUF		0x400	/* bytes per block */
+
+#define	HXSTR		"%08X"
+#define	DCSTR		"%10d"
+
+#if BIG_ENDIAN		/* to assure proper arguments on stack */
+#define EXCEPTION_MAGIC	0x58435054 /* 'XCPT' exception */
+#define INPUT_MAGIC	0x5356494E /* 'SVIN' saved input */
+#else
+#define EXCEPTION_MAGIC	0x54504358
+#define INPUT_MAGIC	0x4E495653
+#endif
+
+#define MAX_LOCALS	(1<<LD_LOCALS)
+#define THREADS		(1<<LD_THREADS)
+
+/* some THROW codes */
+
+#define	THROW_ABORT		-1
+#define	THROW_ABORT_QUOTE	-2
+#define	THROW_STACK_OVER	-3
+#define	THROW_STACK_UNDER	-4
+#define	THROW_RSTACK_OVER	-5
+#define	THROW_RSTACK_UNDER	-6
+#define	THROW_ARG_TYPE		-12
+#define	THROW_UNDEFINED		-13
+#define	THROW_COMPILE_ONLY	-14
+#define	THROW_ZERO_NAME		-16
+#define	THROW_PICNUM_OVER	-17
+#define	THROW_PARSE_OVER	-18
+#define	THROW_NAME_TOO_LONG	-19
+#define	THROW_UNSUPPORTED	-21
+#define	THROW_CONTROL_MISMATCH	-22
+#define	THROW_COMPILER_NESTING	-29
+#define	THROW_INVALID_NAME	-32
+#define	THROW_BLOCK_READ	-33
+#define	THROW_BLOCK_WRITE	-34
+#define	THROW_INVALID_BLOCK	-35
+#define THROW_FILE_NEX		-38
+#define THROW_UNEXPECTED_EOF	-39
+#define	THROW_FSTACK_OVER	-44
+#define	THROW_FSTACK_UNDER	-45
+#define	THROW_CURRENT_DELETED	-47
+#define	THROW_SEARCH_OVER	-49
+#define	THROW_SEARCH_UNDER	-50
+#define THROW_IF_ELSE		-58
+
+#endif
