@@ -182,3 +182,11 @@ RUNNING `SIMPLE':                  TOOK   120 ms
 RUNNING `OUTER':                   TOOK   410 ms
 RUNNING `25 FIB':    75025         TOOK   310 ms
 RUNNING `SEARCHSP':                TOOK   350 ms
+
+Cyrix 6x86MX PR300 (233 MHz M2) in Asus TX97E, FreeBSD
+------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK   250 ms
+RUNNING `SIMPLE':                  TOOK    93 ms
+RUNNING `OUTER':                   TOOK   304 ms
+RUNNING `25 FIB':    75025         TOOK   242 ms
+RUNNING `SEARCHSP':                TOOK   242 ms

@@ -21,11 +21,11 @@ Less regularly or some time ago I successfully used it on:
 		( S" MAX-D" ENVIRONMENT? DROP D.
 		  39614081238685424727357390847 ok :-)
 
-Others ran it on SGI with IRIX, SunOS (but not Solaris 2.3 on Sparc),
-DomainOS, Xenix and other Intel based System V unices.
-Any reasonably up to date Unix system with a true ANSI-C compiler
-should do it with little changes. Please report any problems, I'll try
-to make it easier for you if you do!
+Others ran it on SGI with IRIX, SunOS (but not Solaris 2.3 on Sparc,
+later Solaris versions work again), DomainOS, Xenix and other Intel
+based System V unices.  Any reasonably up to date Unix system with a
+true ANSI-C compiler should do it with little changes. Please report
+any problems, I'll try to make it easier for you if you do!
 
 A configuration script is provided in src/config.sh.
 
