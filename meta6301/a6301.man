@@ -1,0 +1,67 @@
+The "manual on one page" for the HD6301 Assembler
+RCS: $Id: a6301.man,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
+The assembler module is quiet stable. It's more or less the
+CPU8080.BLK from Laxen&Perry F83 for CP/M file modified for HD6301
+mnemonics/instructions. Hence it's implemented in a trditional way.
+It uses some kind of POSTFIX notation, i.e. operands stay before the
+instruction they belong to, e.g.: write 0 ,X LDS instead of LDS X,0 or
+LDS X+0 or something like that.  Operands must be seperated by
+spaces. The accumulators A and B are also operands even ,X denoting
+indexed addressing and # denoting immediate addressing . There is no
+special prefix for Zero Page addressing instead the assembler
+automaticly chose it if the address permit it, i.e. is smaller than
+256.
+
+For defining a primitive use CODE name . The definition is finnished
+by either END-CODE or C; - they do the same.
+
+You can use LABEL name to start assembling without generate a
+primitive word, instead a CONSTANT named name is generated. It's value
+is the address of the code after LABEL
+
+Inside a CODE definition or after a LABEL you may use FORTH words for
+address calculations, e.g.: R0 1+ STAB stores ACC. B in the address
+lying on top of stack, if R0 is constant 80, it's 81 - easy.
+
+You may create 'MACROS' simply by create a FORTH definition, e.g.:
+LABEL >NEXT 
+... some code e.g.: the inner interpreter ...
+: NEXT 
+	>NEXT  \ returns the address
+	129 C, \ store op-code for JMP
+	, ;	\ store the address
+...
+CODE DUP \ starts code definition
+	TSX
+	0,X LDX
+	PSHX
+	NEXT \ create the code for jumping to the inner interpreter 
+C; 
+
+
+The controlling words IF ELSE THEN BEGIN WHILE REPEAT UNTIL AGAIN may
+also be seen as 'MACROS'. IF , WHILE and UNTIL expect the opcode for a
+conditional branch on the stack , it's ordinary put onto the stack by
+one of the testing words CC execute if carry clear, so branch on carry
+set, CS vice versa, 0<= execute if less or equal zero, so branch if
+Z-flag and N-flag are reset etc. .
+
+
+Beside the postfix notation there are some syntax differences between
+the one used by this assembler and the one used in the manual to the
+processor :
+
+There is no TSTA mnemonic, instead use TST with the operand A: A TST .
+This may be seen as rule for all this instructions which work with any
+addressing mode.
+ 
+Exception: STAA STAB
+
+Note : there are no ( see below ) two-operand instructions like 2 ,X A
+ADD ( ADD A,X+2 ), instead in those cases there are two mnemonics ADDA
+and ADDB: 2 ,X ADDA .  The HD6301 extensions AIM OIM EIM TIM - And,
+or, xor, test immediate,zero_page_memory - are two-operand
+instructions hurting the rule above.  
+
+Syntax: # value zero_page_address AIM

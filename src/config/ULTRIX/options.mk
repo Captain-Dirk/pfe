@@ -1,6 +1,7 @@
 #
-# ULTRIX/options.mk ---	Part of Makefile for PFE, compiler options on ULTRIX
+# ULTRIX/options.mk ---	Part of Makefile for PFE, compiler options on ULTRIX.
 #
+# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
@@ -26,7 +27,7 @@ STRIP	= -s
 OPTIONS	= -D_BSD -DHAVE_SELECT -DUSE_TERMCAP
 TERM_O	= termunix$o
 SYS_O	= unix$o
-LFLAGS	= 
+LFLAGS	=
 LIBS	= -ltermlib -lm
 
 

@@ -2,6 +2,7 @@
 \ test/exception.4th --- tests the exception word set
 \ (duz 10Aug93)
 \
+\ $Id: exceptn.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 CR .( exception words) CR .(    )
 

@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * support.c ---      Subroutines for the Forth-System
+/*-
+ * support.c ---	Subroutines for the Forth-System.
  * (duz 09Jul93)
+ *
+ * $Id: support.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
  */
 
 #include "forth.h"
@@ -632,7 +606,7 @@ happy:
 #if defined USE_STRTOD		/* most systems have good strtod */
 
 static int
-to_float (char *p, Cell n, double *r)
+to_float (const char *p, Cell n, double *r)
 {
   char buf[80], *q;
 
@@ -653,7 +627,7 @@ to_float (char *p, Cell n, double *r)
 #else				/* but some haven't */
 
 static int
-to_float (char *p, Cell n, double *r)
+to_float (const char *p, Cell n, double *r)
 {
   enum state 			/* states of the state machine */
   {
@@ -1680,7 +1654,7 @@ typedef struct			/* jumpbuf is a jmp_buf enhanced by */
 }
 jumpbuf;
 
-Code (jump)			/* longjmp via (jumpbuf*) following inline */
+Code (jump) /*NORETURN*/	/* longjmp via (jumpbuf*) following inline */
 {				/* purpose: stop the inner interpreter */
   jumpbuf *buf = (jumpbuf *) *ip;
 
@@ -1778,7 +1752,7 @@ void (*execute) (Xt xt) = normal_execute;
 
 code (interpret)
 {
-  char *s, *p;
+  const char *s, *p;
   int len;
   dCell d;
   double f;
@@ -1962,6 +1936,9 @@ unnest_input (Iframe *p)
 /* QUIT, ABORT and exception handling					*/
 /************************************************************************/
 
+static void do_quit (void) NORETURN;
+static void show_error (char *fmt,...) NORETURN;
+
 jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which longjmp() */
 jmp_buf abort_dest;		/* here thus C-stack gets cleaned up too */
 
@@ -2131,7 +2108,7 @@ throw_msg (int id, char *msg)
     {
       /* Signals, see signal.c, those not handled and not fatal lead
          to THROW */
-      char sigmsg [0x80];
+      char sigmsg[0x80];
       strcpy (sigmsg, msg);
       sprintf (msg, "Received signal %d, %s", -256 - id, sigmsg);
     }
@@ -2287,10 +2264,9 @@ init_dictionary (Dict *dict, uCell size)
   if (option.pferc_file)
     {
       char pferc [PATH_LENGTH];
-      if (*option.pferc_file == '~')
-	strcat (pferc, get_home_dir (option.pferc_file, pferc));
-      else
-	strcpy (pferc, option.pferc_file);
+      expand_filename (option.pferc_file,
+		       option.incpaths, option.incext,
+		       pferc);
       if (access (pferc, R_OK) == 0)
 	included (pferc, strlen (pferc));
     }

@@ -1,3 +1,5 @@
+@c $Id: forth-idx.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Forth Words Index, Concept Index, Variables Index, Top
 @unnumbered Forth Words Index
 @printindex fn

@@ -1,0 +1,42 @@
+-gnu -bad -sob
+-c33 -cp33 -cd33
+-sc
+-psl
+-T FILE
+-T fpos_t
+-T size_t
+-T Cell
+-T uCell
+-T dCell
+-T udCell
+-T hCell
+-T pCode
+-T Xt
+-T fdiv_t
+-T udiv_t
+-T Cell_map
+-T Byte
+-T WORD
+-T Head
+-T Wordl
+-T File
+-T Dict
+-T Input
+-T Iframe
+-T Except
+-T Decomp
+-T Semant
+-T Seman2
+-T ushrt
+-T Word
+-T Words
+-T preloadList
+-T jumpbuf
+-T tmode
+-T control_word
+-T SigHdl
+-T Siginfo
+-T HHeader
+-T HRecord
+-T Path
+-T Node

@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * debug.c ---        analyze compiled code
+/*-
+ * debug.c ---		Analyze compiled code.
  * (duz 26Aug93)
+ *
+ * $Id: debug.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
  */
 
 #include "forth.h"
@@ -55,8 +29,8 @@ static int debugging, level, maxlevel;
 static long opcounter;
 static short locals[10];
 
-static Xt *
-decompile_word (Xt *ip, char *p, Decomp *d)
+static const Xt *
+decompile_word (const Xt *ip, char *p, Decomp *d)
 {
   static Decomp default_style = {SKIPS_NOTHING, 0, 0, 0, 0, 0};
   Xt xt = *ip++;
@@ -164,7 +138,7 @@ decompile_word (Xt *ip, char *p, Decomp *d)
 }
 
 static void
-decompile_rest (Xt *ip, int nl, int indent)
+decompile_rest (const Xt *ip, int nl, int indent)
 {
   char buf[0x80];
   Seman2 *s;
@@ -202,7 +176,7 @@ decompile_rest (Xt *ip, int nl, int indent)
 }
 
 void
-decompile (char *nfa, Xt xt)
+decompile (const char *nfa, Xt xt)
 {
   char buf[80];
 
@@ -502,9 +476,7 @@ debug_does_defined_runtime (void)
 
 Code (debug)
 {
-  Xt xt;
-
-  tick (&xt);
+  Xt xt = name_from (find_word());
   if (*xt == debug_colon_runtime ||
       *xt == debug_does_defined_runtime)
     return;
@@ -518,9 +490,7 @@ Code (debug)
 
 Code (no_debug)
 {
-  Xt xt;
-
-  tick (&xt);
+  Xt xt = name_from (find_word ());
   if (*xt == debug_colon_runtime)
     *xt = colon_runtime;
   else if (*xt == debug_does_defined_runtime)

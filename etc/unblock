@@ -1,9 +1,10 @@
 #!/bin/sh
 #
-# unblock ---	converts forth block files to text files.
+# unblock ---	Converts forth block files to text files.
 #
 # (duz 23May94)
 #
+# $Id: unblock,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 ddopts="conv=unblock bs=64 cbs=64"
 

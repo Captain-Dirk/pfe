@@ -1,10 +1,12 @@
-# floating.hlp  
+# floating.hlp
 #
 #               floating and floating-ext wordsets
 #
 # L.C. Benschop 24 sep 1994.
 #
 # In all stack comments, floats are assumed to be on a separate stack.
+#
+# $Id: floating.hl-,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 
 : >FLOAT ( c-addr u --- true|false ) ( F: --- r| ) [FLOATING]
@@ -14,12 +16,12 @@ flag and r are returned, otherwise only false is returned.
 
 If the string consists of all blanks, it is converted to zero.
 
-The number may start with an optional plus or minus sign. It must 
+The number may start with an optional plus or minus sign. It must
 contain at least one digit, either before or after the point.
-The decimal point is optional. The number may end with an exponent part, 
+The decimal point is optional. The number may end with an exponent part,
 which starts with one of the letters E, e, D or d. This is followed
 by an optional plus or minus sign, followed by zero or more digits.
-The exponent letter may be omitted if the exponent sign is present. 
+The exponent letter may be omitted if the exponent sign is present.
 If there are no digits in the exponent part, it is treated as zero.
 
 
@@ -66,8 +68,8 @@ flag is true if and only if r1 is less than f2.
 
 : F>D ( --- d ) ( F: r --- )                      [FLOATING]
 Convert the integer portion of r to double, discard the fractional part.
-If r is outside the range of double numbers, there is an 
-ambiguous condition.  
+If r is outside the range of double numbers, there is an
+ambiguous condition.
 
 
 : F@  ( f-addr --- ) ( F: --- r )                 [FLOATING]
@@ -75,7 +77,7 @@ Fetch the value r from address f-addr.
 
 
 : FALIGN ( --- )                                  [FLOATING]
-Adjust the data space pointer such that it points to a 
+Adjust the data space pointer such that it points to a
 float-aligned address.
 
 
@@ -85,8 +87,8 @@ addr.
 
 
 : FCONSTANT ( "<spaces>name" --- ) ( F: r --- )   [FLOATING]
-Parse name delimited by space and create a definition for name that, 
-when executed, pushes  r onto the floating point stack. 
+Parse name delimited by space and create a definition for name that,
+when executed, pushes  r onto the floating point stack.
 
 name execution: ( F: --- r )
 
@@ -106,14 +108,14 @@ Duplicate the top element of the floating point stack.
 : FLITERAL                                        [FLOATING]
 Using FLITERAL while interpreting is an error.
 
-Compilation: ( F: r --- )  
-FLITERAL is an immediate word. Append the following runtime behavior 
+Compilation: ( F: r --- )
+FLITERAL is an immediate word. Append the following runtime behavior
 to the current definition.
 
 Runtime:     ( F: --- r )
 
 
-: FLOAT+  ( f-addr1 --- f-addr2 )                [FLOATING] 
+: FLOAT+  ( f-addr1 --- f-addr2 )                [FLOATING]
 Increment f-addr1 by the size of one floating point number.
 
 
@@ -147,7 +149,7 @@ Rotate the three top numbers on the floating point stack.
 
 
 : FROUND  ( F: r1 --- r2 )                       [FLOATING]
-Round r1 to the nearest integer. If r1 is exactly halfway 
+Round r1 to the nearest integer. If r1 is exactly halfway
 between to integers, the even integer is chosen.
 
 
@@ -158,40 +160,40 @@ Swap the two top numbers on the floating point stack.
 : FVARIABLE ( "<spaces>name" --- )               [FLOATING]
 Parse name delimited by spaces and create a definition for name that
 pushes f-addr onto the stack. f-addr is the address of a reserved data
-space where a floating point number may be stored. 
+space where a floating point number may be stored.
 
-name execution: ( --- f-addr )                 
+name execution: ( --- f-addr )
 
 
 : REPRESENT ( c-addr u --- n flag1 flag2 ) ( F: r --- ) [FLOATING]
-Convert r to a decimal character representation and place that at 
-c-addr. The representation consists of the u most significant digits, 
-the first of which is nonzero; only if r=0, the representation consists 
+Convert r to a decimal character representation and place that at
+c-addr. The representation consists of the u most significant digits,
+the first of which is nonzero; only if r=0, the representation consists
 of all zeros. flag2 is true if r is in the range of convertible numbers.
 flag1 is true if r is negative. n is the decimal exponent of r. n=0
-if abs(r) is greater than or equal to 0.1 and less than 1.0.  
+if abs(r) is greater than or equal to 0.1 and less than 1.0.
 
-r is rounded to the nearest number that can be represented in u 
-significant digits prior to conversion; n reflects the situation after 
+r is rounded to the nearest number that can be represented in u
+significant digits prior to conversion; n reflects the situation after
 rounding.
 
-If flag2 is false, then n, flag1 and the string at c-addr are 
+If flag2 is false, then n, flag1 and the string at c-addr are
 implementation-defined. The string at c-addr always consists of graphic
-ASCII characters.  
+ASCII characters.
 
 BASE must contain 10, else there is an ambiguous condition.
 
 
 : DF!  ( df-addr --- ) ( F: r --- )              [FLOATING EXT]
-Store r at df-addr as an IEEE double precision number. If 
-r has more significant bits than the IEEE double precision number, 
+Store r at df-addr as an IEEE double precision number. If
+r has more significant bits than the IEEE double precision number,
 it is rounded to the nearest such number. If r is outside the range
 of IEEE double precision numbers, there is an ambiguous condition.
 
 
 : DF@  ( df-addr --- ) ( F: --- r )              [FLOATING EXT]
 Fetch the double precision number stored at df-addr and convert
-it to r. If the IEEE double precision number has more significant 
+it to r. If the IEEE double precision number has more significant
 bits than r, it is rounded to the nearest floating point value.
 If the IEEE double precision number is outside the range of
 floating point numbers, there is an ambiguous condition.
@@ -213,7 +215,7 @@ floating point number.
 
 
 : DFLOATS   ( n1 --- n2 )                        [FLOATING EXT]
-Convert number of IEEE double precision floating point numbers 
+Convert number of IEEE double precision floating point numbers
 to the size in address units.
 
 
@@ -234,7 +236,7 @@ Compute the absolute value of r1.
 
 
 : FACOS ( F: r1 --- r2 )                         [FLOATING EXT]
-Compute the inverse cosine of r1 in radians. abs(r1) must not be 
+Compute the inverse cosine of r1 in radians. abs(r1) must not be
 greater than 1.0, else there is an ambiguous condition.
 
 
@@ -248,7 +250,7 @@ Raise ten to the power of r1 (inverse logarithm).
 
 
 : FASIN ( F: r1 --- r2 )                         [FLOATING EXT]
-Compute the inverse sine of r1 in radians. abs(r1) must not be 
+Compute the inverse sine of r1 in radians. abs(r1) must not be
 greater than 1.0, else there is an ambiguous condition.
 
 
@@ -283,7 +285,7 @@ Compute the hyperbolic cosine of r1.
 : FE.   ( F: r --- )                            [FLOATING EXT]
 Display r in engineering format, which is similar to scientific
 format, but where the significand lies between 1.0 and 1000.0 and
-where the decimal exponent is a multiple of 3. 
+where the decimal exponent is a multiple of 3.
 
 If BASE does not contain 10 or if the character string representation
 is larger than the pictured number output buffer, there is an
@@ -295,11 +297,11 @@ Raise e to the power of r1 (inverse natural logarithm).
 
 
 : FEXPM1 ( F: r1 --- r2 )                        [FLOATING EXT]
-Raise e to the power of r1 and subtract one. 
+Raise e to the power of r1 and subtract one.
 
 
 : FLN ( F: r1 --- r2 )                           [FLOATING EXT]
-Compute the natural logarithm of r1. r1 must be greater than zero, 
+Compute the natural logarithm of r1. r1 must be greater than zero,
 else there is an ambiguous condition.
 
 
@@ -317,7 +319,7 @@ else there is an ambiguous condition.
 Display r in scientific format with a trailing space. The
 number starts with an optional minus sign, followed by a digit, a
 decimal point, more digits, the letter E, an optional minus sign
-and the digits of the decimal exponent. 
+and the digits of the decimal exponent.
 
 If BASE does not contain 10 or if the character string representation
 is larger than the pictured number output buffer, there is an
@@ -336,7 +338,7 @@ r1 is the angle in radians. r2 is the sine and r3 the cosine.
 Compute the hyperbolic sine of r1.
 
 
-: FSQRT   ( F: r1 --- r2 )                       [FLOATING EXT]  
+: FSQRT   ( F: r1 --- r2 )                       [FLOATING EXT]
 Compute the square root of r1. If r1 is less than zero, there is
 an ambiguous condition.
 
@@ -352,10 +354,10 @@ Compute the hyperbolic tangent of r1.
 
 : F~      ( --- flag ) ( r1 r2 r3 --- )          [FLOATING EXT]
 flag is true if and only if r1 and r2 are sufficiently close within
-the tolerance r3. If r3>0, then r3 is an absolute tolerance 
+the tolerance r3. If r3>0, then r3 is an absolute tolerance
 (absolute difference between r1 and r2 must not be more than r3). If
 r3=0, then r1 and r2 must be exactly equal. If r3<0, it is a relative
-tolerance (difference between r1 and r2 must not be more than 
+tolerance (difference between r1 and r2 must not be more than
 r3*(r1+r2) ).
 
 
@@ -368,15 +370,15 @@ Set the number of significant digits used by F, FE. and FS.
 
 
 : SF!  ( sf-addr --- ) ( F: r --- )              [FLOATING EXT]
-Store r at sf-addr as an IEEE single precision number. If 
-r has more significant bits than the IEEE single precision number, 
+Store r at sf-addr as an IEEE single precision number. If
+r has more significant bits than the IEEE single precision number,
 it is rounded to the nearest such number. If r is outside the range
 of IEEE single precision numbers, there is an ambiguous condition.
 
 
 : SF@  ( sf-addr --- ) ( F: --- r )              [FLOATING EXT]
 Fetch the single precision number stored at sf-addr and convert
-it to r. If the IEEE single precision number has more significant 
+it to r. If the IEEE single precision number has more significant
 bits than r, it is rounded to the nearest floating point value.
 If the IEEE single precision number is outside the range of
 floating point numbers, there is an ambiguous condition.
@@ -398,5 +400,5 @@ floating point number.
 
 
 : SFLOATS   ( n1 --- n2 )                        [FLOATING EXT]
-Convert number of IEEE single precision floating point numbers 
+Convert number of IEEE single precision floating point numbers
 to the size in address units.

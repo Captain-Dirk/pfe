@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * dblsub.c ---       Subroutines for double number (64 Bit) arithmetics.
+/*-
+ * dblsub.c ---		Subroutines for double number (64 Bit) arithmetics.
  * (duz 16Jul93)
+ *
+ * $Id: dblsub.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
  */
 
 #include "forth.h"
@@ -61,21 +35,21 @@ madd (dCell * a, Cell b)	/* add b to a */
 {
   uCell c;			/* carry */
 
-  D3 (*a) = c  = (uCell) D3 (*a) + W1 (b); c >>= HALFCELL;
-  D2 (*a) = c += (uCell) D2 (*a) + W0 (b); c >>= HALFCELL;
-  D1 (*a) = c += (uCell) D1 (*a);	   c >>= HALFCELL;
-  D0 (*a) = c +  (uCell) D0 (*a);
+  D3 (*a) = c  = (uCell)D3 (*a) + W1 (b); c >>= HALFCELL;
+  D2 (*a) = c += (uCell)D2 (*a) + W0 (b); c >>= HALFCELL;
+  D1 (*a) = c += (uCell)D1 (*a);	   c >>= HALFCELL;
+  D0 (*a) = c +  (uCell)D0 (*a);
 }
 
 void
-dadd (dCell * a, dCell * b)	/* add b to a */
+dadd (dCell * a, dCell *b)	/* add b to a */
 {
   uCell c;			/* carry */
 
-  D3 (*a) = c  = (uCell) D3 (*a) + D3 (*b); c >>= HALFCELL;
-  D2 (*a) = c += (uCell) D2 (*a) + D2 (*b); c >>= HALFCELL;
-  D1 (*a) = c += (uCell) D1 (*a) + D1 (*b); c >>= HALFCELL;
-  D0 (*a) = c +  (uCell) D0 (*a) + D0 (*b);
+  D3 (*a) = c  = (uCell)D3 (*a) + D3 (*b); c >>= HALFCELL;
+  D2 (*a) = c += (uCell)D2 (*a) + D2 (*b); c >>= HALFCELL;
+  D1 (*a) = c += (uCell)D1 (*a) + D1 (*b); c >>= HALFCELL;
+  D0 (*a) = c +  (uCell)D0 (*a) + D0 (*b);
 }
 
 void
@@ -83,10 +57,10 @@ dsub (dCell * a, dCell * b)	/* subtract b from a */
 {
   Cell c;			/* carry */
 
-  D3 (*a) = c  = (Cell) D3 (*a) - (Cell) D3 (*b); c >>= HALFCELL;
-  D2 (*a) = c += (Cell) D2 (*a) - (Cell) D2 (*b); c >>= HALFCELL;
-  D1 (*a) = c += (Cell) D1 (*a) - (Cell) D1 (*b); c >>= HALFCELL;
-  D0 (*a) = c +  (Cell) D0 (*a) - (Cell) D0 (*b);
+  D3 (*a) = c  = (Cell)D3 (*a) - (Cell)D3 (*b); c >>= HALFCELL;
+  D2 (*a) = c += (Cell)D2 (*a) - (Cell)D2 (*b); c >>= HALFCELL;
+  D1 (*a) = c += (Cell)D1 (*a) - (Cell)D1 (*b); c >>= HALFCELL;
+  D0 (*a) = c +  (Cell)D0 (*a) - (Cell)D0 (*b);
 }
 
 void
@@ -94,10 +68,10 @@ dnegate (dCell * a)		/* negate a */
 {
   Cell c;			/* carry */
 
-  D3 (*a) = c = -(Cell) D3 (*a); c >>= HALFCELL;
-  D2 (*a) = c -= (Cell) D2 (*a); c >>= HALFCELL;
-  D1 (*a) = c -= (Cell) D1 (*a); c >>= HALFCELL;
-  D0 (*a) = c -  (Cell) D0 (*a);
+  D3 (*a) = c = -(Cell)D3 (*a); c >>= HALFCELL;
+  D2 (*a) = c -= (Cell)D2 (*a); c >>= HALFCELL;
+  D1 (*a) = c -= (Cell)D1 (*a); c >>= HALFCELL;
+  D0 (*a) = c -  (Cell)D0 (*a);
 }
 /* *INDENT-ON */
 
@@ -130,8 +104,8 @@ ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 	  uCell q = (uCell) W1 (a) * W0 (b);
 	  res.hi = (uCell) W0 (a) * W0 (b);
 	  /* *INDENT-OFF* */
-	  D2 (res)  = c  = (uCell) D2 (res) + W1 (p) + W1 (q); c >>= HALFCELL;
-	  D1 (res)  = c += (uCell) D1 (res) + W0 (p) + W0 (q); c >>= HALFCELL;
+	  D2 (res)  = c  = (uCell)D2 (res) + W1 (p) + W1 (q); c >>= HALFCELL;
+	  D1 (res)  = c += (uCell)D1 (res) + W0 (p) + W0 (q); c >>= HALFCELL;
 	  /* *INDENT-ON */
 	  D0 (res) += c;
 	}
@@ -144,7 +118,7 @@ ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 	{
 	  p = (uCell) W1 (a) * W0 (b);
 	three:
-	  D2 (res) = c = (uCell) D2 (res) + W1 (p); c >>= HALFCELL;
+	  D2 (res) = c = (uCell)D2 (res) + W1 (p); c >>= HALFCELL;
 	  D1 (res) = c + W0 (p);
 	  D0 (res) = 0;
 	}

@@ -3,6 +3,7 @@
 \
 \ (duz 22May94)
 \
+\ $Id: defer-is.4th,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 \ =======================================================================
 \ F83-like DEFER and IS for vectorized execution

@@ -2,6 +2,8 @@
 # This termcap entry is modified from the one in the slackware distribution.
 # pfe's command line editing works fine with this.
 #
+# $Id: termcap.xterm,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+#
 xterm|vs100|xterm terminal emulator (X window system):\
 	:do=^J:le=^H:ho=\E[H:\
 	:co#80:li#65:cl=\E[H\E[2J:bs:am:cm=\E[%i%d;%dH:nd=\E[C:up=\E[A:\

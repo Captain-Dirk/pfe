@@ -1,0 +1,193 @@
+( XDR test code   )
+(
+ xrdr    reads a file using XDR and sends it to the screen
+ xwrt    writes a file using XDR
+
+ To use XDR with TCP/IP sockets, just replace the OPEN/OPEN-CREATE lines
+ below with the appropriate SOPEN line. Nothing else needs to be changed.
+
+)
+ 
+VARIABLE fh
+32 CONSTANT bufsize
+CREATE buffer bufsize ALLOT
+
+
+: Read-String ( fh -- )           \ read a counted string
+
+        DUP buffer BYTES_PER_XDR_UNIT read      \ read the byte count
+                                                \ this count INCLUDES the byte count
+	0< ABORT" read failure (1) "
+
+
+        \ read the character data into the buffer after the count
+        \ note the use of XDR->UI to determine how many bytes to read
+	\ (XDR->UI - BYTES_PER_XDR_UNIT).
+        \ For XDR counted strings, the byte count includes the space for
+        \ the byte count itself.
+
+        buffer BYTES_PER_XDR_UNIT + XDR->UI BYTES_PER_XDR_UNIT - read
+
+
+	DUP 0< ABORT" read failure (2) "
+
+
+        pad SWAP XDR->STR      \ convert the data to a Forth string
+
+        TYPE
+
+;
+
+: Read-CString ( fh -- )           \ read a counted string
+
+        DUP buffer BYTES_PER_XDR_UNIT read         \ read the byte count
+
+	0< ABORT" read failure (1) "
+
+
+        \ read the data, note that the byte count is incremented by one in
+        \ order to account for the terminating NULL which must be read.
+	\ So the number of bytes to read is XDR->UI + 1
+
+        buffer BYTES_PER_XDR_UNIT + XDR->UI 1+ read
+
+
+	DUP 0< ABORT" read failure (2) "
+
+        DUP . ." characters read, now converting " CR
+
+        pad SWAP XDR->CSTR      \ convert the data to a Forth string
+
+        TYPE
+
+;
+
+: xrdr ( str_addr count -- )
+
+         O_RDONLY open fh !
+
+	fh @ 0< ABORT" unable to open file "
+
+
+        buffer bufsize XDR_DECODE XDR-BUFFER-INIT
+
+        ( now read in integer, a float, a double float and another integer )
+        fh @ buffer BYTES_PER_XDR_UNIT read
+
+        0< ABORT" read failure "
+
+
+        XDR->I .          
+
+        fh @ buffer BYTES_PER_XDR_UNIT read
+
+        0< ABORT" read failure "
+
+
+        XDR->SF F.         
+
+        fh @ buffer BYTES_PER_XDR_UNIT read
+
+        0< ABORT" read failure "
+
+
+        XDR->F F.          
+
+
+        fh @ buffer BYTES_PER_XDR_UNIT read
+
+        0< ABORT" read failure "
+
+
+        XDR->I .           
+
+
+        \ now read a counted string
+	fh @ Read-String
+
+        CR
+
+	fh @ Read-CString
+
+        CR
+
+        fh @ buffer BYTES_PER_XDR_UNIT read
+
+        0< ABORT" read failure "
+
+
+        XDR->I .           
+
+        fh @ close DROP
+
+;
+
+
+: xwrt ( str_addr count -- )
+
+         O_WRONLY O_CREAT OR  438  open-create fh !      \ 438 = octal 666, rwrwrw
+
+	fh @ 0< ABORT" unable to open file "
+
+
+        buffer bufsize XDR_ENCODE XDR-BUFFER-INIT
+
+        ( now write integer, a float, a double float and another integer )
+	." Writing to the file:  1234 3.14159 2.71828 -5678 "
+
+	1234 I->XDR
+        fh @ buffer BYTES_PER_XDR_UNIT write
+
+        0< ABORT" write failure "
+
+	3.14159E SF->XDR
+        fh @ buffer BYTES_PER_XDR_UNIT write
+
+        0< ABORT" write failure "
+
+
+	2.71828E F->XDR
+
+        fh @ buffer BYTES_PER_XDR_UNIT write
+
+        0< ABORT" write failure "
+
+
+        -5678 I->XDR
+
+        fh @ buffer BYTES_PER_XDR_UNIT write
+
+        0< ABORT" write failure "
+
+        \ now write a counted string
+        s" XDR and Forth" STR->XDR
+     
+        fh @ buffer ROT write
+
+        CR
+        . ."  byte string (including count) 'XDR and Forth' written "
+
+
+	\ now write a counted string as a C string
+	s" This is a C string" CSTR->XDR
+        fh @ buffer ROT write
+
+         
+         CR
+
+        . ."  byte string (including count) 'This is a C string' written " CR
+
+
+	\ write one more integer for good measure
+        21845         ." Finally writing 21845 " CR
+	I->XDR
+
+        fh @ buffer BYTES_PER_XDR_UNIT write
+
+        0< ABORT" write failure "
+
+         fh @ close DROP
+
+;
+
+

@@ -1,0 +1,13 @@
+#!/bin/sh
+#
+# finish-script
+#
+# $Id: finish,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+#
+# Haengt vor die gegebene Datei $1 den trallala-Header und ersetzt
+# Versionsnummer und Datum durch die aktuellen Werte $2 und $3.
+# Abspeicherung im Verzeichnis pfe-$2
+#
+
+cat trallala $1 | sed "s/X\.X\.Xx/$2/
+s/DD-Mon-YY/$3/" > pfe-$2/$1

@@ -1,0 +1,387 @@
+$Id: Readme.efc,v 1.1.1.1 1997/01/19 20:28:47 duz Exp $ -*- indented-text -*-
+
+	Documentation for Low-Level I/O, TCP/IP I/O and XDR V1.0 for PFE.
+
+
+	The low level I/O functions OPEN, OPEN-CREATE, CLOSE, READ,
+	WRITE and LSEEK are implemented in the file 'mine.c'.  If
+	TCP/IP sockets are also wanted, then the macro OPTIONS in the
+	Makefile must include -DTCP, this will add the words SOPEN,
+	LISTEN, and SOCKET-ACCEPT.  The Forth interface to these is
+	also in 'mine.c'.
+
+
+	If you want to compile these into your version of PFE Forth,
+	then you need to change the OPTS line in the Makefile to one
+	of the following,
+
+	For just low level I/O
+			-- no changes.
+
+	For low level I/O and TCP/IP sockets
+			-- add -DTCP to OPTS, e.g., OPTS = -DTCP
+
+        For low level I/O, TCP/IP sockets and XDR
+			-- add -DTCP and -DUSE_XDR to OPTS, e.g.,
+
+				OPTS = -DTCP -DUSE_XDR
+
+
+	Next merge the file 'mine.c' with your current version of
+	'yours.c'.
+
+	Then build Forth as usual.
+
+
+
+	The glossary for the additional words.
+
+
+	OPEN ( str_addr count flag_int -- handle )
+
+	This word implements the system function open().  Opens the
+	named file according to the INTEGER value of the mode.  The
+	flag value is usually defined in fcntl.h according to the
+	following (the values given here are typical, but not
+	necessarily universal).
+
+
+     0		O_RDONLY            open for reading only
+
+     1		O_WRONLY            open for writing only
+
+     2		O_RDWR              open for reading and writing
+
+     4		O_NDELAY            do not block on open
+
+     010	O_APPEND            append on each write
+
+     00400	O_CREAT             create file if it does not exist
+
+     01000	O_TRUNC             truncate size to 0
+
+     02000	O_EXCL              error if create and file exists
+
+
+	These values are defined in the file 'fcntl.fo'.
+
+
+	On return OPEN leaves the integer file descriptor on the
+	stack.  This value is negative if the open failed.
+
+
+
+	OPEN-CREATE ( str_addr count flag_int mode_int -- handle )
+
+	Does the same as OPEN with the flag set to O_CREAT, but
+	provides for an additional parameter to set the file
+	permissions. Using O_CREAT as part of the flag value is
+	harmlessly redundant.
+
+
+
+	CLOSE ( handle -- status )
+
+	This word implements the system function close().
+
+	Closes a file referenced by the file descriptor.  The status
+	flag is zero if successful, and -1 if it failed.
+
+
+
+	WRITE ( addr nbytes handle -- status )
+
+	This word implements the system function write().
+
+	Writes to a file referenced by the file descriptor, 'handle'.
+	The start of the data to write is at 'addr' and there are
+	'nbytes' bytes to write.  On return 'status' is the number of
+	bytes successfuly written, or a -1 on failure.
+
+
+
+	READ ( addr nbytes handle -- status )
+
+	This word implements the system function read().
+
+	Reads from a file referenced by the file descriptor, 'handle'.
+	The start of the data to destination is at 'addr' and there
+	are 'nbytes' bytes to read.  On return 'status' is the number
+	of bytes successfuly read.  If the status value is zero, then
+	end-of-file has been reached.  If the status is negative, then
+	an error occurred.
+
+
+
+        LSEEK ( offset whence handle -- status )
+
+	This word implements the system function lseek().
+
+	Sets the file pointer to 'offset' bytes according to the value
+	of 'whence' according to:
+
+
+          If whence is L_SET, the pointer is set to offset bytes.
+
+          If whence is L_INCR, the pointer is set to its current
+          location plus offset.
+
+          If whence is L_XTND, the pointer is set to the size of
+          the file plus offset.
+
+	The typical (but not universal) values of the whence constants
+	are,
+
+        0   L_SET             ( also known as   SEEK_SET )
+        1   L_INCR            ( also known as   SEEK_CUR )
+        2   L_XTND            ( also known as   SEEK_END )
+
+
+	These values are also defined in 'fnctl.fo'
+
+
+	LSEEK returns the pointer location in bytes from the beginning
+	of the file if it succeeds.  On a failure the status value is -1
+	(in which case the file pointer is unchanged).
+	NOTE: offset and status are 'off_t' data types, it is presumed
+	that this data type will fit into a single cell.
+
+
+	The following words are part of the TCP/IP interface
+
+
+
+	SOPEN ( str_addr count socket type -- handle )
+
+	This word encapsulates calls to several system functions in
+	order to set up a TCP/IP connection as either a client or a
+	server.  It was written so that opening a TCP/IP socket is
+	just about as simple as opening a file.
+
+
+	As a client 'str_addr' and 'count' represent the counted
+	string that has the name of the server that the client wishes
+	to contact.  'socket' is the TCP/IP socket that the server is
+	using.  For clients, 'type' is just the number 0.
+
+	As a server 'str_addr' and 'count' are 0 values.  The value of
+	'socket' is the TCP/IP socket number that this server will use
+	to service requests.  For servers, 'type' is the number 1.
+
+
+	In either case, the returned value on the stack is -1 if an
+	error occurred.  If the stack value is > 0, then it is used
+	exactly like a file handle for READ, WRITE and CLOSE.
+
+
+
+
+	LISTEN ( backlog socket -- status )
+
+	The server process needs to let the operating system know that
+	it is willing to accept connections to its socket, and the
+	queue limit for incoming connections.  The word LISTEN does
+	this.  The value of 'socket' is the value returned by a
+	previous successful call to SOPEN.  The value of 'backlog' is
+	the queue limit (a value of 5 is usually used, other values
+	may not be supported by your system).  On return a 0 status
+	indicates success, a -1 indicates an error.  CLIENT PROCESSES
+	DO NOT USE THIS WORD.
+
+
+
+	SOCKET-ACCEPT ( sockaddr len socket -- nsock )
+
+	For servers, this where the process actually waits until a
+	connection is present.  SOCKET-ACCEPT is called after LISTEN.
+
+	The value of 'socket' is the value returned by a previous
+	successful call to SOPEN.  'sockaddr' is the address of the
+	data space for information on the connecting entity, it is
+	filled in by SOCKET-ADDR.  The user generally won't need to be
+	concerned with its internals.  CHECK WITH YOUR SYSTEM MANUALS
+	ON THE SIZE OF THIS REGION, typically it is 16 bytes, the size
+	of the region is the parameter 'len'.
+
+	On return the value 'nsock' is negative if SOCKET-ACCEPT
+	failed, if it is positive, then this value is used as a file
+	descriptor for use in READ, WRITE and CLOSE for this instance
+	of the connection.  CLIENT PROCESSES DO NOT USE THIS WORD.
+
+
+
+
+        XDR
+
+        The XDR (eXternal Data Representation) library provides the
+        ability to write to files or sockets that can be properly read
+        by machines with different data formats.  XDR provides for
+        more than differences in the "endian-ness" of two machines, it
+        allows for differences in floating point formats and word
+        sizes as well.
+
+        To write using XDR, some data is converted from the native
+        representation to XDR, then the XDR data is written as binary
+        data.
+
+             Native format Data  --> XDR-ENCODE --> Write encoded data
+
+
+        The reading process reads the binary data and then uses an XDR
+        conversion routine to convert to the local representation.
+
+             Read encoded data --> XDR-DECODE --> Native format Data
+
+
+
+	The XDR glossary
+
+
+        XDR-BUFFER-INIT ( buffer_addr size flag --  )
+
+        Before using XDR a translation buffer must be associated with
+        the internal XDR data structures.  The parameter 'size' is the
+        number of bytes that this buffer has, it should be at least as
+        large as any data structure to be read/written.  The parameter
+        'flag' is XDR_DECODE if READ operations are to be done or
+        XDR_ENCODE if write operations are to be performed.  In the
+        current version of the XDR interface, there can be one ENCODE
+        and/or one DECODE XDR buffer in use by any given process.
+
+	XDR-REWIND ( -- )
+
+        Rewinds the XDR read buffer so that it can be reused.  If this
+	is not used, subsequent data is appended to what is already in
+	the buffer.  This is only used on the read buffer.
+
+
+        The other words follow the convention:
+
+        XDR->TYPE
+
+        An XDR DECODE word.  After performing a read into the buffer,
+        these words can be used to convert the data to TYPE and push
+        its value to the stack.
+
+
+        TYPE->XDR
+
+        An XDR ENCODE word.  These words will convert data of the
+        given TYPE to XDR format in the data buffer.  Subsequently the
+        data buffer can be written out.
+
+       TYPE          data type                     stack diagram
+                                                encode          decode
+        L             long int                  ( n -- )        ( -- n )
+        UL            unsigned long int         ( u -- )        ( -- u )
+        F             (float) double          ( -- , f: x -- )  ( -- , f: -- x)
+        STR           Forth counted strings      see note below on stacks
+
+
+
+
+
+        THE WORDS BELOW HERE PROVIDE FOR CONVERSIONS TO NON-FORTH DATA
+        TYPES.  THEY ARE NECESSARY IN ORDER TO BE ABLE TO COMMUNICATE
+        WITH XDR DATA STREAMS THAT DO NO ORIGINATE FROM A FORTH
+        PROCESS.  FROM THE APPLICATION LEVEL THEY ALL WORK WITH NORMAL
+        FORTH DATA TYPES, BUT THEY TREAT THAT DATA AS IF IT WERE
+        ANOTHER TYPE FOR ENCODING OR DECODING.
+
+
+
+        TYPE          data type                     stack diagram
+                                                encode          decode
+        C             char                      ( c -- )        ( -- c )
+        I             int                       ( n -- )        ( -- n )
+        UI            unsigned int              ( u -- )        ( -- u )
+        SI            short int                 ( n -- )        ( -- n )
+        SF            (short) float             ( -- , f: x -- )  ( -- , f: -- x)
+        CSTR          C string                   see STR note below
+
+
+
+        This list does NOT provide for all of the XDR defined data
+        types, just the most basic ones are provided in this version
+        of the interface.
+
+
+
+        Special note on STR operations
+
+
+        STR->XDR ( addr count -- count' )
+
+        This word will convert a Forth counted string to XDR format in
+        the data buffer.  The XDR data format INCLUDES THE BYTE COUNT,
+        so that the count return parameter includes this additional
+        space.  Use count' to control the subsequent write of the data
+        buffer.  The data actually need not be a string, a variable
+        length byte array is actually used here.
+
+
+        CSTR->XDR ( addr count -- count' )
+
+        The word CSTR->XDR works nearly identically to STR->XDR except
+        it encodes the string as if it were a C (NULL terminated)
+        string of characters instead of a counted string (it
+        internally provides the NULL, the application can use it as a
+        normal Forth string).
+
+
+
+
+        XDR->STR ( addr count -- addr count' )
+
+        After performing a read into the buffer, XDR->STR is used to
+        convert the data to a Forth counted string.  The 'addr' is the
+        destination for the string and 'count' is the count of the
+        number of characters.  The data actually need not be a string,
+        a variable length byte array is actually used here.
+
+        Typically XDR-UI will be used to determine what the count
+        actually is before calling XDR->STR, for examlple (error
+        checking omitted for clarity),
+
+        FH @ BUFFER BYTES_PER_XDR_UNIT READ       \ read the byte count
+
+        \ read the character data into the buffer after the count
+        \ note the use of XDR->UI to determine how many bytes to read
+        \ (XDR->UI - BYTES_PER_XDR_UNIT).
+        \ For XDR counted strings, the byte count includes the space for
+        \ the byte count itself.
+
+        FH @ BUFFER BYTES_PER_XDR_UNIT + XDR->UI BYTES_PER_XDR_UNIT - READ
+
+        PAD SWAP XDR->STR      \ convert the data to a Forth string in PAD
+
+
+        XDR->CSTR ( addr count -- addr count' )
+
+        The word XDR->CSTR works identically to XDR->STR except it
+        expects the XDR data stream to represent a C (NULL terminated)
+        string of characters.  This word returns a normal Forth
+        counted string to the application.  When reading C strings,
+        the byte count DOES NOT include an entry for the byte count or
+        for the terminating NULL, so to perform the read after
+        determining the byte count use something like,
+
+
+        FH @ BUFFER BYTES_PER_XDR_UNIT READ       \ read the byte count
+
+
+        \ the number of bytes to read is XDR->UI + 1
+
+        FH @ BUFFER BYTES_PER_XDR_UNIT + XDR->UI 1+ READ
+
+        PAD SWAP XDR->CSTR
+
+
+==============================================================================
+
+
+
+ Everett (Skip) Carter
+ Naval Postgraduate School    INTERNET: skip@taygeta.oc.nps.navy.mil
+ Dept. of Oceanography, Code OC/CR  UUCP:     ...!uunet!taygeta!skip
+                  WWW: http://taygeta.oc.nps.navy.mil/skips_home.html

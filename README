@@ -1,3 +1,6 @@
+$Id: README,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $ -*- indented-text -*-
+
+
 This is the file README and belongs to version 0.9.10 of November, 24 1994
 of the portable Forth-environment.
 --------------------------------------------------------------------------
@@ -233,9 +236,9 @@ Thanks for providing superb development tools:
 
 Several nice people on the net continuously gave me valuable hints to
 bugs and possible improvements, were patient enough to try the very
-first releases, made ports to machines I never saw myself and thus kept
-me from frustration. If pfe is stable now it is thanks to it's users.
-Most notably:
+first releases, made ports to machines I never saw myself and thus
+kept me from frustration. If pfe is stable now it is thanks to it's
+users.  Most notably:
 
    Lennert Benschop, Sean Conner, Holger Dietze, Kevin Haddock,
    Rob Hooft, Giorgio Richelli, Marko Teiste, Guenther Thomsen.

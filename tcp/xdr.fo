@@ -1,0 +1,13 @@
+( XDR.FO V1.0         The constants for XDR )
+
+( WARNING: These values are what is used on the MIPS Workstation,
+           they may have to be modified for other platforms )
+
+
+
+0 CONSTANT XDR_ENCODE
+1 CONSTANT XDR_DECODE
+2 CONSTANT XDR_FREE
+
+4 CONSTANT BYTES_PER_XDR_UNIT
+

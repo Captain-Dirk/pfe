@@ -1,4 +1,5 @@
 #!/usr/bin/perl -s
+# $Id: np,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
 
 # this perl script makes an include file for Forth
 

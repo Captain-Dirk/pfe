@@ -2,6 +2,7 @@
 \ string.4th --- test some string functions
 \ (duz 15Apr95)
 \
+\ $Id: string.4th,v 1.1.1.1 1997/01/19 20:28:47 duz Exp $
 
 CR .( string word set)
 CR .( ===============)

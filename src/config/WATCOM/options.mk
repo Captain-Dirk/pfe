@@ -2,6 +2,8 @@
 # WATCOM/options.mk -	Part of Makefile for PFE, compiler options
 #			for WATCOM-C on OS/2, DOS or Windows/NT.
 #
+# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+#
 # - please set the variable TARGET according to the system you want
 #   to build for.
 #
@@ -77,9 +79,9 @@ DEBUG	= /d2
 # /x	make names case sensitive (maybe useless, seems not to hurt)
 LFLAGS	= /l=$(TARGET) /x
 
-STRIP	= 
+STRIP	=
 
-LIBS	= 
+LIBS	=
 
 TERM_O	= term-wat$o
 SYS_O	= unix$o

@@ -1,5 +1,7 @@
 \input texinfo @c -*-texinfo-*-
 
+@c $Id: pfe.texi,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 @c %**start of header
 @setfilename pfe
 @settitle The Portable Forth Environment
@@ -51,155 +53,155 @@ This document applies to version X.X.Xx of the program named pfe.
 @end ifinfo
 
 @menu
-* Talk to Forth::               
-* The Stacks::                  
-* Variables and Memory::        
-* Doing arithmetic::            
-* The Dictionary::              
-* Compiling::                   
-* Display Output::              
-* Strings::                     
-* Handling Files::              
-* Using block files::           
-* Debugging::                   
-* Additional documentation requirements::  
-* Variables Index::             
-* Forth Words Index::           
-* Concept Index::               
+* Talk to Forth::
+* The Stacks::
+* Variables and Memory::
+* Doing arithmetic::
+* The Dictionary::
+* Compiling::
+* Display Output::
+* Strings::
+* Handling Files::
+* Using block files::
+* Debugging::
+* Additional documentation requirements::
+* Variables Index::
+* Forth Words Index::
+* Concept Index::
 
  --- The Detailed Node Listing ---
 
 The dialog with the Forth system
 
-* The "ok"-prompt::             
-* Words and Numbers::           
-* Words are executed::          
-* Compiling new words::         
+* The "ok"-prompt::
+* Words and Numbers::
+* Words are executed::
+* Compiling new words::
 
 The Stacks
 
-* The data stack::              
+* The data stack::
 
 Doing arithmetic
 
-* Number types::                
+* Number types::
 
 The Dictionary
 
-* Dictionary Structure::        
+* Dictionary Structure::
 
 Compiling
 
-* Compiling concept::           
-* Defining words::              
+* Compiling concept::
+* Defining words::
 
 Display Output
 
-* Elementary Display I/O::      
-* Display Highlighting::        
+* Elementary Display I/O::
+* Display Highlighting::
 
 Using block files
 
-* Blocks in files::             
-* Words to handle blocks::      
-* Words to load source from blocks::  
-* Editing blocks::              
+* Blocks in files::
+* Words to handle blocks::
+* Words to load source from blocks::
+* Editing blocks::
 
 Debugging
 
-* Inspecting::                  
-* Single Stepping::             
+* Inspecting::
+* Single Stepping::
 
 Single stepping
 
-* Single Stepper keys::         
+* Single Stepper keys::
 
 Meeting the additional documentation requirements
 
-* The Core Words::              
-* The optional Block word set::  
-* The optional Double Number word set::  
-* The optional Exception word set::  
-* The optional Facility word set::  
-* The optional File-Access word set::  
-* The optional Floating-Point word set::  
-* The optional Locals word set::  
-* The optional Memory-Allocation word set::  
-* The optional Programming-Tools word set::  
-* The optional Search-Order word set::  
-* The optional String word set::  
+* The Core Words::
+* The optional Block word set::
+* The optional Double Number word set::
+* The optional Exception word set::
+* The optional Facility word set::
+* The optional File-Access word set::
+* The optional Floating-Point word set::
+* The optional Locals word set::
+* The optional Memory-Allocation word set::
+* The optional Programming-Tools word set::
+* The optional Search-Order word set::
+* The optional String word set::
 
 The Core Words
 
-* core-idef::                   
-* core-ambcond::                
-* core-other::                  
+* core-idef::
+* core-ambcond::
+* core-other::
 
 The optional Block word set
 
-* block-idef::                  
-* block-ambcond::               
-* block-other::                 
+* block-idef::
+* block-ambcond::
+* block-other::
 
 The optional Double Number word set
 
-* double-idef::                 
-* double-ambcond::              
-* double-other::                
+* double-idef::
+* double-ambcond::
+* double-other::
 
 The optional Exception word set
 
-* exception-idef::              
-* exception-ambcond::           
-* exception-other::             
+* exception-idef::
+* exception-ambcond::
+* exception-other::
 
 The optional Facility word set
 
-* facility-idef::               
-* facility-ambcond::            
-* facility-other::              
+* facility-idef::
+* facility-ambcond::
+* facility-other::
 
 The optional File-Access word set
 
-* file-idef::                   
-* file-ambcond::                
-* file-other::                  
+* file-idef::
+* file-ambcond::
+* file-other::
 
 
 
-* floating-idef::               
-* floating-ambcond::            
-* floating-other::              
+* floating-idef::
+* floating-ambcond::
+* floating-other::
 
 
 
-* locals-idef::                 
-* locals-ambcond::              
-* locals-other::                
+* locals-idef::
+* locals-ambcond::
+* locals-other::
 
 
 
-* memory-idef::                 
-* memory-ambcond::              
-* memory-other::                
+* memory-idef::
+* memory-ambcond::
+* memory-other::
 
 
 
-* programming-idef::            
-* programming-ambcond::         
-* programming-other::           
+* programming-idef::
+* programming-ambcond::
+* programming-other::
 
 
 
-* search-idef::                 
-* search-ambcond::              
-* search-other::                
+* search-idef::
+* search-ambcond::
+* search-other::
 
 
 
-* string-idef::                 
-* string-ambcond::              
-* string-other::                
+* string-idef::
+* string-ambcond::
+* string-other::
 @end menu
 
 @c ===================================================================

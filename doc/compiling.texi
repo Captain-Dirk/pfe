@@ -1,9 +1,11 @@
+@c $Id: compiling.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Compiling, Display Output, The Dictionary, Top
 @chapter Compiling
 
 @menu
-* Compiling concept::           
-* Defining words::              
+* Compiling concept::
+* Defining words::
 @end menu
 
 @node Compiling concept, Defining words, Compiling, Compiling

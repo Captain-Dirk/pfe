@@ -1,10 +1,12 @@
+@c $Id: debugging.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Debugging, Additional documentation requirements, Using block files, Top
 @chapter Debugging
 @cindex Debugging
 
 @menu
-* Inspecting::                  
-* Single Stepping::             
+* Inspecting::
+* Single Stepping::
 @end menu
 
 @node  Inspecting, Single Stepping, Debugging, Debugging
@@ -29,8 +31,8 @@ integer stack items in one column, one item per line, both in hex and in
 decimal like this:
 @example
 12345 HEX 67890 ok
-.S 
-     424080 [00067890] 
+.S
+     424080 [00067890]
       12345 [00003039] ok
 @end example
 the first line shows the topmost item.
@@ -41,8 +43,8 @@ columns, one item per line:
 @example
 HEX 123456.78E90 ok
 DECIMAL 123456.78E90 ok
-.S 
-        291 [00000123]    1.234568E+95 
+.S
+        291 [00000123]    1.234568E+95
  1164414608 [45678E90] ok
 @end example
 Confusing example? Remember that floating point input only works when
@@ -57,7 +59,7 @@ first column is just @samp{<stack empty>}, the second column is the
 floating point stack, topmost item first:
 @example
 D. 1250999897744 ok
-.S 
+.S
 <stack empty>             1.234568E+95 ok
 @end example
 @end itemize
@@ -67,14 +69,12 @@ Displays the integer at address @i{addr}, equivalent to @samp{@ .}, thus
 sensitive to @samp{BASE}.
 
 @item DUMP ( addr u -- )
-
 Displays @i{u} bytes of memory starting at address @i{addr}. You can
 easily cause a segmentation fault or something like that by accessing
 memory that doesn't belong to the pfe-process.
 
 @item SEE ( ``spaces name'' -- )
-
-decompiles the following word trying to display a reasonable indented
+decompiles the following word trying to display a reasonably indented
 source text. If you define your own control structures or use extended
 control-flow patterns, the indentation may be suboptimal.
 
@@ -101,7 +101,7 @@ On the next line you see the first word to become executed inside
 @samp{definition}.
 
 @menu
-* Single Stepper keys::         
+* Single Stepper keys::
 @end menu
 
 @node Single Stepper keys,  , Single Stepping, Single Stepping

@@ -1,34 +1,9 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * misc.c --- Compatiblity with former standards, miscellaneous useful words.
+/*-
+ * misc.c ---		Compatiblity with former standards,
+ *			miscellaneous useful words.
  * (duz 09Jul93)
+ *
+ * $Id: misc.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
  */
 
 #include "forth.h"
@@ -259,30 +234,29 @@ Code (plus_to)
 {
   if (STATE)
     {
-      char *p;
-      int l, n;
+      char *w = word (' ');
+      int l = *(Byte *)w++;
+      int n;
+      const char *p;
 
-      p = word (' ');
-      l = *(Byte *) p++;
-      if (sys.locals && (n = find_local (p, l)) != 0)
+      if (sys.locals && (n = find_local (w, l)))
 	{
 	  compile2 ();
 	  COMMA (n);
 	}
-      else
+      p = find (w, l);
+      if (p != NULL)
 	{
-	  if ((p = find (p, l)) == NULL)
-	    tHrow (THROW_UNDEFINED);
 	  compile1 ();
 	  COMMA (name_from (p));
 	}
+      else
+	tHrow (THROW_UNDEFINED);
     }
   else
     {
-      Xt xt;
-
-      tick (&xt);
-      *TO_BODY (xt) += *sp++;
+      const char *nfa = find_word ();
+      *TO_BODY (name_from (nfa)) += *sp++;
     }
 }
 COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
@@ -388,22 +362,6 @@ Code (f_p_fetch)		/* FP@ (--- addr) */
 Code (f_p_store)		/* FP! (addr ---) */
 {				/* sets floating point stack pointer */
   fp = (double *) *sp++;
-}
-
-Code (source_line)		/* SOURCE-LINE (--- n) */
-{
-  switch (SOURCE_ID)
-    {
-    case 0:
-      if (BLK)
-	*--sp = TO_IN / 64 + 1;	/* source line from BLOCK */
-      else
-    case -1:			/* string from EVALUATE */
-	*--sp = 0;		/* or from QUERY (0/BLK==0) */
-      break;
-    default:			/* source line from text file */
-      *--sp = SOURCE_FILE->n + 1;
-    }
 }
 
 code (pocket)			/* POCKET ( n --- addr u) */
@@ -530,8 +488,7 @@ Code (dot_version)
 
 Code (dot_pfe_date)
 {
-  outf ("PFE compiled %s, %s ",
-	compile_date, compile_time);
+  outf ("PFE compiled %s, %s ", compile_date, compile_time);
 }
 
 Code (license)
@@ -665,8 +622,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 /* Function keys on the commandline                                     */
 /************************************************************************/
 
-static Xt fkey_executes_xt[10] =
-{NULL};
+static Xt fkey_executes_xt[20] = {NULL};
 
 void
 accept_executes_xt (int n)
@@ -678,7 +634,7 @@ accept_executes_xt (int n)
 static void
 store_execution (Xt xt, int key)
 {
-  if (key < EKEY_k1 || EKEY_k0 < key)
+  if (key < EKEY_k1 || EKEY_FA < key)
     tHrow (THROW_ARG_TYPE);
   fkey_executes_xt[key - EKEY_k1] = xt;
 }
@@ -696,9 +652,7 @@ Code (executes)
     }
   else
     {
-      Xt xt;
-
-      tick (&xt);
+      Xt xt = name_from (find_word ());
       store_execution (xt, *sp++);
     }
 }
@@ -726,6 +680,29 @@ Code (help)
 /************************************************************************/
 /* more file manipulation                                               */
 /************************************************************************/
+
+Code (source_line_number)	/* SOURCE-LINE# (--- n) */
+{
+  switch (SOURCE_ID)
+    {
+    case 0:
+      if (BLK)
+	*--sp = TO_IN / 64 + 1;	/* source line from BLOCK */
+      else
+    case -1:			/* string from EVALUATE */
+	*--sp = 0;		/* or from QUERY (0/BLK==0) */
+      break;
+    default:			/* source line from text file */
+      *--sp = SOURCE_FILE->n + 1;
+    }
+}
+
+Code (file_name)		/* FILE-NAME (fid --- addr u) */
+{
+  File *fid = (File *)*sp;
+  *sp = (Cell)fid->name;
+  *--sp = strlen (fid->name);
+}
 
 Code (copy_file)		/* like RENAME-FILE, copies file */
 {
@@ -990,7 +967,7 @@ Code (system_quote)
       uCell l;
 
       parse ('"', &p, &l);
-      *--sp = systemf ("%.*s", l, p);
+      *--sp = systemf ("%.*s", (int)l, p);
     }
 }
 COMPILES (system_quote, system_quote_execution,
@@ -1082,7 +1059,6 @@ LISTWORDS (misc) =
   DV ("APPLICATION",	application),
   CO ("FP@",		f_p_fetch),
   CO ("FP!",		f_p_store),
-  CO ("SOURCE-LINE",	source_line),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
   CO ("W@",		w_fetch),
@@ -1183,6 +1159,8 @@ LISTWORDS (misc) =
   CO ("HELP",		help),
 
   /* more file-manipulation */
+  CO ("SOURCE-LINE#",	source_line_number),
+  CO ("FILE-NAME",	file_name),
   CO ("COPY-FILE",	copy_file),
   CO ("MOVE-FILE",	move_file),
   CO ("FILE-R/W",	file_rw),

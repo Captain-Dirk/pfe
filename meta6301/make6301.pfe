@@ -1,0 +1,20 @@
+\ make6301.pfe	include list for the F6301 kernel
+\ RCS: $Id: make6301.pfe,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+
+INCLUDE core6301.pfe
+INCLUDE sys6301.pfe 
+
+INCLUDE voc6301.pfe
+\ INCLUDE alloc
+INCLUDE deb6301.pfe
+
+INCLUDE ser6301.pfe
+\ INCLUDE terminal.pfe
+\ INCLUDE UTIL6301
+
+\ INCLUDE casetest.pfe
+INCLUDE tester.fr
+
+INCLUDE res6301.pfe
+INCLUDE init6301.pfe
+

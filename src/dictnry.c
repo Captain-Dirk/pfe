@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * dictionary.c ---   Implements dictionary and words lists.
+/*-
+ * dictionary.c ---	Implements dictionary and words lists.
  * (duz 06Feb94)
+ *
+ * $Id: dictnry.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
  */
 
 #include "forth.h"
@@ -113,7 +87,7 @@ word_list (void)
 }
 
 void
-forget (char *above)
+forget (const char *above)
 /* remove words from dictionary, free dictionary space */
 {
   Wordl *wl;
@@ -143,8 +117,8 @@ forget (char *above)
 
 /* search a header */
 
-static char *
-search_thread (const char *nm, int l, char *t)
+static const char *
+search_thread (const char *nm, int l, const char *t)
 {
   char name[32];
 
@@ -162,18 +136,18 @@ search_thread (const char *nm, int l, char *t)
   return t;
 }
 
-char *
-search_wordlist (const char *nm, int l, /*const */ Wordl *w)
+const char *
+search_wordlist (const char *nm, int l, const Wordl *w)
 {
   return search_thread (nm, l, w->thread[wl_hash (nm, l)]);
 }
 
-char *
+const char *
 find (const char *nm, int l)
 /* search all word lists in the search order for name, return NFA */
 {
   Wordl **p, **q;
-  char *w = NULL;
+  const char *w = NULL;
   int n = wl_hash (nm, l);
 
   for (p = CONTEXT; !w && p <= &ONLY; p++)
@@ -188,17 +162,14 @@ find (const char *nm, int l)
   return w;
 }
 
-char *
-tick (Xt *xt)			/* tick next word, store Xt in xt, */
-{				/* return count byte of name field */
-  char *p;			/* (to detect immediacy) */
-
-  p = word (' ');
-  p = find ((char *) p + 1, *(Byte *) p);
-  if (!p)
+const char *
+find_word (void)		/* find next word in input stream */
+{
+  char *w = word (' ');
+  const char *nfa = find (w + 1, *(Byte *) w);
+  if (!nfa)
     tHrow (THROW_UNDEFINED);
-  *xt = name_from (p);
-  return p;
+  return nfa;
 }
 
 /* create a header */
@@ -519,7 +490,7 @@ complete_dictionary (char *in, char *out, int display)
 /************************************************************************/
 
 static int
-load_words (const Words * wl, Wordl *wid)
+load_words (const Words *wl, Wordl *wid)
 /*
  * Load a list of words from a C-language module into the dictionary.
  */
@@ -657,7 +628,9 @@ preload_dictionary (void)
 /* Save and reload dictionary.                                          */
 /************************************************************************/
 
-#if 1
+#define NEED_RELOCATION 1
+
+#if NEED_RELOCATION
 static int
 encode_dist (int i1, int i2, Byte *p)
 /*
@@ -814,13 +787,17 @@ save_dictionary (Dict *d1, Dict *d2, const char *fn)
   svhd.magic = SAVE_MAGIC;
   svhd.pfe_ver = pfe_version_code ();
   svhd.size = d1->dp - (Byte *) d1;
-  if (!compare_dictionary
-      ((uCell *) d1,
-       (uCell *) d2,
-       svhd.size / sizeof (Cell),
-         (Byte *) d2 + svhd.size,
-       &svhd.reloc_size))
+
+#if NEED_RELOCATION
+  if (!compare_dictionary ((uCell *) d1,
+			   (uCell *) d2,
+			   svhd.size / sizeof (Cell),
+			   (Byte *) d2 + svhd.size,
+			   &svhd.reloc_size))
       return 0;
+#else
+  svhd.reloc_size = 0;
+#endif
 
   f = fopen (fn, "wb");
   if (f == NULL)

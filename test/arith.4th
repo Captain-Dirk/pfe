@@ -2,6 +2,8 @@
 \ arith.4th ---	test integer arithmetic operators
 \ (duz 05Aug93)
 \
+\ $Id: arith.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+
 
 CR .( integer add, subtract)
 

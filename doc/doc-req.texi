@@ -1,3 +1,5 @@
+@c $Id: doc-req.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Additional documentation requirements, Variables Index, Debugging, Top
 @appendix Meeting the additional documentation requirements
 
@@ -6,18 +8,18 @@ or ambiguous. An ANS-Forth System has to document it's behavior in these
 situations if possible.
 
 @menu
-* The Core Words::              
-* The optional Block word set::  
-* The optional Double Number word set::  
-* The optional Exception word set::  
-* The optional Facility word set::  
-* The optional File-Access word set::  
-* The optional Floating-Point word set::  
-* The optional Locals word set::  
-* The optional Memory-Allocation word set::  
-* The optional Programming-Tools word set::  
-* The optional Search-Order word set::  
-* The optional String word set::  
+* The Core Words::
+* The optional Block word set::
+* The optional Double Number word set::
+* The optional Exception word set::
+* The optional Facility word set::
+* The optional File-Access word set::
+* The optional Floating-Point word set::
+* The optional Locals word set::
+* The optional Memory-Allocation word set::
+* The optional Programming-Tools word set::
+* The optional Search-Order word set::
+* The optional String word set::
 @end menu
 
 
@@ -26,9 +28,9 @@ situations if possible.
 @section The Core Words
 
 @menu
-* core-idef::                   
-* core-ambcond::                
-* core-other::                  
+* core-idef::
+* core-ambcond::
+* core-other::
 @end menu
 
 @c ---------------------------------------------------------------------
@@ -485,9 +487,9 @@ just after startup. Add a few KBytes that are needed for @samp{PAD}.
 @section The optional Block word set
 
 @menu
-* block-idef::                  
-* block-ambcond::               
-* block-other::                 
+* block-idef::
+* block-ambcond::
+* block-other::
 @end menu
 
 
@@ -563,9 +565,9 @@ depends on your disk space.
 @section The optional Double Number word set
 
 @menu
-* double-idef::                 
-* double-ambcond::              
-* double-other::                
+* double-idef::
+* double-ambcond::
+* double-other::
 @end menu
 
 
@@ -602,9 +604,9 @@ No additional documentation requirements.
 @section The optional Exception word set
 
 @menu
-* exception-idef::              
-* exception-ambcond::           
-* exception-other::             
+* exception-idef::
+* exception-ambcond::
+* exception-other::
 @end menu
 
 
@@ -648,9 +650,9 @@ No additional documentation requirements.
 @section The optional Facility word set
 
 @menu
-* facility-idef::               
-* facility-ambcond::            
-* facility-other::              
+* facility-idef::
+* facility-ambcond::
+* facility-other::
 @end menu
 
 
@@ -703,9 +705,9 @@ No additional documentation requirements.
 @section The optional File-Access word set
 
 @menu
-* file-idef::                   
-* file-ambcond::                
-* file-other::                  
+* file-idef::
+* file-ambcond::
+* file-other::
 @end menu
 
 
@@ -870,9 +872,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* floating-idef::               
-* floating-ambcond::            
-* floating-other::              
+* floating-idef::
+* floating-ambcond::
+* floating-other::
 @end menu
 
 
@@ -914,9 +916,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* locals-idef::                 
-* locals-ambcond::              
-* locals-other::                
+* locals-idef::
+* locals-ambcond::
+* locals-other::
 @end menu
 
 
@@ -958,9 +960,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* memory-idef::                 
-* memory-ambcond::              
-* memory-other::                
+* memory-idef::
+* memory-ambcond::
+* memory-other::
 @end menu
 
 
@@ -1002,9 +1004,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* programming-idef::            
-* programming-ambcond::         
-* programming-other::           
+* programming-idef::
+* programming-ambcond::
+* programming-other::
 @end menu
 
 
@@ -1046,9 +1048,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* search-idef::                 
-* search-ambcond::              
-* search-other::                
+* search-idef::
+* search-ambcond::
+* search-other::
 @end menu
 
 
@@ -1090,9 +1092,9 @@ condition, i.e. it returns 0 bytes read and ior 0, no error.
 @section
 
 @menu
-* string-idef::                 
-* string-ambcond::              
-* string-other::                
+* string-idef::
+* string-ambcond::
+* string-other::
 @end menu
 
 

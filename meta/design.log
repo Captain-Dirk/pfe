@@ -1,0 +1,66 @@
+This is TeX, C Version 3.14t3 (format=lplain 94.7.16)  1 SEP 1994 16:53
+**\nonstopmode\input{design.tex}
+(design.tex (/usr/local/lib/TeX/tex/inputs/article.sty
+Standard Document Style `article' <14 Jan 92>.
+(/usr/local/lib/TeX/tex/inputs/art12.sty)
+\c@part=\count79
+\c@section=\count80
+\c@subsection=\count81
+\c@subsubsection=\count82
+\c@paragraph=\count83
+\c@subparagraph=\count84
+\c@figure=\count85
+\c@table=\count86
+)
+(/usr/local/lib/TeX/tex/inputs/german.sty) (/home/local/tex/inputs/umlaut.sty
+Document Style Option `umlaut' Version 1.01 of 8 Jun 1993)
+(/home/local/tex/inputs/a4wide.sty (/home/local/tex/inputs/a4.sty
+Style option `A4' 1.2a <30 Nov 90> (NP and JLB)
+English documentation   <26 Feb 90> (JLB)
+))
+(design.aux) [1
+
+]
+Overfull \hbox (3.3823pt too wide) in paragraph at lines 97--100
+[]\twlrm Im Un-ter-schied zu ei-nem nor-ma-len Forth-System sind Vorw[]arts-Ref
+erenzen un-ein-ge-schr[]ankt
+
+\hbox(8.33331+2.33331)x460.72124, glue set - 1.0
+.\setlanguage1 (hyphenmin 2,2)
+.\twlrm I
+.\twlrm m
+.\glue 3.91663 plus 1.95831 minus 1.30554
+.\twlrm U
+.etc.
+
+[2] [3]
+Overfull \hbox (7.65999pt too wide) in paragraph at lines 178--180
+[] [][]\twlrm Symbolart: La-bels, Va-ria-blen, Kon-stan-ten, Code-Definitionen,
+ Colon-Definitionen
+
+\hbox(8.33331+2.33331)x405.49686, glue set - 1.0
+.\hbox(0.0+0.0)x0.0
+.\glue 0.0
+.\hbox(5.33334+0.0)x0.0
+..\glue 0.0
+..\glue -19.97475
+..\glue -5.87494
+..\hbox(5.33334+0.0)x19.97475, glue set 19.97475fil
+...\glue 0.0 plus 1.0fil minus 1.0fil
+...\hbox(5.33334+0.0)x0.0, glue set - 6.00002fil []
+..\glue 5.87494
+.\penalty 0
+.\setlanguage1 (hyphenmin 2,2)
+.etc.
+
+[4] [5] [6] (design.aux) ) 
+Here is how much of TeX's memory you used:
+ 177 strings out of 4293
+ 1802 string characters out of 61532
+ 35061 words of memory out of 262141
+ 2275 multiletter control sequences out of 9500
+ 18996 words of font info for 72 fonts, out of 72000 for 255
+ 14 hyphenation exceptions out of 607
+ 13i,5n,18p,190b,337s stack positions out of 300i,40n,60p,3000b,4000s
+
+Output written on design.dvi (6 pages, 16512 bytes).

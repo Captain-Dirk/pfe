@@ -1,0 +1,285 @@
+% -*- LaTeX -*-
+\documentstyle[12pt,german,umlaut,a4wide]{article}
+\parskip1ex
+\parindent0pt
+
+\begin{document}
+
+\section{Target-Compiler}
+
+\subsection{Motivation}
+
+Sinn des Target-Compilers ist es, ein Forth-System von Grund auf in
+Forth schreiben zu k÷nnen und nicht auf C oder Assembler zurückgreifen
+zu müssen. Der Target-Compiler leiht also dem entstehenden
+Forth-System die Interpreter- und Compiler-Funktionalität.
+
+Sinn des Target-Compilers ist {\em nicht\/}, ein Entwicklungssystem zu
+generieren (Bootstrap einer Forth-Entwicklungsumgebung), sondern eine
+{\em Applikation}. Er ist zentraler Teil einer Entwicklungsumgebung
+für Mikroprozessor-Software.
+
+\subsubsection{Bedarf}
+
+Target-Compiler sind nichts neues. Ein früheres Beispiel ist der
+"`Nautilus Crosscompiler"', der FIG-Forth Kerne erzeugen konnte für
+8080, 6502 und 8086. Etwas moderner ist von LMI der "`Metacompiler"'
+mit vielen Targets entsprechend dem Forth-83 Standard. Sicher haben
+auch Forth Inc und MPE was feines.
+
+Korrigiert mich, aber: Für ANS-Forth ist mir nichts bekannt, weder
+gibt es ANS-Forth Target-Compiler, noch ANS-Forth Targets.  Mir ist
+kein Target-Compiler -- für keinen Standard und keine CPU -- bekannt,
+der als freie Software verfügbar ist. Mir ist kein Target-Compiler
+bekannt, der die in \ref{eigenschaften} skizzierten Eigenschaften hat.
+
+\subsection{Definitionen}
+Ein {\em Target\/} ist ein Forth-Kern, der in Forth selbst formuliert
+ist. Die notwendige Ma"-schi"-nen"-code-Ba"-sis ist in Form von
+Code-Worten enthalten.
+
+Ein Target ist also ein Forth-Quelltext mit einigen Assembleranteilen,
+sowie der Besonderheit, daá er Vorwärtsreferenzen enthält.
+
+Ein {\em Target-Compiler\/} ist ein Programm, das in der Lage ist, ein
+Target in einen ausführbaren Forth-Kern umzuwandeln. Der
+Target-Compiler kann ausführbare Forth-Kerne für verschiedene CPUs
+erzeugen.
+
+Zur Übersetzung der Assembler-Anteile braucht der Target-Compiler
+einen integrierten Forth-Assembler für die Ziel-CPU.
+
+Anpassung des Target-Compilers an eine neue CPU besteht aus zwei
+Schritten:
+\begin{itemize}
+\item Erstellung eines Assemblers für die CPU, der vom Target-Compiler
+  geladen und ausgeführt wird.
+\item Anpassung der Code-Worte im Target
+\end{itemize}
+
+In der Regel sind Target-Compiler in Forth geschrieben. Das muá aber
+nicht so sein.
+
+Ein {\em Model\/} ist ein Target mit m÷glichst wenigen Code-Worten.
+Dabei interessiert nicht die Effizienz, sondern die Eigenschaften
+\begin{itemize}
+\item ein Ausgangspunkt für die Realisierung echter Targets zu sein,
+  im Sinne einer Schablone
+\item die Systemstruktur für alle Targets zu definieren.
+\item Ich bin versucht zu sagen: auch die genaue Semantik aller Worte
+  zu definieren.  Das aber tut inzwischen der ANSI-Standard.
+\end{itemize}
+Im Fall von ANS-Forth ist die Entwicklung eines Model für alle
+Word-Sets eine herausfordernde Aufgabe. Bei füheren Standards war das
+anders.
+
+\subsection{Eigenschaften}
+\label{eigenschaften}
+
+\subsubsection{Leistung}
+Wichtig ist, daá bei der Entwicklung/Entstehung des Kerns die Illusion
+besteht, man habe den fertigen und lauffähigen Kern bereits vorliegen.
+Denn dann besteht zwischen der Entwicklung des Kerns mit dem
+Target-Compiler und der Entwicklung eines beliebigen Forth-Programms
+kein Unterschied.  Dazu muá der Target-Compiler mindestens
+bereitstellen:
+\begin{itemize}
+\item Execution Semantics von interpretativ ausgeführten
+  Standard-Forth-Worten
+\item Execution Semantics von im Target definierten Worten.
+\item Execution Semantics (oder wie immer man das nennen m÷chte) von
+  im Quell-Kern definierten Defining Words, i.e.\ 
+  \verb$CREATE-DOES>$-Worten.
+\item Compilation Semantics von "`einfachen"' Worten
+\item und von immediate Worten mit besonderer Compilation Semantic,
+  auch wenn diese Worte im Target definiert sind.
+\end{itemize}
+Im Unterschied zu einem normalen Forth-System sind Vorwärts-Referenzen
+uneingeschränkt zu unterstützen. Dafür kann man dann die Eigenschaft
+aufgeben, daá Worte umdefiniert werden k÷nnen.
+
+\subsubsection{Kompatibilität}
+Der Target-Compiler sollte selbst in ANS-Forth geschrieben sein, so
+daá er auf beliebigen vollständigen ANS-Forth-Systemen eingesetzt
+werden kann. Wenn eines Tages die Targets vollständig sind, wird er
+auch auf dem eigenen Target laufen k÷nnen und damit den Kreis
+schlieáen.
+
+\subsubsection{Modularität}
+Der Target-Compiler k÷nnte so aufgebaut werden:
+\begin{itemize}
+\item Kern, der alles tut, was die anderen Module zur Unterstützung
+  brauchen, z.B.\ Verwaltung des Target-Adreáraums und einer
+  Symboltabelle.
+\item Ladbare Assembler
+\item Ladbare "`Stile"', die die genaue Organisation des Targets
+  definieren, Dinge wie
+  \begin{itemize}
+  \item Byte-Order und 16 oder 32 Bit Cells.
+  \item direct, indirect oder Subroutine-Threading, evtl.\ sogar
+    echtes Compilieren, also: wie werden Worte compiliert?
+  \item Dictionary-Struktur:
+    \begin{itemize}
+    \item Header im Dictonary oder separat
+    \item ob überhaupt Header oder garnicht oder nur bei bestimmten
+      Definitionen?
+    \item wie werden die Worte im Dictionary zusammengelinkt?
+    \end{itemize}
+  \end{itemize}
+\end{itemize}
+Ein Target kann dann mit Deklarationen beginnen wie "`ich bin ein
+6809, 16 Bit Cells mit high-byte-first, direct threaded, Headers
+einfach verkettet im Dictionary"'\footnote{Ähnlich wie dieses Papier
+  ein ``article'' ist mit den Optionen ``12pt,german,umlaut,a4wide''}.
+Ich schlage vor, daá dadurch Teile des Target-Compilers nachgeladen
+werden, nicht im alles-k÷nnenden Target-Compiler Schalter gesetzt
+werden. Ich stelle mir die Organisation des Target-Compilers dadurch
+einfacher vor.
+
+\subsection{Wieviele Pässe?}
+Frühere Meta- oder Crosscompiler verwendeten oft nur einen Pass und
+l÷sten Vorwärtsreferenzen am Ende auf, die bis dahin in verketteten
+Listen gespeichert waren. Dadurch ergeben sich Einschränkungen, z.B.\
+daá eine Vorwärtsreferenz nur Form einer Zelle, die später mit einer
+absoluten Adresse überschrieben werden kann, auftreten darf, nicht
+z.B.\ als Offset.
+
+Der LMI Metacompiler verwendet bereits zwei Pässe und einen Vorlauf,
+in dem er nach Definitionsworten sucht, die im Target definiert sind.
+
+Generell haben mehrere Pässe Vorteile:
+\begin{itemize}
+\item Der Target-Compiler wird einfacher und klarer, wenn auch
+  aufwendiger. Gr÷áer, aber weniger komplex.
+\item Die Ziele aus \ref{eigenschaften} sind leichter ober überhaupt
+  nur so zu erreichen.
+\end{itemize}
+Solange ein weiterer Pass diesen Zwecken dient, sollte er bedenkenlos
+hinzugenommen werden. Die Übersetzungsgeschwindigkeit interessiert
+nicht.\footnote{Der LMI Metacompiler brauchte auf den Maschinen von
+  1985 ca.\ 2 min zur Übersetzung eines Targets, auf einem 486DX33
+  sind es heute noch 2 sek. Nehmen wir einen "`pfe-Faktor"' von 4, 4
+  statt 2 Pässe, ein um den Faktor 2 vergr÷áertes Target und einen
+  allgemeinen Pessimismusfaktor von 4, kommen wir auf $2$s$ \times 4
+  \times 2 \times 2 \times 4 = 128$s, also wieder zwei Minuten.}
+
+Also: Wieviele Pässe brauchen wir?
+\begin{enumerate}
+\item {\em Stile lesen:\/} Der Target-Compiler liest die Stil-Dateien.
+  \begin{itemize}
+  \item Details über die Organisation des Targets: Adreáraum,
+    Byteorder, Fädelungsmethode, Dictionarystruktur usw.
+  \end{itemize}
+\item {\em Symbole sammeln:\/} Der Target-Compiler liest den
+  Target-Quelltext mit den Ziel, jedes dort definierte Symbol in die
+  Symboltabelle einzutragen. Dabei werden Eigenschaften jedes Symbols
+  registriert:
+  \begin{itemize}
+  \item Symbolart: Labels, Variablen, Konstanten, Code-Definitionen,
+    Colon-Definitionen etc.
+  \item immediate oder nicht
+  \item ob es im Target ausgeführt wird.
+  \end{itemize}
+  Danach kennen wir:
+  \begin{itemize}
+  \item Jedes Symbol im Target.
+  \item Art der Symbole.
+  \item Welche im Target definierte Worte im Target ausgeführt werden.
+  \end{itemize}
+\item {\em Lernen:\/} Der Target-Compiler versucht, alle Worte, die im
+  Target definiert sind und im Target ausgeführt werden, in sich
+  selbst hineinzucompilieren. Danach kennen wir:
+  \begin{itemize}
+  \item spezielle im Target definierte Methoden, die auch Vorgaben aus
+    den Stil-Dateien überladen haben k÷nnten.\footnote{Man beachte die
+      coole Ausdrucksweise.}
+  \end{itemize}
+  Vielleicht muá dieser Pass nocheinmal geteilt werden, um auch hierin
+  Vorwärtsreferenzen zu erlauben.\footnote{Im LMI-Metacompiler dürfen
+    innerhalb von im Target definierten Definitionsworten nur eine
+    Auswahl von Standard-Worten verwendet werden. Ob er im Target
+    definierte immediate Worte unterstützt, weiá ich nicht mehr.}
+\item {\em Die Adreálage ermitteln:\/} In diesem Pass generieren wir
+  das Target zur Probe. Jede den Adreáraum des Targets betreffende
+  Operation wird nach bestem Wissen ausgeführt, obwohl klar ist, daá
+  Vorwärtsreferenzen noch nicht aufgel÷st werden k÷nnen. Die Symbole
+  in der Symboltabelle werden mit Adressen versehen. \par Danach
+  kennen wir:
+  \begin{itemize}
+  \item Die Adresse und den Typ jedes Objekts im Target.
+  \end{itemize}
+\item {\em Den endgültigen Code erzeugen\/:} Jetzt wissen wir genug,
+  um das Target ein zweites mal und endgültig zu generieren. \par Wenn
+  dabei durch Manipulationen am Target-Memory (s.u.) ein ``phase
+  error'' auftritt, k÷nnte man diesen Pass als eine Wiederholung des
+  vorigen umdefinieren und danach sein Glück nochmal probieren.
+\end{enumerate}
+
+\subsubsection{Schwierigkeiten}
+\begin{itemize}
+\item Wie gehen wir mit Target-Memory um? Ich meine damit:
+  Funktionieren im Target Dinge wie
+\begin{verbatim}
+1 ,  HERE 1 CELLS - @ ,  HERE 1 CELLS - @ ,  HERE 1 CELLS - @ ,
+HERE 1 CELLS - @ CONSTANT TRALLALA
+CREATE DIDELDUM TRALLALA CELLS ALLOT
+\end{verbatim}
+  Man kann das noch beliebig verkomplizieren. Eine Rückzugslinie wäre,
+  in Operationen, die auf den Inhalt von Target-Memory zugreifen,
+  keine Vorwärtsreferenzen zu erlauben. Sowas geht ja in normalem
+  Forth auch nicht. \par Das Beispiel zeigt aber, daá schon in dem
+  Pass, der sich mit der Adreálage der Objekte befaát, Speicherinhalte
+  simuliert werden müssen.
+\end{itemize}
+
+
+\subsection{Symboltabelle}
+
+Nachdem das Umdefinieren von Worten nicht unterstützt werden soll und
+ohnehin mehrere Pässe passieren, gibt es wenig Argumente gegen eine
+Hash-Tabelle. Wir brauchen Funktionen zum Einfügen und Finden von
+Symbolen.
+
+Spannender ist die Frage, welche Informationen zu einem Symbol
+gespeichert werden müssen.
+\begin{itemize}
+\item {\em Art\/} s.o. Die Symbolart definiert Methoden, wie dieses
+  Symbol
+  \begin{itemize}
+  \item interaktiv ausgeführt wird. Bsp.:
+    \begin{itemize}
+    \item Variable: legt ihre Target-Adresse auf den Stack
+    \item Label: dito
+    \item Konstante, Value: legen ihren Wert auf den Stack
+    \item Stil-abhängiges Wort: wird entsprechend dem geladenen Stil
+      ausgeführt, v.a.\ Worte, die mit Target-Memory umgehen, geh÷ren
+      hierein, CREATE, ``,'' etc.
+    \item im Target definiertes Wort: ähnlich wie Stil-abhängig.
+      Idealerweise enthält die Stil-Datei eine Definition von z.B.\ 
+      CREATE nur für den Fall, daá im Target kein CREATE definiert
+      wird. Ansonsten wird das vom Target genommen.
+    \item Standard Wort: wird einfach vom Target-Compiler ausgeführt,
+      z.B. DUP
+    \end{itemize}
+  \item compiliert wird. Bsp.:
+    \begin{itemize}
+    \item Variable, Konstante, Value: werden mit ihrer CFA compiliert
+    \item Label: wird als literale Konstante compiliert
+    \item alle anderen: werden mit ihrer CFA compiliert.
+    \end{itemize}
+  \end{itemize}
+\item {\em Immediate\/} Flag
+\item {\em Executed\/} Flag, ob im Target ausgeführt.
+\item {\em Adresse\/} im Target-Adreáraum. Besser sogar mehrere
+  Adressen für Compilationsadresse, PFA von Variablen und Adresse des
+  Headers. Damit Vermeiden wir die Einschränkungen für die
+  Dictionarystruktur, die sich daraus ergäben, wenn diese Adressen
+  ineinander umrechenbar sein müáten.
+\item {\em Wert\/} zumindest von Values und Konstanten. Obwohl wir das
+  ja auch aus dem simulierten Target-Memory rausfinden k÷nnten:
+  Erspart vielleicht einen Pass.
+\end{itemize}
+
+\section{Model}
+
+\end{document}

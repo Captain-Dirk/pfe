@@ -2,6 +2,7 @@
 \ test/environ.4th ---	prints, what ENVIRONMENT? reports.
 \ (duz 05Aug93)
 \
+\ $Id: environ.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 CR .( Environment as reported by system:)
 CR .( ==================================)

@@ -1,6 +1,7 @@
 #
 # default/depend.mk ---	Part of Makefile for PFE: dependencies.
 #
+# $Id: depend.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 DEFINES =	$(d)PREFIX=$(PREFIX) $(d)PFELIB=$(PFELIB) $(d)PFEHLP=$(PFEHLP)
 
@@ -41,7 +42,7 @@ $(ENVOBJ):	$(HEADERS) nonansi.h
 version$o:	$(OBJECTS)
 
 clean:
-		$(RM) pfe$e helpidx$e showhelp$e *$o $(TRASH)
+		$(RM) pfe$e helpidx$e showhelp$e *$o *$s $(TRASH)
 
 new:		clean all
 

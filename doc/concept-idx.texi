@@ -1,3 +1,5 @@
+@c $Id: concept-idx.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Concept Index, , Forth Words Index, Top
 @unnumbered Concept Index
 @printindex cp

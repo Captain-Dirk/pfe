@@ -1,3 +1,8 @@
+#
+# Makefile for pfe/doc.
+#
+# $Id: Makefile,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 TEXI =	arithmetic.texi		\
 	blocks.texi		\
 	compiling.texi		\

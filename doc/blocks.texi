@@ -1,3 +1,5 @@
+@c $Id: blocks.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Using block files, Debugging, Handling Files, Top
 @chapter Using block files
 
@@ -17,10 +19,10 @@ a single line of 1024 characters. The only exception to this is the word
 of a line in a block.
 
 @menu
-* Blocks in files::             
-* Words to handle blocks::      
-* Words to load source from blocks::  
-* Editing blocks::              
+* Blocks in files::
+* Words to handle blocks::
+* Words to load source from blocks::
+* Editing blocks::
 @end menu
 
 @node Blocks in files, Words to handle blocks, Using block files, Using block files

@@ -3,6 +3,8 @@
 # config.sh ---	Script to configure the Portable Forth Environment
 #		automatically.
 #
+# $Id: config.sh,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+#
 # Please execute `config.sh' like this:
 #
 #	sh ./config.sh [system]

@@ -1,8 +1,9 @@
 #
-# forth-83.hlp ---	online help strings for FORTH-83
-#			compatiblity words in pfe
+# forth-83.hlp ---	Online help strings for FORTH-83
+#			compatiblity words in pfe.
 # (duz 13Sep94)
 #
+# $Id: forth-83.hlp,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 : 2+ ( n1 --- n2 ) [FORTH-83]
 increments the top of stack by two.

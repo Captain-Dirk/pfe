@@ -1,0 +1,203 @@
+$Id: tile-pfe,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $ -*- indented-text -*-
+
+
+
+		TILE			PFE			GNU-FORTH
+
+standard	near to FORTH-83	ANS			ANS
+
+inner		two levels:		function calls		sort of giant
+interpreter	switch threading	in a tight		switch,
+		for a few common	loop			using computed
+		cases, function					labels.
+		calls for the other
+
+execution speed	fast			faster			fastest
+
+
+dictionary	single linked list	hash code selects	??
+structure	uses a cache to speed	one out of many
+		up dictionary searches	threads
+
+		one area for names	one area for names	??
+		and data		and data
+
+compilation	fast			fast			Probably:
+speed								fast
+
+
+compiles	??			GNU-C			GNU-C
+with					and other
+					ANSI-C compilers
+					(IBM, HP, DEC etc.)
+					Passes g++ too.
+
+
+portability	good			good			limited
+
+		ran immediately		after configuration	must be
+		without configuring	runs on			adjusted
+					many unix		for a new
+					platforms,		CPU
+					on DOS, OS/2
+
+
+documentation	man pages		Texinfo			??
+
+
+extending	easy to write a		dito			??
+in C		C-function that appears
+		as word on the
+		Forth level. Then
+		recompile and link.
+
+
+strong points	OO-concept		screen/keyboard		speed,
+		special emacs mode	control,		crosscompiler
+					debugger,
+					many words,
+					backward compatible,
+					nice details
+
+weak points
+
+
+
+
+Models for joining the systems
+==============================
+
+
+1. Tile and pfe
+
+
+1.1. Moving Tile towards ANS-Forth using code or ideas from pfe.
+
+I guess this is feasible. The inner workings of Tile could remain
+intact while introducing the ANSI way of local variables, exceptions
+source input etc. The interaction between exceptions and source input
+need special care.
+
+pfe's Double Number, File Access and Block stuff could be used in
+source with little changes. Tile could learn from pfe's decompiler and
+debugger. The inner interpreter of Tile can be rewritten to improve
+it's speed by those 50% both systems differ now.
+
+
+1.2. Extending pfe by some of Tile's advanced features.
+
+The non-preemptive multi-tasking concept: Does it make much sense in
+Unix?  On the other hand I have no better idea yet.
+I don't see yet how deep Tile's OO-concept is founded in the C source.
+
+Under the reservation that the OO-concept is not woven into the kernel
+in a way impossible to reproduce in pfe or that the library code does
+not depend too much on it I guess: Most of the library code can be
+ported. It seems further that the forth-mode for emacs can be used
+with any other Forth system.
+
+
+2) Joining pfe and GNU-Forth
+
+Joining the kernels does not seem to make sense because the
+interpreter structure is completely different with a strong impact on
+both every single source line and the organization of the program as a
+whole.
+
+GNU-Forth comes with a crosscompiler for creation of Forth
+interpreters/compilers to run on microcontrollers. It is based on
+ANS-Forth an could be used in either system.
+
+
+3) Joining Tile and GNU-Forth
+
+I'm not competent to discuss this in detail but with respect to the
+kernel I guess the above objectives (GNU-Forth/pfe) apply here as
+well.
+
+With respect to library code probably the situation is similar as when
+using Tile's libraries with pfe.  GNU-Forth already uses Tiles Forth
+mode for emacs.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Hello,
+
+comparing Tile-Forth and pfe is not fair. The FORTH-83 standard was
+poor in ideas and defined only a minimum. Without knowledge of the
+newer ANSI-standard system-writers had to invent a lot of stuff that
+had no chance but to make up one more of so many wierd dialects of the
+language. (I've written systems based on the 83-standard myself and
+know how it feels.)
+
+And Mikael Patel invented quite a lot. My first impression from
+Tile-Forth when I looked at it last year was: that's a Forth-like
+experimental language but not Forth, and I stopped considering it
+quickly.  Now looking closer I find a reasonable FORTH-83 kernel
+buried under a lot of nonstandard stuff. There are more things to
+mention in favor of Tile-Forth:
+
+  - there are interesting ideas:
+
+    . most notably it has a sort of object oriented concept
+    . and a simple multi-tasker
+    . a sort of parser generator
+    . a macro facility called `block['
+
+    Partly this is done in forth source and can be transported to
+    another system. I'd rather call these parts applications.
+
+  - it has anticipated some things now in the ANSI-standard:
+
+    . text files for source
+    . local variables, here called `argument binding'
+    . exception handling
+
+    however the standard defines these things differently.
+
+  - it is written very nicely, both the C and Forth source.
+
+The list of things it lacks is equally long.
+Even from a FORTH-83 point of view:
+
+  - weak arithmetic:
+    . wrong - symmetric - divide, Forth uses floored divide
+    . lacks double numbers, even the scaling operator `*/'
+      is equivalent to `* /'
+
+  - lacks mass storage blocks and all words belonging to the concept
+
+  - bad error handling. It seems the only message it issues is '??'
+
+  - it doesn't say `ok' having executed a line (not important but a
+    sort of sacrileg :-), at least confusing.)
+
+Compared to the ANSI standard:
+

@@ -1,6 +1,7 @@
 #
 # OS2-ICC/basics.mk --	Part of Makefile for PFE, defines variables used
 #			with IBM C Set/2 on OS/2
+# $Id: basics.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 #
 
 c	= .c

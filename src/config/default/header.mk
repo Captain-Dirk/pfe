@@ -6,5 +6,6 @@
 #			src/config/your_system/
 #		for files to introduce permanent changes into.
 #
+# $Id: header.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 

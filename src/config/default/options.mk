@@ -1,6 +1,7 @@
 #
 # default/options.mk --- Part of Makefile for PFE, compiler options.
 #
+# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 # You *must* check file `INSTALL' if you need -D_BSD.
 # Read file `TUNING' for the meaning of -DUSE_REGS.
@@ -23,7 +24,7 @@ OPTIONS	=# -D_BSD
 STRIP	= -s
 TERM_O	= termunix$o
 SYS_O	= unix$o
-LFLAGS	= 
+LFLAGS	=
 LIBS	= -ltermcap -lm
 
 

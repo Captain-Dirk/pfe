@@ -1,33 +1,5 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * support.h ---	declare types and prototypes for support.c
+/*-
+ * support.h ---	Declare types and prototypes for support.c.
  * (duz 09Jul93)
  */
 
@@ -120,7 +92,7 @@ code (standard_io);
 
 void outc (char c);		/* these work on C-strings */
 void outs (const char *s);	/* but adjust the OUT variable */
-int outf (const char *s, ...);
+int outf (const char *s, ...) PRINTF (1,2);
 void type (const char *s, Cell n); /* this works with a Forth-string */
 void type_on_line (const char *s, Cell n);
 
@@ -149,7 +121,7 @@ long copy (const char *dst, const char *src, long limit);
 int move (const char *src, const char *dst);
 int resize (const char *fn, long size);
 
-int systemf (const char *s, ...);
+int systemf (const char *s, ...) PRINTF (1, 2);
 
 void file_errorz (const char *fn);
 void file_error (const char *fn, int len);
@@ -190,15 +162,15 @@ char *word (char del);
 /* dictionary and words lists ============================================== */
 
 Wordl *word_list (void);
-void forget (char *above);
+void forget (const char *above);
 
 int wl_hash (const char *s, int l);
 char **topmost (Wordl *w);
 char *latest (void);
 
-char *search_wordlist (const char *nm, int l, /*const*/ Wordl *w);
-char *find (const char *nm, int l);
-char *tick (Xt *xt);
+const char *search_wordlist (const char *nm, int l, const Wordl *w);
+const char *find (const char *nm, int l);
+const char *find_word (void);
 
 code (align);			/* in core.c */
 code (aligned);
@@ -254,11 +226,11 @@ void included (const char *fn, int n);
 
 extern jmp_buf abort_dest;
 extern jmp_buf quit_dest;
-void do_abort (void);
+void do_abort (void) NORETURN;
 
 int cAtch (Xt xt);		/* catch is a keyword in C++ */
-void tHrow (int id, ...);	/* accepts -2 addr cnt */
-void abortq (const char *fmt, ...); /* accepts printf()-like parameters */
+void tHrow (int id, ...) NORETURN; /* accepts -2 addr cnt */
+void abortq (const char *fmt, ...) NORETURN PRINTF (1, 2);
 
 code (question_comp);		/* in misc.c */
 code (question_exec);

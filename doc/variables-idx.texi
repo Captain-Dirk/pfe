@@ -1,3 +1,5 @@
+@c $Id: variables-idx.texi,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 @node Variables Index, Forth Words Index, Additional documentation requirements, Top
 @unnumbered Variables Index
 @printindex vr

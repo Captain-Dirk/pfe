@@ -1,4 +1,7 @@
-TUNING THE PORTABLE FORTH ENVIRONMENT			-*- indented-text -*-
+$Id: TUNING,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $ -*- indented-text -*-
+
+
+TUNING THE PORTABLE FORTH ENVIRONMENT
 #####################################
 
 1) Loop unrolling in the inner interpreter

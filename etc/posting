@@ -1,0 +1,48 @@
+To: pfe-list
+Subject: Updated pfe available today
+--text follows this line--
+
+Dear Forth friends,
+
+I just moved a new relaese of the portable ANSI Forth environment to
+the known place:
+
+	roxi.rz.fht-mannheim.de:/pub/unix/languages/forth/pfe-0.9.4.tar.gz
+
+For convenience of those using it on DOS and OS/2 I also packed it
+in ZIP-format as pfe094.zip.
+
+Changes are plenty but only few are visible to the user. Most
+important I divided ANSI words and extensions in separate word lists.
+This makes it easy to write true ANSI-Forth. After ONLY FORTH you'll
+have only forth :-), after EXTENSIONS ALSO FORTH DEFINITIONS you'll
+have the same scenario as with earlier versions.
+
+For your convenience you can define a default search order with
+DEFAULT-ORDER. This search order is activated after an error or with
+the word RESET-ORDER.
+
+The other changes are bug fixes (yes yes...), cleaning up and -- that
+was where most work was spent -- a completely new installation
+concept. A script checks your system out and creates makefile and
+config.h. The old sysdep.h is hopefully superceded by this. I
+apologize to all who had wonderfully working ports in case now it
+doesn't work as nicely any more. I tried however to learn as much as
+possible from your contributions about how to handle things in a
+portable way. (It must be better now somehow, since it runs on an old
+AIX 1.2 machine which always used to die with a "longjmp botch"
+before).
+
+Please read the file install again. It contains several new lines.
+
+Please report any problems. Don't put it on BBS within - say - 2 weeks
+in case there are stupid bugs in it that have to be fixed in a 0.9.4a
+release.
+
+Thank you very much for using my program!
+
+Dirk
+
+---
+Dirk Zoller
+Internet: duz@roxi.rz.fht-mannheim.de

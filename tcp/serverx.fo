@@ -1,0 +1,160 @@
+( Example server code,
+                  just accept some data and echo it back with the
+		  sign changed
+
+                  Uses XDR
+
+                      Copyright 1994, Everett F. Carter Jr.
+                      Permission is granted by the author to use
+		      this software for any application provided this
+		      copyright notice is preserved.
+
+
+
+	example usage:
+
+	3146 serverx
+
+)
+
+\        @(#)serverx.fo	1.3 12:19:01 11/17/94   EFC
+
+VARIABLE sock
+VARIABLE local
+VARIABLE from  16 ALLOT         \ MAKE SURE THIS IS BIG ENOUGH FOR YOUR SYSTEM !!
+                                \ (see documentation on SOCKET-ACCEPT)
+
+VARIABLE data
+
+VARIABLE verbose         0 verbose !     \ turn this on if you want server
+                                         \ write to standard output
+
+128 CONSTANT bufsize
+CREATE tx_buffer bufsize ALLOT
+CREATE rc_buffer bufsize ALLOT
+
+: float-test ( socket -- )
+
+        ( get a floating point value and echo it back after negation )
+
+        rc_buffer BYTES_PER_XDR_UNIT 2 PICK read
+        XDR->F
+
+	verbose @ IF
+      			." (read " . ." bytes)   value: "  FDUP F. CR
+                  ELSE
+                        DROP
+		  THEN
+
+        FNEGATE
+
+        F->XDR
+        tx_buffer BYTES_PER_XDR_UNIT ROT write
+
+	verbose @ IF
+      			." (wrote " . ." bytes) " CR
+                  ELSE
+                        DROP
+                  THEN
+
+;
+
+: serverx ( port -- )
+
+       0 0 rot 1 sopen
+
+       DUP sock !
+       
+       0< ABORT" unable to open socket as server "
+
+
+       ( set up the XDR buffers, one for receiving and one for transmitting )
+
+       rc_buffer bufsize XDR_DECODE XDR-BUFFER-INIT
+       tx_buffer bufsize XDR_ENCODE XDR-BUFFER-INIT
+      
+       5 sock @ listen
+
+       0< ABORT" listen failed "
+
+       verbose @ IF
+       			." sock = "  sock @ . CR
+		 THEN
+
+       ( now we wait for the client to connect )
+       from 16 sock @ socket-accept
+
+       DUP local !
+
+       0< ABORT" accept failed "
+
+
+       verbose @ IF  
+       			." local = "  local @ . CR
+		 THEN
+
+
+      sock @ close DROP   ( not going to listen for more connections )
+
+
+
+      ( send a welcome message to the client )
+      s" Welcome to Internetworking with Forth !" STR->XDR     \ encode the string
+
+      tx_buffer SWAP local @ write        ( write the string )
+
+      verbose @ IF
+      			." (wrote " . ." bytes of message) " CR
+                ELSE
+                        DROP
+		THEN
+
+
+      ( read the number of points the remote is going to send )
+      rc_buffer BYTES_PER_XDR_UNIT local @ read
+
+      XDR->I data !
+      
+      verbose @ IF
+      			." (read " . ." bytes)   value: "  data ? CR
+                ELSE
+                        DROP
+		THEN
+
+
+      ( read the data from the remote, change it sign and send it back )
+      data @ 0 DO
+
+      			rc_buffer BYTES_PER_XDR_UNIT local @ read
+                        XDR->I data !
+
+			verbose @ IF
+      				." (read " . ." bytes)   value: "  data ? CR
+                                  ELSE
+                                     DROP
+			          THEN
+
+      			data @ -1 * I->XDR
+
+      			tx_buffer BYTES_PER_XDR_UNIT local @ write
+
+			verbose @ IF
+      				    ." (wrote " . ." bytes) " CR
+                                  ELSE
+                                    DROP
+			          THEN
+		LOOP
+
+
+	local @ float-test     \ get and echo back some floating point data
+
+
+
+	local @ close  DROP
+
+
+	( This demonstration code, just services one request
+          and then exits )
+
+;
+

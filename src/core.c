@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * core.c ---         Core words and Core extension words
+/*-
+ * core.c ---		Core words and Core extension words.
  * (duz 09Jul93)
+ *
+ * $Id: core.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
  */
 
 #include "forth.h"
@@ -73,7 +47,7 @@ code (number_sign_s)
 
 Code (tick)
 {
-  tick ((Xt *) --sp);
+  *--sp = (Cell) name_from (find_word ());
 }
 
 Code (paren)
@@ -731,7 +705,6 @@ code (exit)
   else
     compile1 ();
 }
-
 COMPILES2 (exit, semicolon_execution, locals_exit_execution,
 	   SKIPS_NOTHING, DEFAULT_STYLE);
 
@@ -743,7 +716,7 @@ Code (fill)
 
 Code (find)
 {
-  char *p = (char *) *sp;
+  const char *p = (char *) *sp;
 
   p = find (p + 1, *p);
   if (p)
@@ -924,12 +897,13 @@ code (postpone_execution)
 
 Code (postpone)
 {
-  Xt xt;
+  const char *nfa;
 
   question_comp_ ();
-  if (!(*tick (&xt) & IMMEDIATE))
+  nfa = find_word ();
+  if (!(*nfa & IMMEDIATE))
     compile1 ();
-  COMMA (xt);
+  COMMA (name_from (nfa));
 }
 
 COMPILES (postpone, postpone_execution,
@@ -1164,7 +1138,6 @@ Code (bracket_tick)
   tick_ ();
   comma_ ();
 }
-
 COMPILES (bracket_tick, literal_execution,
 	  SKIPS_NOTHING, DEFAULT_STYLE);
 
@@ -1488,34 +1461,33 @@ code (to_execution)
 
 Code (to)
 {
-  char *p;
-  int l, n;
-  Xt xt;
-
   if (STATE)
     {
-      p = word (' ');
-      l = *(Byte *) p++;
-      if (sys.locals && (n = find_local (p, l)) != 0)
+      char *w = word (' ');
+      int l = *(Byte *)w++;
+      int n;
+      const char *p;
+
+      if (sys.locals && (n = find_local (w, l)))
 	{
 	  compile2 ();
 	  COMMA (n);
 	}
-      else
+      p = find (w, l);
+      if (p != NULL)
 	{
-	  if ((p = find (p, l)) == NULL)
-	    tHrow (THROW_UNDEFINED);
 	  compile1 ();
 	  COMMA (name_from (p));
 	}
+      else
+	tHrow (THROW_UNDEFINED);
     }
   else
     {
-      tick (&xt);
-      *TO_BODY (xt) = *sp++;
+      const char *nfa = find_word ();
+      *TO_BODY (name_from (nfa)) = *sp++;
     }
 }
-
 COMPILES2 (to, to_execution, to_local_execution,
 	   SKIPS_CELL, DEFAULT_STYLE);
 

@@ -2,6 +2,7 @@
 \ file.4th --- test some file functions
 \ (duz 15Apr95)
 \
+\ $Id: file.4th,v 1.1.1.1 1997/01/19 20:28:47 duz Exp $
 
 CR .( file access word set)
 CR .( ====================)

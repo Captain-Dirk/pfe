@@ -1,0 +1,91 @@
+This file is just a kind of brain-storm and - like the whole package -
+not in the slighest complete.
+RCS: $Id: todo,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+
+BUGS and strange behavior:
+the metacompiler:
+an unresolve reference mix up the Controlling Stack
+generated code isn't ROM capable !? - ( changed, but not checked )
+variable initialisation at compile time isn't possible and leads to errors !
+
+the kernel:
+
+kernel extensions:
+MARKER isn't clean, maybe FORGET even not.
+alias can't handle IMMEDIATEs
+
+the init-module:
+
+the vocabulary-module:
+WORDS should display the words in any resonable order.
+
+tools:
+the debugger:
+SEE doesn't work for ;USES as expected - at least at ... ;USES JMP nnnn
+if a DOES> word is IMMEDIATE, it isn't labeled as such.
+
+communication tools are missing.
+downloading via kermits TRANSFER requires transmit pause 1 set - XON/XOFF
+doesn't work.
+lines longer than 80 characters will be broken by the kernel.
+
+
+
+Interna:
+debugger:
+D: and (D:) should get proper names - DEBUGGER-COLON is too long
+kernel:
+closer to dpANS standard
+DO I LOOP may use 2 zero page allocated register for inedx and limit
+#WIDTH# < 31 has a bad effect !
+DEFINED use FIND and WORD, should be altered to SFIND and PARSE-WORD or PARSE
+	so input have not been PLACE d any more !
+rename CC - because it's a HEX number
+missing: 
+core : 
+core ext : :NONAME MARKER TO VALUE
+double ext :  M*/
+
+tools ext :	[IF] [ELSE] [THEN]
+
+not ANS conform:
+core:	
+
+
+the package should get a name
+it needs much more tidy up and modularisation !
+
+
+
+nice facilities still missing:
+
+the metacompiler:
+should be target and host system independend.
+
+the kernel:
+should be multi-tasking capable/clean.
+the hash-function may be optimized.
+there should be a DEFER for ROM, IS must then be fitted.
+
+the debugger:
+(SEE) should display the name of the creating word of a DOES> word -e.g. 2CONSTANT
+(D:) should format the output and print IF's and ELSE's etc.
+
+Utilities:
+
+
+
+Standard violations:
+
+
+metacompiler:
+	
+
+search ext:	PREVIOUS keeps the last Wordlist ( by default ROOT )
+untested: 
+
+
+
+
+
+

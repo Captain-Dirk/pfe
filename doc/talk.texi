@@ -1,3 +1,5 @@
+@c $Id: talk.texi,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 @node Talk to Forth, The Stacks, Top, Top
 @chapter The dialog with the Forth system
 
@@ -97,7 +99,7 @@ _
 Let's see if the operands are still on the stack:
 
 @example
-@b{.} 0 
+@b{.} 0
 Error: "." stack underflow
 .
 ^
@@ -115,9 +117,9 @@ A better way to see what's on the stack is the word @code{.S}
 @example
 .s <stacks empty> ok
 1 2 3 ok
-.s 
-          3 [00000003] 
-          2 [00000002] 
+.s
+          3 [00000003]
+          2 [00000002]
           1 [00000001] ok
 + + . 6 ok
 .s <stacks empty> ok

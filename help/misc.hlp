@@ -1,8 +1,9 @@
 #
 # misc.hlp ---		Online help strings for pfe,
-#			miscellaneous nice words
+#			miscellaneous nice words.
 # (duz 16Sep94)
 #
+# $Id: misc.hlp,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 : COLD ( ... x --- ) [FIG]
 re-initializes the forth system. Closes all files, cleans the

@@ -1,0 +1,118 @@
+\ vocabs.pfe	the ANS search and search extension word set
+\ FIND is found in core
+
+\ CONTEXT DUP @ SWAP 2+ !   ( Make FORTH also )
+
+
+VOCABULARY ROOT   ROOT DEFINITIONS FORTH
+
+\ generate some synonyms, reachabe from ROOT
+' COLD 		\ defined in FORTH
+: COLD	[ , ] ;	\ avoid recursion !!! 
+
+' FORTH
+: FORTH		[ , ] ;
+
+' DEFINITIONS
+: DEFINITIONS	[ , ] ;
+
+
+' FORTH >BODY-T @-T
+: FORTH-WORDLIST ( -- wid )
+	LITERAL ;
+
+: ALSO          ( -- )
+                CONTEXT DUP CELL+ #VOCS 2- CELLS CMOVE>   ;
+
+: EMPTY-WL	( -- )
+	CONTEXT #VOCS CELLS ERASE ;
+
+: ONLY          ( -- )
+                ['] ROOT >BODY @ EMPTY-WL CONTEXT #VOCS 1- CELLS + !  ;
+
+: SEAL          ( -- )
+                ' >BODY @ EMPTY-WL CONTEXT !   ;
+
+: PREVIOUS      ( -- )
+                CONTEXT DUP CELL+ SWAP #VOCS 2- CELLS CMOVE
+                CONTEXT #VOCS 2- CELLS + OFF   ;
+
+
+
+
+: GET-CURRENT	( -- wid )
+	CURRENT @ ;
+: GET-ORDER	( -- widn ... wid1 n )
+	0 CONTEXT #VOCS 1- CELLS + #VOCS 0 DO 
+		DUP @  IF
+			SWAP 1+ SWAP DUP @ -ROT
+		THEN 1 CELLS -
+	LOOP DROP ;
+
+	
+: SET-CURRENT	( wid -- )
+	CURRENT ! ;
+: SET-ORDER	( widn ... wid1 n -- )
+	CASE
+	-1 OF ONLY ENDOF
+	0 OF EMPTY-WL ENDOF
+		DUP #VOCS > ABORT" too many wid's"
+		CONTEXT SWAP 0 ?DO
+			TUCK !
+			CELL+
+		LOOP
+	ENDCASE	\ takes CONTEXT from stack
+;
+
+\ : SEARCH-WORDLIST	( c-addr u wid -- 0 | xt 1 | xt -1 )
+\	>R >R >R GET-ORDER R> R> R>
+\	EMPTY-WL 1 SET-ORDER FIND	( find expects a counted string ! )
+\	>R >R SET-ORDER
+\	DUP 0= IF
+\		NIP
+\	THEN ;
+
+\ get the name field address from a wordlist identifier
+\ hoping the definition following the wordlist is the vocabular 
+\ wich created it.
+: WID>NAME	( wid -- nfa )
+	#THREADS 1+ CELLS + @ L>NAME ;
+
+: ORDER         ( -- )
+                CR ." Context: " \ CONTEXT #VOCS 0 DO DUP @ ?DUP
+                \ IF  BODY> >NAME .NAME THEN   2+ LOOP DROP
+		GET-ORDER 0 DO WID>NAME .NAME LOOP
+                CR ." Current: " CURRENT @ WID>NAME .NAME  ;
+
+: VOCS          ( -- )
+                CR VOC-LINK @ BEGIN   DUP #THREADS CELLS -
+                WID>NAME .NAME @ DUP 0= UNTIL   DROP   ;
+
+: WORDS (S -- )
+\  #VOCS 0 DO
+    CONTEXT 
+\	I CELLS +
+    @ 
+\	?DUP IF
+\      DUP BODY> >NAME CR .NAME CR
+      #THREADS 0 DO
+        DUP I CELLS + @
+        BEGIN
+          ?DUP
+        WHILE
+          DUP L>NAME .NAME
+          @  \ previous link
+          KEY? ABORT" "
+        REPEAT
+      LOOP
+      DROP
+\    THEN
+\  LOOP
+;
+
+: VOCS-INIT	( -- )
+	ONLY ; 
+	\ FORTH DEFINITIONS ; \ see INIT-SEQ
+
+FORTH DEFINITIONS
+

@@ -1,3 +1,6 @@
+$Id: CHANGES,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $ -*- indented-text -*-
+
+
 CHANGES MADE TO PFE:
 ====================
 
@@ -9,6 +12,11 @@ Dirk Zoller  (duz@roxi.rz.fht-mannheim.de)
 Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
+
+0.9.14 -- 0.9.15
+
+	- Added `FILE-NAME' returning the name of an open file.
+	- Renamed `SOURCE-LINE' to `SOURCE-LINE#'
 
 0.9.13 -- 0.9.14
 

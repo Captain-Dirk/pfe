@@ -1,15 +1,19 @@
 #
 # NeXTstep/options.mk --- Part of Makefile for PFE, compiler options for NeXT
 #
+# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
 PFEHLP	= $(PFELIB)/help
 
 # cc on NeXTstep is actually a sort of gcc 2.2
-# Global register variables don't work with that. So if you install a newer
-# version of gcc you're better off.
+
+# Global register variables don't work with that. So if you install a
+# newer version of gcc you're better off.
+
 # The config script gets confused by the precompiled headers too.
+
 #CC	= cc -Wall
 #OPTIM	= -O2 -fomit-frame-pointer
 #DEBUG	= -g -O

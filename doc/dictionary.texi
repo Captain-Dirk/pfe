@@ -1,25 +1,29 @@
+@c $Id: dictionary.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node The Dictionary, Compiling, Doing arithmetic, Top
 @chapter The Dictionary
 @cindex dictionary
 
 
 @menu
-* Dictionary Structure::        
+* Dictionary Structure::
 @end menu
 
-@node Dictionary Structure,  , The Dictionary, The Dictionary
-@section Dictionary Structure
+@c @node Dictionary Structure,  , The Dictionary, The Dictionary
+@c @section Dictionary Structure
+@c @cindex dictionary structure
+
 
 @section See what's defined
 
-The ANS says:
+The ANS has:
 
 @ftable
 @item WORDS ( -- )
 List the definition names in the first word list of the search order.
 The format of the display is implementation-dependent. WORDS may be
 implemented using pictured numeric output words. Consequently, its use
-may corrupt the transient region identified by #>.
+may corrupt the transient region identified by @code{#>}.
 @end ftable
 
 In @b{pfe} @code{WORDS} doesn't clobber the transient region used for
@@ -68,7 +72,4 @@ matches all words ending with the letter @code{S}.
 @end table
 
 @end ftable
-
-
-@cindex dictionary structure
 

@@ -1,34 +1,8 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * macros.h ---	macro definitions for the portable forth environment
+/*-
+ * macros.h ---		Macro definitions for the portable forth environment.
  * (duz 09May93)
+ *
+ * $Id: macros.h,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
  */
 
 #ifndef __MACROS_H
@@ -46,6 +20,15 @@
 #include <limits.h>
 #endif
 
+#define NORETURN	__attribute__((noreturn))
+#define CONST		__attribute__((const))
+#define PRINTF(FMT,RST)	__attribute__((format (printf, FMT, RST)))
+
+/* make gnu-c attributes invisible to other compilers than gcc 2.7 or later */
+#if __GNUC__ < 2 || __GNUC__ == 2 && __GNUC_MINOR__ < 7
+#define __attribute__(X)
+#endif
+
 /* determines the dimension of any given vector */
 #define DIM(X)		((int)(sizeof (X) / sizeof *(X)))
 /* wipe any given vector X */
@@ -53,7 +36,7 @@
 /* copy any given vector Y to X */
 #define COPY(X,Y)	(memcpy ((X), (Y), sizeof (X)))
 /* return the byte offset of a given component to beginning of structure: */
-#define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
+#define OFFSET_OF(S,C)	((char *)&(((S *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
 #if defined __GNUC__ && !defined __STRICT_ANSI__ && !defined __cplusplus
@@ -122,8 +105,8 @@
 #define	COMMA(X)	(*(Cell *)DP = (Cell)(X), INC (DP, Cell))
 #define FCOMMA(F)	(*(double *)DP = (F), INC (DP, double))
 
-#define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
-#define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))
+#define UDDOTR(UD,W,BUF) outs(str_ud_dot_r(UD, &(BUF) [sizeof (BUF)], W, BASE))
+#define DDOTR(D,W,BUF)	outs (str_d_dot_r (D,  &(BUF) [sizeof (BUF)], W, BASE))
 #define DOT(N,BUF)	outs (str_dot (N, &(BUF) [sizeof (BUF)], BASE))
 
 /* long <-> dCell conversion macros, won't work on 16 bit machines */

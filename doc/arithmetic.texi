@@ -1,8 +1,10 @@
+@c $Id: arithmetic.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Doing arithmetic, The Dictionary, Variables and Memory, Top
 @chapter Doing arithmetic
 
 @menu
-* Number types::                
+* Number types::
 @end menu
 
 @node Number types,  , Doing arithmetic, Doing arithmetic

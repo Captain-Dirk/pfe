@@ -1,0 +1,272 @@
+\	(non standard) word set for (serial) communication
+\	RCS: $Id: ser6301.pfe,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+
+19 Constant CtrlS \ lock
+17 Constant CtrlQ \ unlock
+
+3 Constant PORT2
+17 Constant TRCSR \ Tx\Rx-Control status register
+16 CONSTANT RMCR \  Rate \ mode
+19 Constant STDR \  Tx Data
+18 Constant SRDR \  Rx Data
+
+$10A VECTOR SCIINTVECT
+$FF73 CONSTANT SERONF
+
+ZPVAR bufptr
+ZPVAR rcvptr
+ZPVAR incnt
+
+ZPVAR rcvlock
+ZPVAR Sndlock
+
+ZPVAR OLDTRCSR
+ZPVAR OLDISR
+
+VARIABLE XRMCR  \ RMCR-Buffer for external communication
+
+
+\ simple interrupt service routine for recieving DATA from high speed serial
+\ providing a ring buffer on a constant address , Low and High-water constants
+\ XON/XOFF protocoll
+\ still no error processing and no send buffer
+\ sufficient for communication and (ascii-)file transfer with KERMIT
+\ ( on Unix hosts with slow interrupt response KERMIT's TRANSMIT PAUSE option
+\ must be set to at leas 1 ms )
+LABEL serisr
+    1 # TRCSR TIM \ TRCSR must be read to reset SCI-Int flag !
+  \ 0<> IF
+    SRDR LDAA
+    rcvptr LDX
+    0 ,X STAA
+    # CtrlQ CMPA
+    = IF
+        A CLR
+        Sndlock STAA
+        RTI
+    THEN
+    # CtrlS CMPA
+    = IF
+        Sndlock STAA
+        RTI
+    THEN
+    \ rcvptr 1+ INC \ FIFO ring buffer on 256 Bytes boundaries
+    INX
+    #SERBUFEND# # CPX
+    = IF
+	#SERBUFSTART# # LDX
+    THEN
+    bufptr CPX
+    = IF
+	RTI	\ Overflow
+    THEN
+    rcvptr STX
+    incnt LDX
+    INX
+    incnt STX
+    \ incnt LDAA
+    \ A INC
+    \ incnt STAA
+\    200 # CMPA   \ High water
+    #HIGH_WATER# # CPX
+    U> IF
+      rcvlock TST
+      0= IF
+        CtrlS # LDAA
+        rcvlock STAA
+	CLI
+        BEGIN
+          32 TRCSR TIM
+        0<> UNTIL
+        STDR STAA  \ send lock signal
+      THEN
+    THEN
+    RTI
+  \ THEN
+  \ SRDR LDAA
+  RTI
+
+
+LABEL sndchr  \ send a chr in Acc. A
+LABEL spemit  \ store a chr in Outbuffer
+  BEGIN
+    sndlock LDAB
+  0= UNTIL
+  BEGIN
+    32 TRCSR TIM \ TRCSR must be read before STDR can be written
+  0<> UNTIL
+  STDR STAA
+  RTS
+
+CODE (SEMIT)
+  INS
+  PULA
+  spemit BSR
+  #OUT INC
+  NEXT
+C;
+
+CODE (SKEY?)
+  \ A CLR
+  \ incnt LDAB
+  incnt LDX
+  PUSHX
+  \ PUSHBA
+C;
+
+CODE (SKEY)
+  BEGIN
+    \ incnt LDAA
+    incnt LDX
+  0= WHILE
+    _PAUSE JSR
+  REPEAT
+  \ incnt DEC
+  DEX
+  incnt STX
+  rcvlock TST
+  0<> IF
+    \ 60 # CMPA	\ Low water
+    #LOW_WATER# # CPX
+    < IF
+      CtrlQ # LDAA
+      sndchr BSR
+      rcvlock CLR
+    THEN
+  THEN
+  bufptr LDX
+  0 ,X LDAB
+  \ bufptr 1+ INC
+  INX
+  #SERBUFEND# # CPX
+  = IF
+    #SERBUFSTART# # LDX
+  THEN
+  bufptr STX
+  A CLR
+  PUSHBA
+C;
+
+CODE SEROPEN?	( -- f )
+	4 PORT2 TIM
+	0= IF
+		PUSHTRUE
+	THEN
+	PUSHFALSE
+C;
+
+CODE SEROPEN	(S -- )
+  4 PORT2 TIM
+  0= IF
+    NEXT \ already open
+  THEN
+#SER-BROKEN# [IF]
+[ELSE]
+  # 1 LDAA
+  SERONF JSR
+  # 1 LDX
+  _MS JSR
+[THEN]
+  TRCSR LDAA
+  OLDTRCSR STAA
+  SCIINTVECT LDX
+  OLDISR STX
+  serisr # LDX
+  DIN
+  SCIINTVECT STX
+  #SERBUFSTART# # LDX
+  bufptr STX
+  rcvptr STX
+  A CLR
+  incnt STAA
+  incnt 1+ STAA
+  sndlock STAA
+  RCVLOCK STAA
+  $ff 4 - TRCSR AIM
+  $1A TRCSR OIM
+  $FF 4 - PORT2 AIM
+  XRMCR LDAA
+  RMCR STAA
+  EIN
+  NEXT
+C;
+
+CODE SERCLOSE
+  4 PORT2 TIM
+  0<> IF
+    NEXT \ Not Open !
+  THEN
+  BEGIN
+    32 TRCSR TIM
+  0<> UNTIL
+  80 # LDAB
+  BEGIN
+    B DEC
+  0= UNTIL
+  DIN
+  4 PORT2 OIM \ select Slave
+  oldtrcsr ldaa
+  TRCSR STAA
+  oldisr LDX
+  SCIINTVECT STX
+  4 # LDAA      \ 38400 Baud
+  RMCR STAA
+  EIN
+#SER-BROKEN# [IF]
+[ELSE]
+  A CLR
+  SERONF JSR
+[THEN]
+  NEXT
+C;
+
+
+: SER: (S -- )
+	SEROPEN? 0= ABORT" not ready"
+  ['] (SKEY?) IS KEY?
+  ['] (SKEY) IS KEY
+  ['] (SEMIT) IS EMIT
+  CtrlQ EMIT
+;
+
+: BAUD!  (S u -- )
+  DUP 38400 = IF
+    DROP 4
+  ELSE
+    4800 = IF
+      5
+    ELSE
+      6
+    THEN
+  THEN
+  XRMCR C!
+;
+
+: SER-LOAD (S -- )
+  4800 BAUD!
+  SEROPEN
+  SER:
+;
+
+CODE SBOOT
+	$C00 JMP
+	
+: SER-INIT (S -- )
+	38400 BAUD!
+	KEY? 0= IF
+		SEROPEN SER:
+	THEN
+;
+
+
+
+
+
+
+
+
+
+
+
+
+

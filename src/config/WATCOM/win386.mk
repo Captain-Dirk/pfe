@@ -6,6 +6,7 @@
 #			src/config/your_system/
 #		for files to introduce permanent changes into.
 #
+# $Id: win386.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 
 #
@@ -96,9 +97,9 @@ DEBUG	= /d2
 # /x	make names case sensitive (maybe useless, seems not to hurt)
 LFLAGS	= /l=WIN386 /x
 
-STRIP	= 
+STRIP	=
 
-LIBS	= 
+LIBS	=
 
 TERM_O	= term-wat$o
 SYS_O	= os2$o

@@ -1,9 +1,11 @@
+@c $Id: stacks.texi,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 @node The Stacks, Variables and Memory, Talk to Forth, Top
 @chapter The Stacks
 
 
 @menu
-* The data stack::              
+* The data stack::
 @end menu
 
 @node The data stack,  , The Stacks, The Stacks

@@ -9,6 +9,8 @@
 # include files are sane -- i.e. rarely.
 # Please read file INSTALL for the constants you should define in `config.h'.
 #
+# $Id: guesscfg.sh,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+
 
 echo "guessing config.h for ${system:=$1}" >&2
 
@@ -224,7 +226,7 @@ if hasinc strings.h;	then define HAVE_STRINGS_H;	fi
 if hasinc getopt.h;	then define HAVE_GETOPT_H;	fi
 if hasinc locale.h;	then define HAVE_LOCALE_H;	fi
 
-if hasinc termios.h;	then define HAVE_TERMIOS_H;	fi 
+if hasinc termios.h;	then define HAVE_TERMIOS_H;	fi
 if hasinc termio.h;	then define HAVE_TERMIO_H;	fi
 if hasinc sgtty.h;	then define HAVE_SGTTY_H;	fi
 if hasinc curses.h;	then define HAVE_CURSES_H;	fi

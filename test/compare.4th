@@ -2,6 +2,7 @@
 \ test/compare.4th ---	test comparision operators
 \ (duz 05Aug93)
 \
+\ $Id: compare.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 CR .( compare equality) CR .(    )
 

@@ -2,6 +2,7 @@
 #
 # run a few tests.
 #
+# $Id: do-tests,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 ../src/pfe suite
 

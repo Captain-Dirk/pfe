@@ -1,11 +1,13 @@
+@c $Id: display.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+
 @node Display Output, Strings, Compiling, Top
 @chapter Display Output
 @cindex display output
 
 
 @menu
-* Elementary Display I/O::      
-* Display Highlighting::        
+* Elementary Display I/O::
+* Display Highlighting::
 @end menu
 
 @node Elementary Display I/O, Display Highlighting, Display Output, Display Output

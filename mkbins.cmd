@@ -1,4 +1,5 @@
 @echo off
+rem $Id: mkbins.cmd,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
 
 rem Batch file to compile pfe with EMX and Watcom C on OS/2
 rem Builds directory bin.

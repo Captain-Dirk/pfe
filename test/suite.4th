@@ -3,6 +3,7 @@
 \			of the portable forth environment
 \ (duz 05Aug93)
 \
+\ $Id: suite.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 ONLY FORTH ALSO DEFINITIONS
 

@@ -1,0 +1,32 @@
+\	tune.seq	tunable parameters for the target kernel
+\ RCS: $Id: tune.pfe,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+
+\ debugging inside the MetaCompiler
+\ useful if XXXSTART, XXXEND adr were changed
+\ TRUE CONSTANT #DEBUG_MEM_ACCESS#
+FALSE CONSTANT #DEBUG_MEM_ACCESS#	
+
+\ genrate a symbol table ?
+FALSE CONSTANT #SYMBOLS#
+
+\ parameters for the target
+INCLUDE tune6301.pfe	
+\ INCLUDE tuneboot.pfe
+
+\ what's to do
+: MAKE-TARGET S" make6301.pfe" INCLUDED ;
+\ : MAKE-TARGET S" boot.pfe" INCLUDED ;
+
+\ write in what file
+: DEST S" f6301.bin" ;
+\ : DEST S" boot.bin" ;
+
+\ include Boot information in binary ?
+\ FALSE CONSTANT #HEADER#
+TRUE CONSTANT #HEADER#
+
+\ return to host operation system after cross compilation ?
+TRUE CONSTANT #BYE#
+
+TRUE CONSTANT #BIG_ENDIAN#	\ the HD6301 is such a CPU
+8 16 2CONSTANT #CELL_SIZE#	\ there is still only this possibility

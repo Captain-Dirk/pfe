@@ -1,0 +1,124 @@
+( Example client code, just get message from the server
+                       then write some data to the server and
+                       get its response.
+
+
+			Uses XDR
+
+
+                      Copyright 1994, Everett F. Carter Jr.
+                      Permission is granted by the author to use
+		      this software for any application provided this
+		      copyright notice is preserved.
+
+
+
+	example usage:
+
+
+	s" taygeta.oc.nps.navy.mil" 3146 clientx
+
+)
+
+\        @(#)clientx.fo	1.3 12:18:48 11/17/94   EFC
+
+VARIABLE sock
+
+5 CONSTANT numdat
+
+128 CONSTANT bufsize
+CREATE tx_buffer bufsize ALLOT
+CREATE rc_buffer bufsize ALLOT
+
+: Read-String ( fh -- )           \ read a counted string
+
+        rc_buffer BYTES_PER_XDR_UNIT 2 PICK read      \ read the byte count
+                                                \ this count INCLUDES the byte count
+        0< ABORT" read failure (1) "
+
+
+        \ read the character data into the buffer after the count
+        \ note the use of XDR->UI to determine how many bytes to read
+        \ (XDR->UI - BYTES_PER_XDR_UNIT).
+        \ For XDR counted strings, the byte count includes the space for
+        \ the byte count itself.
+
+        rc_buffer BYTES_PER_XDR_UNIT + XDR->UI BYTES_PER_XDR_UNIT - ROT read
+
+
+        DUP 0< ABORT" read failure (2) "
+
+        PAD SWAP XDR->STR      \ convert the data to a Forth string
+
+        TYPE
+
+;
+
+: float-test ( socket -- ) ( f: x -- )
+
+      ." sending floating point number " FDUP F.
+
+      F->XDR
+
+      tx_buffer BYTES_PER_XDR_UNIT 2 PICK write
+       
+      ." (wrote " . ." bytes) " CR
+
+      rc_buffer BYTES_PER_XDR_UNIT ROT read
+
+      ." (read " . ." bytes)   value: "  XDR->F F.  CR
+
+;
+
+: clientx ( addr count port -- )
+
+       0 sopen
+
+       DUP sock !
+       
+       0< ABORT" unable to open socket as client "
+
+       ( set up the XDR buffers, one for receiving and one for transmitting )
+
+       rc_buffer bufsize XDR_DECODE XDR-BUFFER-INIT
+       tx_buffer bufsize XDR_ENCODE XDR-BUFFER-INIT
+
+
+
+
+      ( read the welcome message from the server and echo it to the screen )
+      sock @ Read-String
+
+
+     ( now just send some data back and forth )
+            
+       ( tell the server how much data we are going to send )
+      numdat I->XDR
+
+      tx_buffer BYTES_PER_XDR_UNIT sock @ write
+       
+      ." (wrote " . ." bytes) " CR
+
+
+      ( now send the data, one at a time, and print the returned data )
+      numdat 0 DO
+
+           I 1+ I->XDR
+           tx_buffer BYTES_PER_XDR_UNIT sock @ write
+
+           ." (wrote " . ." bytes) " I 1+ . CR
+
+	   rc_buffer BYTES_PER_XDR_UNIT sock @ read
+
+           ." (read " . ." bytes)   value: "  XDR->I .  CR
+
+      LOOP
+
+      \ try sending and getting floating point data
+      sock @ 3.14159E0 float-test
+
+
+      sock @ close   DROP
+
+;
+

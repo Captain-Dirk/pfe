@@ -1,12 +1,12 @@
 #
 # The text in this file is an excerpt from the
 #
-# draft proposed american national standard for information systems --
-# programming languages --
+# Draft Proposed American National Standard For Information Systems
+# -- Programming Languages --
 # Forth
 # (X3J14 dpANS-6 -- June 30, 1993)
 #
-
+# $Id: dpans.hlp,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
 
 #
 # 6.1 Core words
@@ -112,7 +112,7 @@ Add n|u to the single-cell number at a-addr. See: 3.3.3.1 Address
 alignment.
 
 
-: +LOOP 'plus-loop' CORE 
+: +LOOP 'plus-loop' CORE
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -390,7 +390,7 @@ function of ABORT. See: 3.4.1 Parsing, 9.6.2.0680 ABORT".
 
 ABORT" 'abort-quote' EXCEPTION EXT
 
-Extend the semantics of 6.1.0680 ABORT" to be: 
+Extend the semantics of 6.1.0680 ABORT" to be:
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -470,7 +470,7 @@ Compilation: ( C: -- dest )
 
 Put the next location for a transfer of control, dest, onto the
 control flow stack. Append the run-time semantics given below to the
-current definition. 
+current definition.
 
 Run-time: ( -- )
 
@@ -602,7 +602,7 @@ the loop-control parameters are discarded. See: 3.2.3.2 Control-flow
 stack, 6.1.0140 +LOOP, 6.1.1800 LOOP.
 
 
-: DOES> 'does' CORE 
+: DOES> 'does' CORE
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -712,7 +712,7 @@ it. Other stack effects are due to the word EXECUTEd. See: 6.1.0070
 ', 6.1.2510 ['].
 
 
-: EXIT CORE 
+: EXIT CORE
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -743,7 +743,7 @@ Immediacy.
 
 FIND SEARCH
 
-Extend the semantics of 6.1.1550 FIND to be: 
+Extend the semantics of 6.1.1550 FIND to be:
 
 ( c-addr --- c-addr 0 | xt 1 | xt -1 )
 
@@ -855,7 +855,7 @@ following the innermost syntactically enclosing DO ... LOOP or DO
 ... +LOOP. See: 3.2.3.3 Return stack, 6.1.0140 +LOOP, 6.1.1800 LOOP.
 
 
-: LITERAL CORE 
+: LITERAL CORE
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -969,7 +969,7 @@ interpretation state, all processing has been completed, and no
 ambiguous condition exists. See: 3.4 The Forth text interpreter.
 
 
-: R> 'r-from' CORE 
+: R> 'r-from' CORE
 
 Interpretation: Interpretation semantics for this word are undefined.
 
@@ -1048,7 +1048,7 @@ Parsing, 6.2.0855 C", 11.6.1.2165 S".
 
 S" 's-quote' FILE
 
-Extend the semantics of 6.1.2165 S" to be: 
+Extend the semantics of 6.1.2165 S" to be:
 
 Interpretation: ( 'ccc<quote>' -- c-addr u )
 
@@ -1840,7 +1840,7 @@ word. See: 7.6.2.2535 \.
 
 \ 'backslash' BLOCK EXT
 
-Extend the semantics of 6.1.2535 \ to be: 
+Extend the semantics of 6.1.2535 \ to be:
 
 Compilation: Perform the execution semantics given below.
 
@@ -1984,7 +1984,7 @@ Append the run-time semantics below to the current definition.
 
 Run-time: ( -- x1 x2 )
 
-Place cell pair x1 x2 on the stack. 
+Place cell pair x1 x2 on the stack.
 
 
 : 2VARIABLE 'two-variable' DOUBLE ( '<spaces>name' -- )
@@ -2473,11 +2473,11 @@ I/O result code.
 
 : >FLOAT 'to-float' FLOATING ( c-addr u --- true | false ) ( F: -- r | )
 
-An attempt is made to convert the string specified by c-addr and u to 
-internal floating-point representation. If the string represents a 
-valid floating-point number in the syntax below, its value r and true 
-are returned. If the string does not represent a valid floating-point 
-numberonly false is returned. A string of blanks should be treated as a 
+An attempt is made to convert the string specified by c-addr and u to
+internal floating-point representation. If the string represents a
+valid floating-point number in the syntax below, its value r and true
+are returned. If the string does not represent a valid floating-point
+numberonly false is returned. A string of blanks should be treated as a
 special case representing zero.
 
 The syntax of a convertible string
@@ -2540,9 +2540,9 @@ flag is true if and only if r1 is less than r2.
 
 : F>D 'f-to-d' FLOATING ( -- d ) ( F: r -- )
 
-d is the double-cell signed-integer equivalent of the integer portion of 
-r. The fractional portion of r is discarded. An ambiguous condition 
-exists if the integer portion of r cannot be precisely represented as a 
+d is the double-cell signed-integer equivalent of the integer portion of
+r. The fractional portion of r is discarded. An ambiguous condition
+exists if the integer portion of r cannot be precisely represented as a
 double-cell signed integer.
 
 
@@ -2861,9 +2861,9 @@ r1 is less than or equal to zero.
 
 : FS. 'f-s-dot' FLOATING EXT ( -- ) ( F: r -- )
 
-Display, with a trailing space, the top number on the floating-point 
-stack in scientific notation: 
-	<significand><exponent>where: 
+Display, with a trailing space, the top number on the floating-point
+stack in scientific notation:
+	<significand><exponent>where:
 	<significand> := [-]<digit>.<digits0>
 	   <exponent> := E[-]<digits>
 
@@ -3227,9 +3227,9 @@ Interpretation: Interpretation semantics for this word are undefined.
 
 Execution: ( C: destu ... orig0|dest0 --- destu ... orig0|dest0 destu) ( S: u -- )
 
-Remove u. Copy destu to the top of the control-flow stack. An ambiguous condition exists if there are less than u+1 items, each of 
-which shall be an orig or dest, on the control-flow stack before CS-PICK 
-is executed. If the control-flow stack is implemented using the data 
+Remove u. Copy destu to the top of the control-flow stack. An ambiguous condition exists if there are less than u+1 items, each of
+which shall be an orig or dest, on the control-flow stack before CS-PICK
+is executed. If the control-flow stack is implemented using the data
 stack, u shall be the topmost item on the data stack.
 
 

@@ -1,37 +1,12 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
- * main.c --- Process command line, get memory and start up.
+/*-
+ * main.c ---		Process command line, get memory and start up.
  * (duz 15Jul93)
+ *
+ * $Id: main.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
  */
 
 #include "forth.h"
+#include "macros.h"
 #include "support.h"
 #include "term.h"
 #include "lined.h"
@@ -329,12 +304,15 @@ static void
 init_accept_lined (void)
 {
   extern void accept_executes_xt (int);
-  static void (*exec[10]) (int) =
+  static void (*exec[20]) (int) =
   {
     accept_executes_xt, accept_executes_xt, accept_executes_xt,
     accept_executes_xt, accept_executes_xt, accept_executes_xt,
     accept_executes_xt, accept_executes_xt, accept_executes_xt,
-    accept_executes_xt,
+    accept_executes_xt, accept_executes_xt, accept_executes_xt,
+    accept_executes_xt, accept_executes_xt, accept_executes_xt,
+    accept_executes_xt, accept_executes_xt, accept_executes_xt,
+    accept_executes_xt, accept_executes_xt
   };
 
   memset (&accept_lined, 0, sizeof accept_lined);
@@ -352,12 +330,12 @@ allocate (void *p, uCell size)
   void *q = (char *) p + size;
   typedef char pock_t[POCKET_SIZE];
   /* *INDENT-OFF* */
-#define ALLOC(TYPE,ALIGN,AREA,SIZE)		\
-  (						\
-   memtop.AREA = (TYPE *) ((size_t)q & ~((size_t)(ALIGN) - 1)), \
-   memsiz.AREA = (SIZE) * sizeof (TYPE),	\
-   ADD (q, -(SIZE) * sizeof (TYPE)),		\
-   membot.AREA = (TYPE *)q			\
+#define ALLOC(TYPE,ALIGN,AREA,SIZE)				\
+  (								\
+   memtop.AREA = (TYPE *) ((size_t)q & ~((size_t)(ALIGN) - 1)),	\
+   memsiz.AREA = (SIZE) * sizeof (TYPE),			\
+   ADD (q, -(SIZE) * sizeof (TYPE)),				\
+   membot.AREA = (TYPE *)q					\
   )
 
   ALLOC (File,	CELL_ALIGN,	files,	option.max_files + 3);
@@ -391,13 +369,15 @@ main (int argc, char *argv[])
 #ifdef HAVE_LOCALE_H
   setlocale (LC_ALL, "C");
 #endif
-#if defined EMX
-  _control87 (EM_DENORMAL | EM_INEXACT, MCW_EM);
-#endif
   if (setjmp (abort_dest) || setjmp (quit_dest))
     fatal ("Error setting up");
 
   get_options (argc, argv);
+
+#if defined EMX
+  if (option.float_input)
+    _control87 (EM_DENORMAL | EM_INEXACT, MCW_EM);
+#endif
   install_signal_handlers ();
 #if !defined __WATCOMC__
   if (!isatty (STDIN_FILENO))

@@ -1,14 +1,15 @@
 #
 # default/basics.mk ---	Part of makefile for pfe, some basic variables.
 #
+# $Id: basics.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 c	= .c
 i	= .i
 s	= .s
 o	= .o
-e	= 
+e	=
 
-nothing	= 
+nothing	=
 eo	= -o $(nothing)
 oo	= -o $(nothing)
 d	= -D

@@ -2,6 +2,7 @@
 \ intactv.4th --- test some interactive features
 \ (duz 13May94)
 \
+\ $Id: intactv.4th,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
 
 MARKER FORGET-INTERACTIVE-TESTS
 
@@ -61,6 +62,7 @@ TEST-KEY K-NEXT
 
 TEST-KEY K1	TEST-KEY K2	TEST-KEY K3	TEST-KEY K4	TEST-KEY K5
 TEST-KEY K6	TEST-KEY K7	TEST-KEY K8	TEST-KEY K9	TEST-KEY K10
+TEST-KEY S-K1   TEST-KEY S-K10
 
 D
 CR
@@ -74,8 +76,9 @@ WAIT
 
 CLS
 CR
-CR .( You can bind Forth definitions to the keys K0 through K10.)
-CR .( Now testing this feature.)
+CR .( You can bind Forth definitions to the function keys K0 through K10)
+CR .( with and without shift pressed. As long as the keys were detected)
+CR .( correctly in the test before the following should work.)
 CR
 
 : PRINT-ME ." Yeah!" ;
@@ -83,13 +86,13 @@ K1 EXECUTES PRINT-ME
 CR .( Please press K1 and then return ... ) CR
 PAD 10 ACCEPT DROP
 CR .( It's ok if he said `Yeah!' )
-: SET-K2 K2 EXECUTES PRINT-ME ;
-SET-K2
-CR .( Now please press K2 and return ... ) CR
+: SET-F1 S-K1 EXECUTES PRINT-ME ;
+SET-F1
+CR .( Now please press Shift-K1 and return ... ) CR
 PAD 10 ACCEPT DROP
 CR .( Did he say `Yeah!' again? )
-K1 EXECUTES NOOP
-K2 EXECUTES NOOP
+K1   EXECUTES NOOP
+S-K1 EXECUTES NOOP
 D
 
 \ end of intactv.4th

@@ -1,32 +1,4 @@
-/*
- * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1995  Dirk Uwe Zoller
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Library General Public
- * License as published by the Free Software Foundation; either
- * version 2 of the License, or (at your option) any later version.
- *
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU Library General Public License for more details.
- *
- * You should have received a copy of the GNU Library General Public
- * License along with this library; if not, write to the Free
- * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
- *
- * This file is version 0.9.14 of 01-November-95
- * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
- * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
- *
- * Please direct any comments via internet to
- *	duz@roxi.rz.fht-mannheim.de.
- * Thank You.
- */
-/*
+/*-
  * curses.c ---	Experimental terminal driver for UNIX-like systems
  *		using the curses library.
  *
@@ -38,6 +10,8 @@
  *			LIBS=	-lncurses
  *			TERM_O=	curses.o
  * (duz 17May94)
+ *
+ * $Id: curses.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
  */
 
 #include "forth.h"
@@ -127,7 +101,7 @@ query_winsize (void)
 }
 
 #else
-void query_winsize (void) {} 
+void query_winsize (void) {}
 #endif
 
 static Byte nextch[3];
@@ -176,7 +150,7 @@ c_getkey (void)
     return -1;
 }
 
-void 
+void
 c_putc_noflush (char c)
 {
   addch (c);

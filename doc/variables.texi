@@ -1,3 +1,5 @@
+@c $Id: variables.texi,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $
+
 @node Variables and Memory, Doing arithmetic, The Stacks, Top
 @unnumbered Variables and Memory
 

@@ -1,6 +1,8 @@
 #
 # EMX/options.mk ---	Part of Makefile for PFE, compiler options for gcc/emx.
 #
+# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+#
 # - the Makefile works with dmake in OS/2
 #   (dmake - Copyright (c) 1990,1991 by Dennis Vadura, Version 3.80, PL 0),
 #   and the way I configured it (default) dmake uses COMSPEC as command line
@@ -26,11 +28,11 @@ DEBUG	= -g
 
 CL	= $(CC)
 CPP	= $(CC) -E
-OPTIONS	= 
+OPTIONS	=
 STRIP	= -s
 TERM_O	= term-emx$o
 SYS_O	= unix$o
-LFLAGS	= 
+LFLAGS	=
 LIBS	= -lbsd -lvideo -lm
 
 
