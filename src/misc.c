@@ -3,7 +3,7 @@
  *			miscellaneous useful words.
  * (duz 09Jul93)
  *
- * $Id: misc.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: misc.c,v 1.2 1997/02/25 04:42:01 duz Exp $
  */
 
 #include "forth.h"
@@ -212,8 +212,9 @@ Code (srand)			/* SRAND ( n --- ) */
 }
 
 Code (under_plus)		/* n1 n2 --- n1+n2 n2 */
-{				/* same as TUCK + SWAP */
-  sp[1] += sp[0];
+{				/* same as ROT + SWAP */
+  sp[2] += sp[0];
+  ++sp;
 }
 
 /************************************************************************/
