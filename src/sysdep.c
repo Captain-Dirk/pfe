@@ -3,8 +3,13 @@
  *			Most of this file contributed by Marko Teiste.
  * (duz 05Aug93)
  *
- * $Id: sysdep.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: sysdep.c,v 1.2 1997/04/13 18:41:24 duz Exp $
  */
+
+#ifdef WIN32
+#include <windows.h>
+#include <mapiwin.h>
+#endif
 
 #include "forth.h"
 
@@ -158,6 +163,8 @@ millisec (int ms)
   delay (ms);
 #elif defined EMX
   _sleep2 (ms);
+#elif defined WIN32
+  Sleep (ms);
 #elif defined HAVE_USLEEP
   usleep (ms * 1000);
 #elif defined HAVE_POLL
