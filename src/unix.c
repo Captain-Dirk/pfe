@@ -5,7 +5,7 @@
  *
  * (duz 24Feb94)
  *
- * $Id: unix.c,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+ * $Id: unix.c,v 1.2 1997/04/13 18:38:36 duz Exp $
  */
 
 #include "forth.h"
@@ -116,7 +116,7 @@ Code (call_c)
 #endif /* Linux shared library calls */
 
 
-#if !(defined(EMX) || defined(WATCOM))
+#if !(defined EMX || defined WATCOM || defined WIN32)
 
 /* defining `#!' to support forth scripts executed by the unix kernel: */
 #define ignore_line_ (pCode)refill
@@ -144,7 +144,7 @@ LISTWORDS (system) =
   CO ("USELIBRARY",	uselibrary),
 #endif
 
-#if !(defined(EMX) || defined(WATCOM))
+#if !(defined EMX || defined WATCOM || defined WIN32)
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
 #endif
