@@ -11,15 +11,13 @@ PFEHLP	= $(PFELIB)/help
 
 SYSTEM	= FreeBSD
 
-CC	= gcc -pipe -Wall
+CC	= gcc -m486 -pipe -Wall
 
-# for Pentium:
-OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS
+# comment out -DUNROLL_NEXT when you run it on a Pentium
+OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 
-# for 486:
-OPTIM	= -m486 -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
-
-DEBUG	= -g
+# specifying -ansi -pedantic disables global register variables
+DEBUG	= -g -O -ansi -pedantic
 
 CL	= $(CC)
 CPP	= $(CC) -E

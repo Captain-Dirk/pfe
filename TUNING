@@ -11,11 +11,11 @@ definition. You find it in file support.c, function run_forth().
 On some CPU's it significantly saves time when the code of the inner
 interpreter is unrolled several times without the need to jump back to
 the start of the loop after every primitive is executed. On other
-CPU's it doesn't help or even makes it slightly slower.
+CPU's it doesn't help or even makes it slower.
 
 For example the benchmark-performance of pfe on a 486 is about 15%
 better with unrolled NEXT, while the performance on a Pentium becomes
-worse.
+slightly worse.
 
 You'll have to try it, what is better on your machine. To enable the
 feature, add the following compiler option in Makefile:
@@ -35,7 +35,7 @@ Fortunately there's a way to tune it up significantly with only little
 effort provided you have GNU-C at hand.
 
 Let me explain: As most of you probably know, a Forth-interpreter
-traditionally contains a so-called virtual machine. pfe does. This
+traditionally contains a so-called virtual machine. PFE does. This
 virtual machine consists of several virtual registers and a basic set
 of operations. The virtual registers are:
 
@@ -87,9 +87,9 @@ current versions of gcc (<= 2.6.0) seem to compile incorrect code in
 very special situations when global register variables are used. This
 is reported and fixed in later gcc versions.
 
-When you find something not working that worked in previous versions,
-then please check if it works again after recompiling pfe without
--DUSE_REGS. Please inform me of such cases:
+When you find something not working that worked in previous versions
+of pfe, then please check if it works again after recompiling pfe
+without -DUSE_REGS. Please inform me of such cases:
 duz@roxi.rz.fht-mannheim.de <Dirk Zoller>
 
 
@@ -110,9 +110,10 @@ As far as I see choosing machine registers to use for global register
 variables is just a matter of trial and error.
 
 First find out how registers are named on your machine. Not how the
-manufacturer names them but how gas, the GNU-assembler, names them.
-It's easy: simply use gcc to compile one of the C files with option
--S.  I changed the `makefile' to allow this by simply `make core.s'.
+CPU-manufacturer names them but how the assembler used by gcc (as or
+gas depending on the configuration of gcc) names them.  It's easy:
+simply use gcc to compile one of the C files with option -S.
+I changed the `makefile' to allow this by simply `make core.s'.
 
 Then look at `core.s': You don't have to know much of assembly
 language programming and even less of the particular CPU. All you are

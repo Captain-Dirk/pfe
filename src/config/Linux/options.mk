@@ -6,13 +6,13 @@ PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
 PFEHLP	= $(PFELIB)/help
 
-# specifying -ansi -pedantic disables global register variables
-CC	= gcc -m486 -pipe -Wall #-ansi -pedantic
+CC	= gcc -m486 -pipe -Wall
 
 # comment out -DUNROLL_NEXT when you run it on a Pentium
 OPTIM	= -O2 -fomit-frame-pointer -DUSE_REGS -DUNROLL_NEXT
 
-DEBUG	= -g -O
+# specifying -ansi -pedantic disables global register variables
+DEBUG	= -g -O -ansi -pedantic
 
 CL	= $(CC)
 CPP	= $(CC) -E

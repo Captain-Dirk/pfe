@@ -14,6 +14,9 @@ assembler words I implemented every word of every word set mentioned
 in the dpANS-6 document of june 1993.  Additionally it is compatible
 to Forth-83.
 
+Legalese
+========
+
 This set of source files is distributed under the GNU general public
 license for libraries. See the file COPYING.LIB for conditions.
 
@@ -125,7 +128,7 @@ wrong. Please check for the latest version via anonymous ftp from
 
 (accessible from germany only) or
 
-	sunsite.unc.edu:/pub/languages/forth/pfe-?.?.?.tar.gz
+	sunsite.unc.edu:/pub/linux/devel/forth/pfe-?.?.?.tar.gz
 
 Please send suggestions and bug reports via e-mail to
 

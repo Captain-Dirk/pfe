@@ -6,22 +6,22 @@ whereever possible.
 
 Currently the program is tested by myself with these systems:
 
-	- 486DX33 PC running Linux (development platform)
+	- 486DX80 PC running Linux (development platform)
 	- 486DX33 PC running FreeBSD
-	- 486DX33 PC running Novell DOS 7 and OS/2 Warp
-	- IBM RS/6000 520H running AIX 3.2
-	- IBM PS/2 Model 70 running AIX 1.2
+	- 486DX80 PC running Novell DOS 7 and OS/2 Warp
+	- IBM RS/6000 520H (with somewhat improved CPU) running AIX 3.2
+	- IBM PS/2 Model 70 running AIX 1.2 (this will soon be retired)
 	- HP 9000/735 running HP-UX A.09.01 A
 	- DECstation 500/520 with Ultrix 4.3.0 RISC
-	- DEC 3000 workstation (alpha) running OSF/1 2.1
+	- DEC 3000 workstation (alpha) running DEC OSF/1 2.0
 		( S" MAX-D" ENVIRONMENT? DROP D.
 		  39614081238685424727357390847 ok :-)
 
-Others ran it on SGI with IRIX, SunOS (but not Solaris), DomainOS,
-Xenix and other Intel based System V unices.
+Others ran it on SGI with IRIX, SunOS (but not Solaris 2.3 on Sparc),
+DomainOS, Xenix and other Intel based System V unices.
 Any reasonably up to date Unix system with a true ANSI-C compiler
-should do it with little changes. Please report any problems, I'll
-try to make it easier for you if you do!
+should do it with little changes. Please report any problems, I'll try
+to make it easier for you if you do!
 
 A configuration script is provided in src/config.sh.
 
@@ -113,8 +113,9 @@ Overview
 	_yoursystem_SOURCE
 
    If you find lots of `#ifdef _yxz_SOURCE' around the important
-   declarations then define that symbol in a commandline option
-   like this in file src/config/`uname`/options.mk :
+   declarations inside the files in /usr/include then define that
+   symbol in a commandline option like this in file
+   src/config/`uname`/options.mk :
 
 	OPTIONS = -D_xyz_SOURCE ...
 
@@ -408,11 +409,9 @@ X-Window's xterm vt100 emulator
 Most /etc/termcap files out there are out of date. I really don't
 understand how system vendors and distributors can be so ignorant.
 
-Below you find the "official" termcap entry for the xterm terminal
-emulator as distributed by the X-Consortium. Please replace the
-rubbish you find in your /etc/termcap with this one. Then all keys
-work as expected. Some other programs will benefit too from the
-change.
+Below you find the termcap entry for the xterm terminal emulator as
+distributed by the X-Consortium with X11R6. It may be good to replace
+the rubbish you find in your /etc/termcap with this one.
 
 -----cut here-----
 # $XConsortium: termcap,v 1.12 94/04/12 15:01:29 gildea Exp $
@@ -457,6 +456,75 @@ vi|xterm-ic|xterm-vi|xterm with insert character instead of insert mode:\
 	:im=:ei=:mi@:ic=\E[@:IC=\E[%d@:tc=xterm:
 -----cut here-----
 
+However this doesn't work for me on Linux. My xterm doesn't send
+"\EOP" on F1 but "\E[11~" etc. I found another xterm-entry in the file
+"termcap.src" as distributed in the gnu/termcap-1.3.tar.gz package.
+This works pretty good insofar it even knows PgUp and PgDn (Xfree86,
+MF2 keyboard), but not Home and End (sigh):
+
+-----cut here-----
+#### Xterm variants
+#
+
+# X10/6.6	11/7/86, minus alternate screen, plus (csr)
+# (xterm: ":MT:" changed to ":km:"; mapped ":pt:" to ":it#8:";
+# removed (hs, eslok, tsl=\E[?E\E[?%i%dT, fsl=\E[?F, dsl=\E[?E)
+# as these seem not to work -- esr)
+x10term|vs100-x10|xterm terminal emulator (X10 window system):\
+	:am:bs:km:mi:ms:pt:xn:xo:\
+	:co#80:it#8:li#65:\
+	:AL=\E[%dL:DC=\E[%dP:DL=\E[%dM:al=\E[L:cd=\E[J:\
+	:ce=\E[K:cl=\E[H\E[2J:cm=\E[%i%d;%dH:cs=\E[%i%d;%dr:\
+	:dc=\E[P:dl=\E[M:do=^J:ei=\E[4l:ho=\E[H:im=\E[4h:\
+	:is=\E\E[m\E[?7h\E[?1;4l:k1=\EOP:k2=\EOQ:k3=\EOR:\
+	:k4=\EOS:kb=^H:kd=\EOB:ke=\E[?1l\E>:kl=\EOD:kr=\EOC:\
+	:ks=\E[?1h\E=:ku=\EOA:le=^H:md=\E[1m:me=\E[m:\
+	:mr=\E[7m:nd=\E[C:\
+	:rs=\E[r\E<\E[m\E[H\E[2J\E[?7h\E[?1;3;4;6l:se=\E[m:\
+	:sf=^J:so=\E[7m:sr=\EM:ue=\E[m:up=\E[A:us=\E[4m:
+# X11R6 xterm.  This is known good for the XFree86 version under Linux.
+# From: Eric S. Raymond <esr@snark.thyrsus.com> 9 Jul 1995
+# Note: If you use the line-drawing character set, the disable afterwards
+# will leave you in US-ASCII.  If you live somewhere that wants a pound sign
+# at 2/3, change rmacs to "\E(A".  Further note: cuf and cub don't seem
+# to be reliable under my xterm, so they're commented out.  Final note:
+# Older versions of this entry set/reset application keypad mode (\EO-prefix
+# cursor keys) in the [sr]mkx caps, but it wasn't necessary, and doesn't
+# actually fit the terminfo model properly.
+xterm|vs100|xterm terminal emulator (X11R6 Window System):\
+	:am:bs:km:mi:ms:pt:xn:xo:\
+	:co#80:it#8:li#65:\
+	:@7=\E[[:AL=\E[%dL:DC=\E[%dP:DL=\E[%dM:F1=\E[23~:\
+	:F2=\E[24~:IC=\E[%d@:LE=\E[%dD:UP=\E[%dA:\
+	:ac=++\054\054..00II--``aaffgghhjjkkllmmnnooqqssttuuvvwwxx~~:\
+	:ae=\E(B:al=\E[L:as=\E(0:bl=^G:cd=\E[J:ce=\E[K:\
+	:cl=\E[H\E[2J:cm=\E[%i%d;%dH:cr=^M:cs=\E[%i%d;%dr:\
+	:ct=\E[3k:dc=\E[P:dl=\E[M:do=^J:ei=\E[4l:ho=\E[H:\
+	:ic=\E[@:im=\E[4h:\
+	:is=\E[r\E[m\E[2J\E[H\E[?7h\E[?1;3;4;6l\E[4l:\
+	:k1=\E[11~:k2=\E[12~:k3=\E[13~:k4=\E[14~:k5=\E[15~:\
+	:k6=\E[17~:k7=\E[18~:k8=\E[19~:k9=\E[20~:k;=\E[21~:\
+	:kI=\E[2~:kN=\E[6~:kP=\E[5~:kb=^H:kd=\E[B:kh=\E[@:\
+	:kl=\E[D:kr=\E[C:ku=\E[A:le=^H:md=\E[1m:me=\E[m:\
+	:mr=\E[7m:nd=\E[C:\
+	:r2=\E[r\E[m\E[2J\E[H\E[?7h\E[?1;3;4;6l\E[4l\E<:\
+	:rc=\E8:sc=\E7:se=\E[m:sf=^J:so=\E[7m:sr=\EM:ta=^I:\
+	:te=\E[2J\E[?47l\E8:ti=\E7\E[?47h:u6=\E[%d;%dR:\
+	:u7=\E[6n:u8=\E[?1;2c:u9=\E[c:ue=\E[m:up=\E[A:\
+	:us=\E[4m:
+xterm24|vs100-24|xterm terminal emulator (24 lines) (X11R6 window system):\
+	:co#80:li#24:\
+	:tc=xterm:
+xterm25|vs100-25|xterm terminal emulator (25 lines) (X11R6 window system):\
+	:co#80:li#25:\
+	:tc=xterm:
+xterm50|vs100-50|xterm terminal emulator (50 lines) (X11R6 window system):\
+	:co#80:li#50:\
+	:tc=xterm:
+xterms|vs100s|xterm terminal emulator (small) (X11R6 window system):\
+	:tc=xterm24:
+-----cut here-----
+
 
 Linux
 =====
@@ -465,7 +533,7 @@ Since pfe was developed on a Linux box, there are no serions problems.
 
  - On -- recent -- versions of Linux the C-library function ldexp()
    seems to fail. The testsuite tries to do D>F and hangs at that
-   point.
+   point. (I programmed around that bug meanwhile.)
 
  - On some versions of Linux it was neccessary to issue `stty -ixon'
    before starting pfe. I try to do this setting from inside pfe but
@@ -492,10 +560,11 @@ FreeBSD
 - FreeBSD 1.1 comes with gcc 2.4.5. The i386 version of that compiler
   dies when global register variables are used.
 
-- FreeBSD 2.0: make has problems with a default rule `.c:'.
-  One step -- compiling a C test program -- in the autoconfiguration
-  depends on such a default rule. Before running `sh config.sh' make
-  sure gnu-make preceedes the BSD make in the search path.
+- FreeBSD 2.0: BSD-make, which is used by default, doesn't have a
+  default make rule `.c:' but `.c.out:' instead. I changed the
+  autoconfiguration to deal with this peculiarity. If in your
+  installation GNU-make preceedes BSD-make in the PATH then the
+  autoconfiguration won't work, since GNU-make has `.c:'.
 
 =======================================================================
 

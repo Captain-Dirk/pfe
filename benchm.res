@@ -21,6 +21,14 @@ RUNNING `OUTER':                   TOOK  1679 ms
 RUNNING `25 FIB':    75025         TOOK  1296 ms 
 RUNNING `SEARCHSP':                TOOK  3171 ms 
 
+Cyrix 486DX2-66, FreeBSD-2.0-RELEASE
+------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK  1015 ms 
+RUNNING `SIMPLE':                  TOOK   468 ms 
+RUNNING `OUTER':                   TOOK  1148 ms 
+RUNNING `25 FIB':    75025         TOOK   875 ms 
+RUNNING `SEARCHSP':                TOOK  1664 ms 
+
 
 IBM RS/6000, AIX 3.2, cc -O3
 ----------------------------
@@ -50,10 +58,10 @@ RUNNING `SEARCHSP':                TOOK  2560 ms
 AMD 486DX2/80, OS/2 Warp, gcc
 -----------------------------
 RUNNING `BENCHMARK': 1899 Primes   TOOK   650 ms
-RUNNING `SIMPLE':                  TOOK   280 ms
-RUNNING `OUTER':                   TOOK   720 ms
+RUNNING `SIMPLE':                  TOOK   310 ms
+RUNNING `OUTER':                   TOOK   690 ms
 RUNNING `25 FIB':    75025         TOOK   630 ms
-RUNNING `SEARCHSP':                TOOK  1160 ms
+RUNNING `SEARCHSP':                TOOK  1250 ms
 
 AMD 486DX2/80, Linux, gcc
 -------------------------

@@ -10,6 +10,20 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.13 -- 0.9.14
+
+	- Fixed `READ-LINE' reporting EOF too late.
+	- Fixed a bug in `CATCH' occurring with some (Sun acc) compilers.
+	- Fixed things like `-.+' being a floating point number.
+	- Fixed ~/.pferc not loaded.
+	- Fixed `PLACE' (from the L&P-F83 words).
+	- Made PFEINCLUDE include path work.
+	- Made codes THROWn by signals compatible with gforth.
+	- Finds files in another user's home like this `~user/...' now.
+	- `SEE' now displays floating point literals in exponential form.
+	- Added constants `S-K1' through `S-K10' for codes returned
+	  by `EKEY' when shifted function keys are pressed.
+
 0.9.12 -- 0.9.13
 
 	- Made it faster by reordering some if/else clauses and

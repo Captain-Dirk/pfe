@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.13 of 17-July-95
+ * This file is version 0.9.14 of 01-November-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -49,6 +49,17 @@ enum ekey_codes			/* The function keys known to pfe */
   EKEY_k8,
   EKEY_k9,
   EKEY_k0,
+
+  EKEY_F1,			/* function keys S-F1 through S-F10 */
+  EKEY_F2,
+  EKEY_F3,
+  EKEY_F4,
+  EKEY_F5,
+  EKEY_F6,
+  EKEY_F7,
+  EKEY_F8,
+  EKEY_F9,
+  EKEY_FA,
 
   /* "kl", "kr", "ku", "kd" */
   EKEY_kl,			/* arrow key left */

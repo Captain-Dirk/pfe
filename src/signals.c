@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.13 of 17-July-95
+ * This file is version 0.9.14 of 01-November-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -29,6 +29,39 @@
 /*
  * signals.c --- Handle signals.
  * (duz 25Apr94)
+
+Signal-Klassen, die ich in signal.c aufmache:
+
+THROW_XXXXX:	ein Signal dem direkt ein bestimmter THROW in Forth
+		entspricht, z.B. SIGFPE.
+
+Abort:		ein Signal, das uns nicht gleich tötet, dem aber kein
+		THROW entspricht, z.B. SIGILL. Es führt zu einem
+			ABORT" Signalbeschreibung"
+
+Fatal:		wir sterben gracefully.
+
+Default:	Ein Signal, mit dem ich nichts anfangen kann.
+		Wenn z.B. ein Forth-Programmierer und AIX weiß,
+		was SIGGRANT bedeutet, kann er ein Forth-Wort drauf
+		setzen, ansonsten bleibt dieses Signal unberührt. 
+
+Chandled:	Ein Signal, das pfe intern braucht und behandelt,
+		konkret Job-Control und SIGWINCH, wenn xterm die
+		Größe ändert.
+
+Auf den ersten drei Typen sitzt der default Forth Signal-Handler.
+Dessen Aktion ist, gucken, ob Forth-Routine registriert ist (dann
+ausführen) oder nicht (dann throw, abort" oder tot).
+
+Auf den vierten Typ wird der Forth-Signal-Handler erst dann
+installiert, wenn der User ein Forth-Wort draufschaltet, ansonsten
+bleibt es bei der System-default-Aktion.
+
+Auf den vierten Typ wird unter keinen Umständen der default
+Forth-Signal-Handler geschaltet. Also können da auch keine Forth-Worte
+drauf. Wenn ich das alles jetzt noch richtig verstehe :-)
+
  */
 
 #include "forth.h"
@@ -281,9 +314,9 @@ sig_handler (int sig)		/* Signal handler for all signals */
 	default:		/* an ANSI-Forth defined condition */
 	  tHrow (s->cLass);
 	case Abort:		/* another catchable signal */
-	  tHrow (-2, msg, strlen (msg));
+	  tHrow (-256 - sig, msg, strlen (msg));
 	case Fatal:		/* a signal that kills us */
-	  fatal ("got signal %s, %s", s->name, msg);
+	  fatal ("Received signal %s, %s", s->name, msg);
 	  eXit (1);
 	}
     }

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.13 of 17-July-95
+ * This file is version 0.9.14 of 01-November-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -139,7 +139,7 @@ decompile_word (Xt *ip, char *p, Decomp *d)
       if (!DFALIGNED (ip))
 	ip++;
 #endif
-      sprintf (p, "%g ", *(double *) ip);
+      sprintf (p, "%e ", *(double *) ip);
       INC (ip, double);
 
       return ip;

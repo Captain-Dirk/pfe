@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.13 of 17-July-95
+ * This file is version 0.9.14 of 01-November-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -62,6 +62,9 @@ static char			/* replacement strings for the key codes, */
   "\013B",			/* F9 -> ^KB i.e. load this block */
   "\025",			/* F10 -> ^U i.e. quit editor */
 
+  NULL, NULL, NULL, NULL, NULL,
+  NULL, NULL, NULL, NULL, NULL,
+
   "\023", "\004", "\005", "\030",
   "\021S","\021D","\003", "\022",
   "\010", "\007", "\026", "\026",
@@ -72,10 +75,13 @@ static char			/* replacement strings for the key codes, */
   "\000", "\001", "\002", "\003", "\004",
   "\005", "\006", "\007", "\010", "\011",
 
-  "\012", "\013", "\014", "\015",
-  "\016", "\017", "\020", "\021",
-  "\022", "\023", "\024", "\025",
-  "\026", "\027", "\030", "\031",
+  "\012", "\013", "\014", "\015", "\016",
+  "\017", "\020", "\021", "\022", "\023",
+
+  "\024", "\025", "\026", "\027",
+  "\030", "\031", "\032", "\033",
+  "\034", "\035", "\036", "\037",
+  "\040", "\041", "\042", "\043",
 };
 
 static Byte keybuf [8];

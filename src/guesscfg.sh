@@ -30,6 +30,11 @@ case $system in
     e=.exe
     null=NUL
     ;;
+  FreeBSD)
+    o=.o
+    e=.out
+    null=/dev/null
+    ;;
   *)
     o=.o
     e=
@@ -208,6 +213,7 @@ if hasinc poll.h;	then define HAVE_POLL_H;	fi
 if hasinc sys/poll.h;	then define HAVE_SYS_POLL_H;	fi
 if hasinc sys/select.h;	then define HAVE_SYS_SELECT_H;	fi
 if hasinc unistd.h;	then define HAVE_UNISTD_H;	fi
+if hasinc pwd.h;	then define HAVE_PWD_H;		fi
 if hasinc io.h;		then define HAVE_IO_H;		fi
 if hasinc libc.h;	then define HAVE_LIBC_H;	fi
 if hasinc dos.h;	then define HAVE_DOS_H;		fi
