@@ -1,0 +1,714 @@
+#! /usr/bin/pfe -q
+\ F6301 MetaCompiler using PFE
+\ RCS: $Id: meta6301.pfe,v 1.14 1994/01/16 23:39:17 tho Exp $
+
+.( F6301 MetaCompiler is running ) CR
+.( RCS: $Id: meta6301.pfe,v 1.14 1994/01/16 23:39:17 tho Exp $ ) CR
+
+INCLUDE f83-comp.pfe
+INCLUDE tools.pfe
+INCLUDE a6301.pfe	\ the assembler used for CrossCompiling
+
+
+\ Vocabulary Helpers
+ONLY FORTH ALSO
+VOCABULARY META   META ALSO       META DEFINITIONS
+: _FORTH FORTH ;
+: _ONLY ONLY ;
+: _ALSO ALSO ;
+: _CREATE CREATE ;
+
+INCLUDE tune.pfe
+
+CREATE VOCBUFFER #THREADS CELLS ALLOT
+
+
+VARIABLE DP-T
+VARIABLE DP-V   ( Pointer to Volatile Storage area of target machine )
+                ( used for RAM cells of variables etc. )
+VARIABLE DIS	( Displacement for Storing RAM addressed DATA in ROM )
+VARIABLE IVP	( Init Value Pointer )
+VARIABLE ZPP \ Zero Page
+
+: [FORTH]        _FORTH   ; IMMEDIATE
+: [META]         META    ; IMMEDIATE
+: [ASSEMBLER]    ASSEMBLER    ; IMMEDIATE
+
+: {ORDER}	ORDER ; \ for debugging
+: {WORDS}	WORDS ;
+: {BYE}	BYE ;
+: {QUIT} QUIT ;
+: {IMMEDIATE} POSTPONE IMMEDIATE ;
+: {CREATE}	CREATE ;
+: {POSTPONE}	POSTPONE POSTPONE ; IMMEDIATE
+
+: SWITCH   (S -- )
+   NOOP ( Context )   NOOP ( Current )
+   DOES>
+      DUP @  CONTEXT @   SWAP CONTEXT !   OVER !   CELL+ 
+      DUP @  CURRENT @   SWAP CURRENT !   SWAP !   ; 
+      \ @ +XSEG DUP 0 @L CONTEXT @   SWAP CONTEXT !   OVER 0 !L
+      \ DUP 2 @L CURRENT @   SWAP CURRENT !   SWAP 2 !L  ;
+   SWITCH   ( Redefine itself )
+
+
+\ Memory Access Words                                 04Apr84map
+#CELL_SIZE# 8 16 D= [IF]
+: CELLS-T 2* ;
+: CELL+-T 2+ ;
+: ALIGN-T ; \ if the target needs alignment ( e.g. MC68K )
+: ALIGNED-T ;
+[ELSE]
+TRUE ABORT" unsupported cell size"
+[THEN]
+
+\ fetch a CELL on the host and fit it to a target cell 
+\ ( assuming a CHAR on the host has the same size as on the target ! )
+#BIG_ENDIAN# [IF]
+: H-@>T		
+  DUP C@ 8 LSHIFT SWAP CHAR+ C@ OR ;
+
+: H-!>T	 	
+  2DUP SWAP 8 RSHIFT SWAP C! 
+  CHAR+ SWAP $FF AND SWAP C! ; 
+
+[ELSE]
+: H-@>T		
+  DUP C@ SWAP CHAR+ C@ 8 LSHIFT OR ; 
+
+: H-!>T	 	
+  2DUP SWAP $FF AND SWAP C! 
+  CHAR+ SWAP 8 RSHIFT SWAP C! ; 
+[THEN]
+
+
+VARIABLE TARGET-ORIGIN
+
+CLEAN #TTHREADS 1+ CELLS-T + CONSTANT CLEANEND
+
+
+#DEBUG_MEM_ACCESS# [IF]
+: THERE   (S taddr -- addr )   
+	DUP RAMSTART RAMEND BETWEEN
+	OVER ZPSTART ZPP @ BETWEEN OR
+	OVER ROMSTART ROMEND @ BETWEEN OR
+\	OVER CLEAN CLEANEND BETWEEN OR
+	0= IF 
+		." [" . ." ]"
+		TRUE ABORT" is a bad target adress"
+	THEN
+	IVP @ DP-T @ < ABORT" out of (ROM) memory"
+	TARGET-ORIGIN @ +   ;
+[ELSE]
+: THERE   (S taddr -- addr )   TARGET-ORIGIN @ + ;
+[THEN]
+
+: C@-T    (S taddr -- char )   THERE C@ ;
+: @-T     (S taddr -- n )      THERE H-@>T ;
+: C!-T    (S char taddr -- )   THERE C! ;
+: !-T     (S n taddr -- )      THERE H-!>T  ;
+: HERE-T  (S -- taddr )   DP-T @ ;
+: ALLOT-T (S n -- )       DP-T +!   ;
+: C,-T    (S char -- )   HERE-T C!-T   1 ALLOT-T   ;
+: ,-T     (S n -- )      HERE-T !-T   2 ALLOT-T   ;
+: S,-T    (S addr len -- )
+   0 ?DO   COUNT C,-T   LOOP   DROP   ;
+: MOVE-T  ( from to len -- )	>R THERE >R THERE R> R> MOVE ;
+
+
+: HERE-V  (S -- ram_addr ) DP-V @ ;
+: ALLOT-V (S n -- )     DP-V +! ;
+: ,-V   ( n -- ) HERE-V ( DROP ) 2 ALLOT-V !-T ;
+: !-V	( n vaddr -- ) !-T ;	\ must be extended
+
+: ZPALLOT  (S n -- ) \ Zero Page
+        ZPP +! ;
+
+: ZPVAR    (S -- )
+        ZPP @
+        SWITCH ASSEMBLER DEFINITIONS
+        CONSTANT SWITCH
+        2 ZPALLOT ;
+
+: IVALLOT  ( u -- )	\ Init values storage area allocate
+	NEGATE IVP +! ;
+
+: IV,	( n -- )
+	2 IVALLOT IVP @ !-T ;
+
+: INIT{	( -- HERE-V )
+	HERE-V  ;
+
+: }INIT	( HERE-V -- FROM-T TO-V u )
+	HERE-V OVER - DUP >R HERE-T >R ALLOT-T 
+	R> SWAP R> ;
+
+: MARK>INIT	( FROM-T TO-V u -- )
+	IV, IV, IV, ;
+
+: DISPLACE{	( Target-address -- Target-address )
+	DUP HERE-T - DIS ! ;
+
+: }DISPLACE	( HERE-T -- FROM-T TO-Target u )
+	HERE-T DIS @ + OVER - DIS OFF HERE-T OVER - -ROT ;
+
+: RAM{		( -- Target-address )
+	HERE-V DISPLACE{ ;
+
+: }RAM		( Target-address -- )
+	}DISPLACE DUP ALLOT-V 3DUP MOVE-T IV, IV, IV, ;
+ 
+
+: STORE-INITS	( -- )	
+	IVP @
+	BEGIN
+		DUP ROMEND <
+	WHILE
+		DUP >R
+		@-T
+		R@ CELL+-T @-T
+		SWAP 
+		R@ 2 CELLS-T + @-T
+		MOVE-T
+		R> 3 CELLS-T +
+	REPEAT DROP ;
+
+\ store a 16Bit high endian at HERE
+: W,	( u -- )
+	DUP 8 RSHIFT C, $FF AND C, ;
+	
+\ write programm information in a header
+: WRITE-HEADER	( first length fileid -- ior )
+	#HEADER# IF
+		HERE >R
+		ROT DUP W,	( first addr. )
+		W,	( entry point )
+		SWAP W,	( length )
+		0 HERE R@ DO I C@ + LOOP W, ( CheckSum )
+		R> 8 ROT WRITE-FILE 
+	ELSE 
+		DROP 2DROP 0
+	THEN ;
+
+\ append chksum at end of file
+: WRITE-CHKSUM	( first length fileid -- ior )
+	#HEADER# IF
+		>R >R 0 SWAP R> OVER + SWAP ?DO
+			I C@ + LOOP
+		HERE SWAP W, 2 R> WRITE-FILE 
+	ELSE
+		DROP 2DROP 0
+	THEN ;
+		
+\ SAVE the file with given start addr and length and name 
+: SAVE (S first length addr u -- )
+	W/O BIN CREATE-FILE
+	ABORT" Could not create BIN file"
+	DUP	3 -ROLL \ save the file-id
+	3DUP WRITE-HEADER ABORT" Write error"
+	ROT THERE -ROT 3DUP WRITE-FILE
+	ABORT" Write error"
+	WRITE-CHKSUM ABORT" Write error"
+	CLOSE-FILE
+	ABORT" Could not close file !?"
+;
+
+\ Define Symbol Table Vocabularies
+
+VOCABULARY DUMMY	\ should be empty
+CREATE CONTEXT-BUF #VOCS CELLS ALLOT
+: >CONTEXT	CONTEXT CONTEXT-BUF #VOCS CELLS CMOVE ;
+: CONTEXT>	CONTEXT-BUF CONTEXT #VOCS CELLS CMOVE ;
+CREATE CONTEXT-H #VOCS-T CELLS ALLOT
+: ONLY		
+	CONTEXT-H #VOCS-T CELLS ERASE 
+	['] META >BODY DUP CONTEXT-H !
+	CONTEXT-H CELL+ ! ;
+ONLY
+: ALSO		CONTEXT-H DUP CELL+ #VOCS-T 1- CELLS CMOVE> ;
+: +1TRGT	
+	DUP CELL+ @ IF 
+		DUP CELL+ RECURSE _ALSO 
+	THEN @ CONTEXT ! ;
+: ALL-TARGET	CONTEXT-H +1TRGT ; 
+: TARGET	CONTEXT-H @ CONTEXT ! ;
+VOCABULARY TRANSITION
+VOCABULARY FORWARD
+VOCABULARY USER
+_ONLY DEFINITIONS FORTH ALSO META _ALSO
+: META META ;
+: TARGET TARGET ;
+: TRANSITION TRANSITION ;
+: FORWARD FORWARD ;
+: USER USER   ;
+: ASSEMBLER ASSEMBLER ;
+_ONLY FORTH ALSO META _ALSO DEFINITIONS
+
+\ Meta Assembler                                 01AUG83HHL
+DECIMAL
+
+: ?>MARK        TRUE HERE-T 0 ,-T ;
+: ?>RESOLVE     SWAP ?CONDITION HERE-T SWAP !-T ;
+: ?<MARK        TRUE HERE-T ;
+: ?<RESOLVE     SWAP ?CONDITION ,-T ;
+
+: a?>MARK      (S -- f addr )   TRUE 0 C,-T HERE-T ;
+: a?>RESOLVE   (S f addr -- )
+        HERE-T OVER - DUP ?NEAR SWAP 1- C!-T ?CONDITION   ;
+: a?<MARK      (S -- f addr )   TRUE   HERE-T   ;
+: a?<RESOLVE   (S f addr -- )   HERE-T - 1- DUP ?NEAR C,-T   ?CONDITION   ;
+
+_ALSO ASSEMBLER
+
+META ' C,-T        ASSEMBLER IS C,
+META ' ,-T         ASSEMBLER IS ,
+META ' a?>MARK      ASSEMBLER IS ?>MARK
+META ' a?>RESOLVE   ASSEMBLER IS ?>RESOLVE
+META ' a?<MARK      ASSEMBLER IS ?<MARK
+META ' a?<RESOLVE   ASSEMBLER IS ?<RESOLVE
+META ' HERE-T       ASSEMBLER IS HERE
+
+_ONLY FORTH ALSO META _ALSO DEFINITIONS
+
+\ Meta Compiler Vocabulary Manipulators               04Apr84map
+: MAKE-CODE   (S PFA -- )
+    @  ,-T   ;
+
+: MAKE-CODE-V (S PFA -- ) \ Volatile
+        @ ,-V ;   \ Useful ???
+
+: LABEL   (S -- )
+   ASSEMBLER DEFINITIONS   HERE-T DIS @ + CONSTANT   ;
+: VECTOR  (S adr -- )
+   ASSEMBLER DEFINITIONS CONSTANT ;
+: LIT (S -- )
+  VECTOR ;
+: IN-TARGET   (S -- )
+   _ONLY ALL-TARGET DEFINITIONS   ;
+: IN-TRANSITION   (S -- )
+   _ONLY FORWARD _ALSO ALL-TARGET DEFINITIONS _ALSO TRANSITION ;
+: IN-META     (S -- )
+   _ONLY _FORTH _ALSO META DEFINITIONS _ALSO   ;
+: IN-FORWARD   (S -- )
+   FORWARD DEFINITIONS   ;
+
+
+
+\ Meta Compiler Forward Reference Linking             02Nov83map
+: LINK-BACKWARDS   (S PFA -- )
+   HERE-T OVER  @  ,-T   SWAP !   ;
+: RESOLVED?   (S pfa -- f )
+   CELL+ @   ;
+: USED?	(S pfa -- f )
+	@ ;
+ 
+: FORWARD-CODE   (S pfa -- )
+   DUP RESOLVED? IF  MAKE-CODE  ELSE  LINK-BACKWARDS  THEN ;
+: FORWARD:    (S -- )
+   SWITCH   FORWARD DEFINITIONS   CREATE SWITCH  0 , 0 ,
+   DOES>   FORWARD-CODE   ;
+
+
+
+\ Create Headers in Target Image                      08SEP83HHL
+VARIABLE WIDTH     #WIDTH# WIDTH !
+VARIABLE LAST-T		0 LAST-T !
+VARIABLE CONTEXT-T	0 CONTEXT-T !
+VARIABLE CURRENT-T	0 CURRENT-T !
+VARIABLE WL-LINK-T	0 WL-LINK-T !
+VARIABLE VOC-LINK-H	0 VOC-LINK-H !
+VARIABLE STATE-T	0 STATE-T !
+
+: ?COMP-T STATE-T @ 0= ABORT" not compiling" ;
+: ?EXEC-T STATE-T @ ABORT" nested compiling" ;
+
+: HASH   (S str-addr voc-addr -- thread )
+   SWAP
+\   DUP 1+ C@ 2*
+\   OVER DUP C@ 1 > IF
+\	2+ C@ + 2*
+\   ELSE
+\	DROP
+\   THEN 
+\   SWAP C@ +
+\ \	 DUP C@ 1 > IF
+\ \		1+ DUP C@ SWAP 1+ C@ +
+	 1+ C@
+   [ #TTHREADS 1- ] LITERAL AND CELLS-T + ; \ LITERAL is now immediate
+
+
+: HEADER   (S -- )
+   BL WORD C@ 1+ WIDTH @ MIN   ?DUP IF
+      ALIGN-T
+      \ BLK @ 4096 + ,-T   ( Lay down view field ) removed -tho
+      HERE CURRENT-T @ HASH DUP @-T ,-T ( link thread )
+      HERE-T 2- SWAP !-T                ( update thread )
+      HERE-T HERE ROT S,-T      ( create name )
+      ALIGN-T
+      DUP LAST-T !              ( LAST-T := NFA )
+      128 SWAP THERE CSET       ( Un-smudge count byte )
+      \ 128 HERE-T 1- THERE CSET	( not used anymore )
+   THEN    ;
+
+\ Meta Compiler Create Target Image
+: T-C-H	(S T-cfa -- )
+   IN-TARGET CREATE IN-META , TRUE ,
+   DOES>   MAKE-CODE   ;
+
+: T-C-HEADERLESS	(S -- )
+	HERE-T T-C-H ;
+
+: (HEADER)
+   >IN @ HEADER >IN ! ;
+
+: TARGET-CREATE   (S -- )
+	(HEADER) T-C-HEADERLESS ;
+
+: ALIAS	(S t-cfa | word -- )
+	 T-C-H ;
+
+: RECREATE   (S -- )
+   >IN @   TARGET-CREATE   >IN !   ;
+: CODE   (S -- )
+   TARGET-CREATE   
+	( HERE-T 2+ ,-T )	\ Link-field not used - Direct Threaded Code
+	ASSEMBLER  !CSP !EXT ;
+
+: VOLATILE-CREATE   (S -- )
+   >IN @ HEADER >IN !  IN-TARGET CREATE IN-META  HERE-V , TRUE ,
+   DOES>   MAKE-CODE   ;
+: RECREATE-V   (S -- )
+   >IN @   VOLATILE-CREATE   >IN !   ;
+
+
+\ Display an formatted Symbol Table               
+
+: %S	( u -- )
+	OUT @ OVER MOD - 
+	SPACES ;
+
+: .SYMBOLS   (S -- )
+	HEX
+	VOC-LINK-H
+	BEGIN
+		@ DUP
+	WHILE	
+		DUP \ #THREADS CELLS - 
+		CELL+ @
+		\ DUP CR 1 CELLS - BODY> >NAME .NAME SPACE [CHAR] : EMIT CR
+		VOCBUFFER  #THREADS CELLS CMOVE
+		BEGIN
+			VOCBUFFER #THREADS
+			LARGEST   DUP
+		WHILE
+			\ ."  [[ "    
+			DUP .NAME  32 %S
+			NAME> DUP >BODY @ U.
+			\ ." ]] " 
+			CR
+			>LINK @ SWAP !
+		REPEAT
+		DROP DROP 
+	REPEAT DROP
+;
+
+
+: .UNRESOLVED   (S -- )
+	\ CONTEXT @ FORWARD CONTEXT @
+	['] FORWARD >BODY 
+   VOCBUFFER #THREADS CELLS CMOVE
+   BEGIN
+      VOCBUFFER #THREADS
+      LARGEST   DUP
+   WHILE
+\          ?CR DUP L>NAME NAME> >BODY
+          NAME> DUP >BODY
+          RESOLVED?
+          0= IF
+		DUP >BODY USED? IF
+			." used at " ." [" DUP >BODY @ . ." ] "
+		ELSE
+			." unused "
+		THEN
+             DUP >NAME .NAME CR
+          THEN
+          >LINK @ SWAP !
+   REPEAT
+   2DROP \ CONTEXT ! 
+;
+
+
+
+ASSEMBLER _ALSO DEFINITIONS
+: C;
+   IN-META   ?CSP   ;
+: END-CODE C; ;
+META IN-META
+
+
+
+\ Force compilation of target & forward words         07SEP83HHL
+: 'T   (S -- cfa )
+  >CONTEXT ALL-TARGET 
+  \ TARGET 
+	DEFINED 
+  CONTEXT>
+   0= ?MISSING   ;
+: [TARGET]   (S -- )	\ Target word must be defined
+   'T , ;   IMMEDIATE   
+: 'F   (S -- cfa )
+   CONTEXT @   FORWARD DEFINED   ROT CONTEXT !
+   0= ?MISSING   ;
+: [FORWARD]   (S -- )
+   'F , ;   IMMEDIATE   
+
+
+
+
+\ Meta Compiler Branching & Defining Words            07SEP83HHL
+: T:   (S -- )
+   SWITCH   TRANSITION DEFINITIONS   CREATE
+   SWITCH   ]
+   DOES>   >R  ;
+: T;   (S -- )
+   SWITCH   TRANSITION DEFINITIONS   [COMPILE] ;    SWITCH   ;
+   IMMEDIATE
+: DIGIT?   (S CHAR -- F )
+   BASE @ DIGIT NIP   ;
+: PUNCT?   (S CHAR -- F )
+   ASCII . OVER = SWAP   
+   ASCII - OVER = SWAP
+\   ASCII / OVER = SWAP	\ what for ?   
+   ASCII $ OVER = SWAP
+   DROP OR OR ;
+
+: DIGITS?	( addr u -- f )
+   1 -ROT   0 ?DO   DUP C@   DUP DIGIT? SWAP PUNCT? OR
+      ROT AND SWAP 1+   LOOP   DROP   ;
+
+: NUMERIC?   (S ADDR LEN -- F )
+  DUP 1 = IF    DROP C@ DIGIT?   EXIT   THEN
+  OVER C@ [CHAR] $ = IF
+	BASE @ >R 16 BASE ! SWAP CHAR+ SWAP 1-
+	DIGITS? R> BASE !
+  ELSE DIGITS?
+  THEN ;
+
+\ Meta Compiler Transition Words                      11Mar84map
+T: (   [COMPILE] (   T;
+T: (S  [COMPILE] (   T;
+T: \   [COMPILE] \   T;
+
+
+: CALL (S -- )
+        $BD C,-T   ; \ Call instruction ( to DOVOC, DOVAR, ... )
+
+: JUMP (S -- )
+        $7E C,-T ;                   ( to DoConst , ... )
+
+: STRING,-T   (S -- )
+   ASCII " PARSE  DUP C,-T  S,-T  ALIGN-T ;
+
+FORWARD: <(.")>	
+T: ."
+   [FORWARD]  <(.")>   STRING,-T   T;
+FORWARD: <(")>	
+T: "	[FORWARD] <(")>   STRING,-T   T;
+T: S"	[FORWARD] <(")>	STRING,-T	T;
+FORWARD: <(ABORT")>	
+T: ABORT"
+   [FORWARD] <(ABORT")>    STRING,-T   T;
+
+
+
+\ Meta Compiler Defining Words                        06SEP83HHL
+FORWARD: <VARIABLE>	
+: CREATE
+   RECREATE CALL   [FORWARD] <VARIABLE>   HERE-T CONSTANT   ;
+
+FORWARD: <CONSTANT>	
+: CREATE-V
+   RECREATE JUMP   [FORWARD] <CONSTANT>   HERE-V CONSTANT   ;
+
+
+: VARIABLE  (S -- )
+   CREATE-V HERE-V ,-T 0 ,-V ;
+
+: 2VARIABLE (S -- )
+   VARIABLE 0 ,-V ;
+
+\ create a buffer in RAM and store its address as constant in ROM
+: BUFFER (S size |name -- )
+  CREATE-V HERE-V ,-T ALLOT-V ;
+
+FORWARD: <DEFER>
+FORWARD: <CRASH>	
+: DEFER   (S -- )
+  \ VOLATILE-CREATE  $BD C,-V [ [FORWARD] <DEFER> ,-T ] 0 ,-V ;
+  \ TARGET-CREATE JUMP [FORWARD] <DEFER> 0 ,-T ;
+	 TARGET-CREATE JUMP [FORWARD] <DEFER> [FORWARD] <CRASH> ;
+
+
+
+\ Meta Compiler Defining Words                        07SEP83HHL
+_FORTH VARIABLE #USER-T META
+
+_ALSO USER DEFINITIONS
+
+: ALLOT       (S n -- )
+   #USER-T +!   ;
+
+FORWARD: <USER-VARIABLE>	
+
+: VARIABLE    (S -- )
+   SWITCH   RECREATE JUMP [FORWARD] <USER-VARIABLE>   #USER-T @
+   DUP ,-T   1 CELLS-T ALLOT   META DEFINITIONS   CONSTANT   SWITCH   ;
+
+FORWARD: <USER-DEFER>	
+
+: DEFER       (S -- )
+   SWITCH   TARGET-CREATE
+   JUMP
+   [FORWARD] <USER-DEFER>   SWITCH
+   #USER-T @ ,-T   1 CELLS-T ALLOT   ;
+
+_ONLY FORTH ALSO META _ALSO DEFINITIONS
+
+
+\ Meta Compiler Transition Words                      04Apr84map
+
+: WORDLIST	( -- wid t-addr )
+  \ WORDLIST 
+  HERE #THREADS 0 DO 0 , LOOP
+  HERE VOC-LINK-H @ , VOC-LINK-H ! DUP ,
+  HERE-V
+  INIT{
+	#TTHREADS 0 DO 0 ,-V LOOP
+	HERE-V WL-LINK-T @ ,-V WL-LINK-T !
+	HERE-T [ #TTHREADS 2+ CELLS-T ] LITERAL + ,-V
+  }INIT MARK>INIT ;
+
+	
+FORWARD: <VOCABULARY>	
+	
+: VOCABULARY   (S -- )
+	WORDLIST
+	(HEADER)
+	HERE-T
+	CALL [FORWARD] <VOCABULARY> SWAP ,-T
+	_CREATE , TRUE , ,
+   DOES> STATE-T @ IF MAKE-CODE
+	ELSE DUP 2 CELLS + @ CONTEXT-H !  @ >BODY-T @-T CONTEXT-T ! 
+	THEN ; 
+
+: IMMEDIATE   (S -- )   WIDTH @ IF ( Headers present? )
+   64 ( Precedence Bit )   LAST-T @ THERE  CSET   THEN   ;
+
+
+\ Meta Compiler Transition Words                      04Apr84map
+FORWARD: <(;USES)>	
+
+META
+
+T: ;USES   (S -- )
+   [FORWARD] <(;USES)>   IN-META ASSEMBLER
+   !CSP !EXT  STATE-T OFF   T;
+T: [COMPILE]
+   'T EXECUTE    T;
+
+FORWARD: <COMPILE>
+T: POSTPONE
+	?COMP-T
+	>CONTEXT ALL-TARGET  
+	BL WORD FIND DUP ?MISSING
+  	CONTEXT> 
+	1- IF
+		[FORWARD] COMPILE
+	THEN ,-T ; 
+	
+FORWARD: <(IS)>	
+T: IS      [FORWARD] <(IS)>    T;
+:  IS	'T >BODY @ >BODY-T !-V ;
+T: ALIGN   T;
+T: EVEN    T;
+
+
+ROMSTART DP-T !   
+RAMSTART DP-V !
+ZPSTART ZPP !
+ROMEND	IVP !
+DIS OFF
+\ HERE  50000 DP-T @ - + TARGET-ORIGIN !
+HERE $10000 ALLOT TARGET-ORIGIN !
+CLEAN THERE CLEANEND CLEAN - ERASE
+
+
+\ Meta Compiler Resolve Forward References            07Jan84map
+
+: FIND-UNRESOLVED   (S -- cfa f )
+    'F   DUP   >BODY  RESOLVED?     ;
+
+: RESOLVE   (S taddr cfa -- )
+   >BODY   2DUP   TRUE OVER CELL+ !   @
+   BEGIN
+        DUP
+   WHILE
+      2DUP @-T   -ROT SWAP
+      !-T
+   REPEAT
+   2DROP  !   ;
+
+: RESOLVES   (S taddr -- )
+   FIND-UNRESOLVED IF   >NAME .NAME ." Already Resolved" CR  DROP
+   ELSE   RESOLVE   THEN   ;
+
+\ Interpretive words for Meta                         07SEP83HHL
+: H:   :   ;
+H: '   'T >BODY @ ;
+H: ,   ,-T ;
+H: C,  C,-T ;
+H: HERE HERE-T ;
+H: ALLOT   ALLOT-T   ;
+H: DEFINITIONS  DEFINITIONS   CONTEXT-T @ CURRENT-T !   ;
+
+H: =: 'T >BODY @ >BODY-T !-T ;
+
+INCLUDE transitions.pfe
+
+MAKE-TARGET
+
+#ROM# [IF]
+ROMSTART ROMEND ROMSTART - DEST SAVE
+[ELSE]
+ROMSTART HERE-T ROMSTART - DEST SAVE
+[THEN]
+
+#SYMBOLS# [IF]
+\ S" f6301.sym" FILE-O [IF] .( Could not create symbols file) [THEN]
+.SYMBOLS
+\ STANDARD-I/O
+[THEN]
+
+CR
+HEX
+.( Unresolved references: ) CR   .UNRESOLVED CR CR
+.(     Statistics: )  CR
+.( Space left in Data Space of the host :           ) 
+	[FORTH] DECIMAL UNUSED U. CR CR
+
+.( First Target Code Address: )   HEX META ROMSTART U. CR
+.( Last Target Code Address: )    META HERE-T U.     CR
+.( Target Size:          )  DECIMAL HERE-T ROMSTART - U. CR
+.( Space left in Target Code Space: ) IVP @  HERE-T - U. CR CR
+
+.( First Zero Page Address: ) HEX ZPSTART U. CR
+.( Last Zero Page Address: ) ZPP @ U. CR
+.( First Target Ram Adress: ) RAMSTART U. CR
+.( Last Target Ram Adress: ) HERE-V U. CR
+
+CR
+#BYE# [IF]
+[FORTH] BYE
+[ELSE]
+_ONLY FORTH ALSO
+[THEN]

@@ -1,0 +1,36 @@
+\ some tools used by the F6301 MetaCompiler not part of PFE
+\ RCS: $Id: tools.pfe,v 1.1 1994/01/04 00:05:21 tho Exp $
+
+\ : .(   [CHAR] )  PARSE TYPE ;  IMMEDIATE
+\ : (*	[CHAR] * PARSE + 1+ 
+
+\ : MAX	( n1 n2 -- n1>n2?n1:n2 )
+\	2DUP > IF
+\		DROP
+\	ELSE
+\		NIP
+\	THEN ;
+
+
+: LARGEST	( array n -- &array[max] array[max] )
+	OVER 0 ( a n s m )
+	2SWAP	( s m a n )
+	0 ?DO	( s m a )
+		2DUP ( s m a m a )
+		@ < IF
+			NIP NIP DUP DUP @ ( a s m )
+			ROT	( s m a )
+		THEN
+		CELL+
+	LOOP 
+	DROP ;
+			
+\	WHILE	( a n m )
+\		ROT DUP @	( n m a i )
+\		ROT MAX		( n a m ) 
+\		SWAP CELL+		( n m a )
+\		ROT 1-		( m a n )
+\		ROT			( a n m )
+\	REPEAT	
+\	-ROT			( m a n )
+\	2DROP ;

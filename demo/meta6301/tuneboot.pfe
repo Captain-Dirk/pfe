@@ -1,0 +1,40 @@
+\ tuneable parameters for boot.pfe (required by the MetaCompiler)
+\ RCS: $Id: tuneboot.pfe,v 1.1 1994/01/16 23:40:28 tho Exp $
+
+\ On my machine the power generator is broken , so I must not call SERONF,
+\ but you have to. For you #SER-BROKEN# must be set to FALSE !
+TRUE CONSTANT #SER-BROKEN#
+
+FALSE CONSTANT #ROM#
+
+\ first addr. in RAM
+$D80 CONSTANT RAMSTART
+
+\ first addr. of code
+$1800 CONSTANT ROMSTART
+
+\ last addr. of RAM the kernel should know of
+ROMSTART 1- CONSTANT RAMEND	\ for my system
+
+\ upper border of code addr. space
+$1FFF CONSTANT ROMEND
+
+\ first zero page addr.
+$00B0 CONSTANT ZPSTART 
+
+2 CONSTANT #VOCS-T
+1 CONSTANT #TTHREADS
+RAMSTART $80 + CONSTANT CLEAN
+1 CONSTANT #WIDTH#
+
+: >BODY-T ;
+
+
+
+
+
+
+
+
+
+

@@ -21,7 +21,7 @@ compile this next word when the current definition is later executed.
 The current definition is typically itself immediate and becomes
 executed when comiling.
 
-In ANSI Forth COMPILE is superseded by POSTPONE.
+In ANS-Forth COMPILE is superseded by POSTPONE.
 
 
 : VOCABULARY ( ``<spaces>name'' --- ) [FORTH-83]

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -54,7 +54,7 @@
 #define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
-#if 0 && defined __GNUC__ && !defined __cplusplus
+#if defined __GNUC__ && !defined __cplusplus
 /* Use non-ANSI extensions avoiding address-of operator: */
 #define INC(P,T)	(((T *)(P))++)
 #define DEC(P,T)	(--((T *)(P)))
@@ -79,9 +79,9 @@
 #endif
 #define Code(X)		static code (X)		/* declare a local primitive */
 
-#define NFA		(to_name (w))
-#define CFA		(w)
-#define PFA		((Cell *)&w [1])
+#define NFA		(to_name (W))
+#define CFA		(W)
+#define PFA		((Cell *)&W [1])
 
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 
@@ -96,7 +96,11 @@
 #define RP		((Cell *)rp)
 #define RPUSH(X)	PUSH (Cell, X, rp)
 #define RPOP(X)		POP (Cell, rp, X)
+#if 0
 #define	BRANCH		ADD (ip, *(Cell *)ip)
+#else
+#define	BRANCH		(ip = (Xt*)*ip)
+#endif
 #define SKIP_STRING	ADD (ip, aligned (*(Byte *)ip + 1))
 #define ALIGNED(P)	(((size_t)(P) & (CELL_ALIGN - 1)) == 0)
 #define DFALIGNED(P)	(((size_t)(P) & (DFLOAT_ALIGN - 1)) == 0)
@@ -106,8 +110,6 @@
 #define	DEPTH		(memtop.stk - sp)
 #define	COMMA(X)	(*(Cell *)DP = (Cell)(X), INC (DP, Cell))
 #define FCOMMA(F)	(*(double *)DP = (F), INC (DP, double))
-
-#define EXECUTE(X)	(w = (Xt)(X), call_word ())
 
 #define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
 #define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))

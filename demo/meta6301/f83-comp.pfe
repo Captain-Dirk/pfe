@@ -1,0 +1,115 @@
+\ work-arounds which should guaranty compatibility to laxen&perry F83
+\ until the f6301 MetaCompiler is 'ANS proof'
+\ RCS: $Id: f83-comp.pfe,v 1.1 1994/01/04 00:05:21 tho Run $
+
+include /usr/lib/pfe/library.4
+
+\ : PFE_DOES> 
+\	[COMPILE] DOES> ; IMMEDIATE
+\ : DOES>
+\	[COMPILE] F83DOES> ; IMMEDIATE
+
+: (S 
+	[COMPILE] ( ; IMMEDIATE
+
+\ : NOT ( f -- f ) \ makes bugs hard to find :-}
+	\ 0= ;
+
+: WARNING REDEFINED-MSG ;
+VARIABLE CAPS	CAPS OFF
+
+: REVEAL   (S -- )
+   LAST @ DUP N>LINK        SWAP CURRENT @ WL-HASH !
+   ;
+
+VARIABLE AVOC
+: END-CODE 
+	AVOC @ CONTEXT ! REVEAL ;
+
+
+\ : >MARK MARK> ;
+\ : >RESOLVE RESOLVE> ;
+
+: ?CONDITION   (S f -- )
+   TRUE <> ABORT" Conditionals Wrong"   ;
+: >MARK      (S -- addr )    HERE 0 ,   ;
+: >RESOLVE   (S addr -- )    HERE OVER - SWAP .s CR !   ;
+: <MARK      (S -- addr )    HERE    ;
+: <RESOLVE   (S addr -- )    HERE SWAP - ,   ;
+
+: ?>MARK      (S -- f addr )   TRUE >MARK   ;
+: ?>RESOLVE   (S f addr -- )   SWAP ?CONDITION >RESOLVE  ;
+: ?<MARK      (S -- f addr )   TRUE   <MARK   ;
+: ?<RESOLVE   (S f addr -- )   SWAP ?CONDITION <RESOLVE  ;
+
+: ?UPPERCASE   (S adr -- adr )
+ CAPS @ IF  DUP COUNT UPPER   THEN  ;
+: DEFINED   (S -- here 0 | cfa [ -1 | 1 ] )
+   BL WORD  ?UPPERCASE  FIND   ;
+
+: 'WORD   (S -- adr )
+   HERE  ;
+
+: DIGIT (S char base -- n true | char false )
+	OVER [CHAR] 0 - 
+	DUP 0< IF
+		DROP DROP FALSE
+	ELSE
+		[CHAR] 0 + [CHAR] A -
+		DUP 0< IF
+			[CHAR] A + [CHAR] 0 -
+		ELSE
+			10 +
+		THEN
+		OVER - DUP 0>= IF
+			DROP DROP FALSE	
+		ELSE
+			+ NIP TRUE
+		THEN
+	THEN ;
+		
+: ASCII (S -- n )
+	STATE @ IF
+		[COMPILE] [CHAR]
+	ELSE [COMPILE] CHAR
+	THEN ; IMMEDIATE
+
+: .ID .NAME ;
+: ?MISSING   (S f -- )
+   IF   'WORD COUNT TYPE   TRUE ABORT"  ?"   THEN   ;
+
+VOCABULARY ASSEMBLER
+
+: BETWEEN (S n1 min max -- f )
+    >R  OVER >  SWAP R> >  OR 0=  ;
+
+\ : DOUBLE?   (S -- f )      DPL @ 1+   0<> ;
+\ : CONVERT   (S +d1 adr1 -- +d2 adr2 )
+\     BEGIN  1+  DUP >R  C@  BASE @  DIGIT
+\     WHILE  SWAP  BASE @ UM*  DROP  ROT  BASE @ UM*  D+
+\        DOUBLE?  IF  1 DPL +!  THEN  R> 
+\     REPEAT  DROP  R>  ;
+\ 
+\ 
+\  : (NUMBER?)   (S adr -- d flag )
+\     0 0  ROT  DUP 1+  C@  ASCII -  =  DUP  >R  -  -1 DPL !
+\     BEGIN   CONVERT  DUP C@  ASCII , ASCII / BETWEEN
+\     WHILE   0 DPL !
+\     REPEAT  -ROT  R> IF  DNEGATE  THEN   ROT C@ BL =  ;
+\ : NUMBER?   (S adr -- d flag )
+\    FALSE  OVER COUNT BOUNDS
+\    ?DO  I C@ BASE @ DIGIT NIP IF  DROP TRUE LEAVE THEN  LOOP
+\    IF  (NUMBER?)  ELSE  DROP  0 0 FALSE  THEN  ;
+: NUMBER (S adr -- d# )
+    NUMBER? 0= ?MISSING  ;
+
+: CR? ;
+
+32 CONSTANT #THREADS 
+8 CONSTANT #VOCS
+
+\ In Laxen&Perry's F83 a link field address points to a LFA, in pfe a LFA
+\	points to a NFA.
+\ In LPF83 the body of a Vocabulary contains #THREADS LFA's - in pfe it 
+\  contains a pointer to a previous defined Vocabulary and #THREADS pointer
+\  to NFA. ???

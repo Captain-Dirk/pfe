@@ -17,6 +17,7 @@ CR .( simple colon definitions) CR .(    )
 : Y	-1 = 0= . ;		-1 Y
 : N	. ;			0 N
 : D	DEPTH . ;		D
+: FD	FDEPTH . ;		FD
 
 : WAIT	CR ." press any key..." KEY DROP ;
 

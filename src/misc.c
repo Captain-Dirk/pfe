@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,17 +31,17 @@
  * (duz 09Jul93)
  */
 
-#include <stdlib.h>
-#include <string.h>
-#include <setjmp.h>
-#include <errno.h>
-
-#include "config.h"
-#include "term.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
 #include "dblsub.h"
+#include "term.h"
+#include "help.h"
+
+#include <stdlib.h>
+#include <string.h>
+#include <setjmp.h>
+#include <errno.h>
 
 
 /*****************************************************************************/
@@ -113,7 +113,7 @@ code (question_stack)		/* ?STACK */
   if (rp < membot.rstack)	tHrow (THROW_RSTACK_OVER);
 }
 
-Code (toggle)			/* TOGGLE */
+Code (toggle)			/* TOGGLE ( c-addr char --- ) */
 {
   *(Byte *)sp [1] ^= (Byte)sp [0];
   sp += 2;
@@ -141,7 +141,14 @@ code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 
 Code (u_d_dot_r)		/* UD.R */
 {
+#if defined REGSP
+  Cell w;			/* this hack avoids wrong code generated */
+  sp++;				/* when sp is register variable */
+  w = sp [-1];
+#else
   Cell w = *sp++;
+#endif
+
   less_number_sign_();
   number_sign_s_();
   number_sign_greater_();
@@ -354,6 +361,16 @@ Code (u_min)
 /* implementation							     */
 /*****************************************************************************/
 
+Code (f_p_fetch)		/* FP@ (--- addr) */
+{				/* returns floating point stack pointer */
+  *--sp = (Cell)fp;
+}
+
+Code (f_p_store)		/* FP! (addr ---) */
+{				/* sets floating point stack pointer */
+  fp = (double *)*sp++;
+}
+
 Code (source_line)		/* SOURCE-LINE (--- n) */
 {
   switch (SOURCE_ID)
@@ -378,10 +395,15 @@ code (pocket)			/* POCKET ( n --- addr u) */
   sp [0] = *(Byte *)membot.pocket [n];
 }
 
-Code (wl_hash)			/* WL-HASH (addr len -- n) */
+Code (wl_hash)			/* WL-HASH ( c-addr n1 -- n2 ) */
 {				/* calc hash-code for selection of thread */
   sp [1] = wl_hash ((char *)sp [1], sp [0]);
   sp++;
+}
+
+Code (topmost)			/* TOPMOST ( wid --- a-addr ) */
+{
+  *sp = (Cell)topmost ((Wordl *)*sp);
 }
 
 Code (wwords)			/* WWORDS */
@@ -610,6 +632,24 @@ COMPILES (executes, executes_execution,
 
 
 /*****************************************************************************/
+/* display help								     */
+/*****************************************************************************/
+
+Code (help)
+{
+  char *p, buf [80];
+  int n;
+
+  parse (' ', &p, &n, 1);
+  store_c_string (p, n, buf, sizeof buf);
+  if (LOWER_CASE)
+    upper (buf, n);
+  cr_();
+  print_help (buf);
+}
+
+
+/*****************************************************************************/
 /* hooks to editors and os services					     */
 /*****************************************************************************/
 
@@ -773,7 +813,6 @@ LISTWORDS (misc) =
   CO ("?STACK",		question_stack),
   CO ("TOGGLE",		toggle),
   CO ("LATEST",		latest),
-  DV ("LAST",		last),
   SV ("OUT",		OUT),
   DV ("HLD",		hld),
   SV ("R0",		sys.r0),
@@ -823,6 +862,8 @@ LISTWORDS (misc) =
   SV ("REDEFINED-MSG",	REDEFINED_MSG),
   SV ("FLOAT-INPUT",	FLOAT_INPUT),
   DV ("APPLICATION",	application),
+  CO ("FP@",		f_p_fetch),
+  CO ("FP!",		f_p_store),
   CO ("SOURCE-LINE",	source_line),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
@@ -830,6 +871,8 @@ LISTWORDS (misc) =
   CO ("W!",		w_store),
   CO ("W+!",		w_plus_store),
   CO ("WL-HASH",	wl_hash),
+  DV ("LAST",		last),
+  CO ("TOPMOST",	topmost),
   CO ("WWORDS",		wwords),
   CO ("(FORGET)",	paren_forget),
   CO ("BELL",		bell),
@@ -898,6 +941,9 @@ LISTWORDS (misc) =
   OC ("K9",		EKEY_k9),
   OC ("K10",		EKEY_k0),
   CS ("EXECUTES",	executes),
+
+  /* show online help: */
+  CO ("HELP",		help),
 
   /* editors and system hooks: */
   SC ("STDIN",		sys.stdIn),	/* --- fid */

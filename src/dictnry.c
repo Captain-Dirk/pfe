@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,15 +31,14 @@
  * (duz 06Feb94)
  */
 
-#include <string.h>
-#include <ctype.h>
-
-#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
 #include "term.h"
 #include "lined.h"
+
+#include <string.h>
+#include <ctype.h>
 
 
 /*
@@ -73,7 +72,7 @@ wl_hash (const char *s, int l)
  */
 
 char **
-thread_with_latest (const Wordl *w)
+topmost (const Wordl *w)
 /* find the thread with the latest word in the given word list */
 {
   int n = THREADS;
@@ -83,6 +82,12 @@ thread_with_latest (const Wordl *w)
     if (*s > *p)
       p = s;
   return p;
+}
+
+char *				/* return the NFA of the latest */
+latest (void)			/* definition in the CURRENT WORDLIST */
+{
+  return *topmost (CURRENT);
 }
 
 /* word list and forget */
@@ -124,12 +129,6 @@ forget (char *above)
   DP = (Byte *)above;
   if (CURRENT >= (Wordl *)above)
     tHrow (THROW_CURRENT_DELETED);
-}
-
-char *				/* return the NFA of the latest */
-latest (void)			/* definition in the CURRENT WORDLIST */
-{
-  return *thread_with_latest (CURRENT);
 }
 
 /* search a header */
@@ -372,13 +371,12 @@ wild_words (const Wordl *wl, const char *pattern)
  * show words in word list matching pattern
  */
 {
-  Wordl wcopy = *wl;		/* clobbered by thread_with_latest */
+  Wordl wcopy = *wl;		/* clobbered by topmost */
   char **t;
 
   cr_();
   start_question_cr_();
-  for (t = thread_with_latest (&wcopy); *t;
-       t = thread_with_latest (&wcopy))
+  for (t = topmost (&wcopy); *t; t = topmost (&wcopy))
     {
       char wbuf [0x20];
       char *w = *t;
@@ -414,8 +412,7 @@ search_incomplete (const char *name, int len, Wordl *w)
 {
   char **t, *s;
 
-  for (t = thread_with_latest (w); *t;
-       t = thread_with_latest (w))
+  for (t = topmost (w); *t; t = topmost (w))
     {
       s = *t;
       *t = *name_to_link (*t);

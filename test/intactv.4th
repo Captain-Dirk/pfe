@@ -8,6 +8,7 @@ MARKER FORGET-INTERACTIVE-TESTS
 \ Screen
 
 CLS
+
 S" This is the center of a blank screen. Key..."
 COLS OVER - 2/ 1- ROWS 2/ 1- AT-XY TYPE KEY DROP
 
@@ -24,20 +25,21 @@ BLINKING	.( This is BLINKING text.                     )
 REVERSE		.( This text is displayed in REVERSE video.   )
 -REVERSE	.(  This is again NORMAL text. ) CR
 
-D WAIT
+D FD WAIT
 
 \ Keyboard
 
 CLS .( Now testing the keyboard. )
 
-: EMPTY-INPUT	50 0 DO
+: EMPTY-INPUT	10 0 DO
 		    20 MS
-		    EKEY? IF  KEY DROP  ELSE  LEAVE  THEN
+		    EKEY? IF  EKEY DROP  ELSE  LEAVE  THEN
 		LOOP ;
 
-: TEST-KEY	CR ." Press " SAVE-INPUT BL WORD COUNT TYPE RESTORE-INPUT
-		EKEY ' EXECUTE =
-		IF ."  Thanks! "
+: TEST-KEY	CR ." Press "
+		SAVE-INPUT		BL PARSE TYPE SPACE
+		RESTORE-INPUT DROP	EKEY ' EXECUTE =
+		IF    ."  Thanks! "
 		ELSE  ."  Not recognized." EMPTY-INPUT
 		THEN ;
 
@@ -60,7 +62,7 @@ TEST-KEY K-NEXT
 TEST-KEY K1	TEST-KEY K2	TEST-KEY K3	TEST-KEY K4	TEST-KEY K5
 TEST-KEY K6	TEST-KEY K7	TEST-KEY K8	TEST-KEY K9	TEST-KEY K10
 
-WAIT
+D WAIT
 
 \ Forth words on function keys K1 through K10:
 

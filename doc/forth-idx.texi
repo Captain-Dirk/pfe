@@ -1,0 +1,6 @@
+@node Forth Words Index, Concept Index, Variables Index, Top
+@comment node-name, next, previous, up
+@c ===================================================================
+@unnumbered Forth Words Index
+@c ===================================================================
+@printindex fn

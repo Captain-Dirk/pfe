@@ -27,17 +27,17 @@
 #endif
 
 
-typedef struct head Head;	/* index file header */
-typedef struct item Item;	/* record in index file */
+typedef struct hheader HHeader;	/* index file header */
+typedef struct hrecord HRecord;	/* record in index file */
 
-struct head
+struct hheader
 {
   char magic [4];		/* magic number */
   int nfiles;			/* how many help files are gathered */
   int nitems;			/* total items in this index */
 };
 
-struct item
+struct hrecord
 {
   char name [32];		/* name of the definition */
   int fidx;			/* index of file, see head */
@@ -48,11 +48,15 @@ extern int optopt;		/* declaration missing in stdlib.h */
 				/* on at least FreeBSD and AIX. Why? */
 extern char *progname;
 
-void fatal (char *msg, ...);
+void fatal (const char *msg, ...);
 void sys_error (void);
-void file_error (char *fn);
+void file_error (const char *fn);
+void read_help_index (const char *fn);
+void print_help (const char *name);
 void *xalloc (int n, size_t len);
-#define NEW(P,N) (P) = xalloc (N, sizeof *(P))
 
+#ifndef NEW
+#define NEW(P,N) (P) = xalloc (N, sizeof *(P))
+#endif
 
 #endif

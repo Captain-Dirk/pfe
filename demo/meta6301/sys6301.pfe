@@ -1,0 +1,348 @@
+\	strong system dependend words
+\ RCS: $Id: sys6301.pfe,v 1.7 1994/01/16 23:34:37 tho Exp $
+
+\ Devices      Terminal IO
+
+\ [FORTH] \ ASSEMBLER DEFINITIONS
+$007B CONSTANT RUNMOD
+
+$116 VECTOR IRQ1V
+$10D VECTOR TOFV
+
+$FF5E VECTOR DSPFNC
+$FF4F VECTOR DSPSCR
+$0278 CONSTANT CURPOS
+$FF9A VECTOR KEYIN
+$FF9D VECTOR KEYSTS
+
+$FED4 VECTOR WRTP26
+$0120 VECTOR BRKV
+\ $124 VECTOR PAUSEV
+\ $126 VECTOR PF3
+\ $128 VECTOR PF4
+\ $12A VECTOR PF5
+
+$0008 CONSTANT TCSR \ Timer ...
+$0009 CONSTANT FRC \ Free Running Counter
+
+\ META \ FORTH DEFINITIONS
+
+
+2VARIABLE TIMER
+
+LABEL I1SR
+  $4C LDAA
+  MI IF
+    \ Interrupt caused by clock
+    CLI
+    RTI
+  THEN
+  $EEC4 JMP
+
+
+LABEL TOFSR \ timer overflow
+  TCSR LDAA \ \___Clear Int. Flag
+  FRC LDD   \ /
+  CLI
+  # TIMER 4 + LDX
+  BEGIN
+    DEX
+    0 ,X INC
+  0<> UNTIL
+  RTI
+
+LABEL _MS	\ waits at least X ms
+	INX
+	BEGIN
+		DEX
+	0<> WHILE
+		PSHX
+		# 100 LDX
+		BEGIN
+			NOP
+			NOP
+			NOP
+			DEX
+		0= UNTIL
+		PULX
+	REPEAT
+	RTS
+
+
+LABEL _PAUSE
+  $FFA9 JMP  \ Sleep
+
+CODE PAUSE (S -- )
+  _PAUSE BSR
+  NEXT
+C;
+
+CODE (KEY?)   (S -- f )
+        keysts JSR
+        0= IF
+		PUSHFALSE
+        THEN
+        PUSHTRUE
+C;
+
+CODE (KEY)    (S -- char )
+        BEGIN
+        keysts JSR
+        0= WHILE
+          _PAUSE JSR
+        REPEAT
+        KEYIN JSR
+        psha
+        pshb
+        next
+C;
+
+code (CONSOLE)   (S char -- )
+\   PAUSE
+        #OUT INC
+        INS
+        PULA
+        DSPSCR JSR
+        NEXT
+C;
+
+
+: PR-STAT (S -- f )   TRUE   ( 0 15 BIOS )   ;
+: (PRINT)   (S char -- )
+        NOOP ;
+\   BEGIN  PAUSE  PR-STAT  UNTIL  5 BIOS DROP  1 #OUT +!  ;
+: (EMIT)   (S char -- )
+   PRINTING @ IF  DUP (PRINT) THEN  (CONSOLE) 1 #OUT +! ;
+
+\ Devices                     Terminal Input          16FEB84MAP
+: CR-IN (S m a n c -- n a n )
+   DROP   ROT DROP TUCK BL EMIT   ;
+: CHAR-IN   (S a n char -- a n+1 )
+	3DUP EMIT + C!   1+   ;
+
+: TAB-IN	(S a n char -- a n+1 )	
+	DROP BL CHAR-IN ;	\ TAB expands to one and only one SPACE
+				\ because of max. len. expected
+
+\ Devices   System Dependent Control Characters       02Apr84map
+: BS-IN   (S n c -- 0 | n-1 )
+   DROP DUP IF   1-   BS   ELSE   BELL   THEN   EMIT   ;
+: DEL-IN   (S n c -- 0 | n-1 )
+   DROP DUP IF  1-  BS EMIT SPACE BS  ELSE  BELL  THEN  EMIT  ;
+: BACK-UP (S n c -- 0 )
+   DROP   DUP BACKSPACES   DUP SPACES   BACKSPACES   0   ;
+: RES-IN   (S c -- )
+   FORTH TRUE ABORT" Reset"  ;
+: P-IN  (S c -- )
+   DROP   PRINTING @ NOT PRINTING !  ;
+
+\ Debugging Aid
+: DUMP-REG (S c -- )
+	DROP
+	." STATE:" STATE @ .
+	." Stack:" .S CR
+	." Return Stack:" RP0 @ RP@ ?DO I @ . 1 CELLS +LOOP CR
+	." LAST:" LAST @ .NAME CR
+	." Unused:" UNUSED . CR
+;
+
+	
+
+VARIABLE CC
+
+CREATE CC-FORTH	  \ table stored in rom
+  ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,    ' RES-IN ,
+  ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,
+  ' BS-IN ,   ' TAB-IN ,    ' CR-IN ,    ' CHAR-IN ,
+  ' CHAR-IN ,    ' CR-IN ,   ' CHAR-IN ,    ' CHAR-IN ,
+  ' P-IN ,    ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,
+  ' CHAR-IN ,    ' BACK-UP , ' CHAR-IN ,    ' CHAR-IN ,
+  ' DUMP-REG , ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,
+  ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,    ' CHAR-IN ,
+
+: (ACCEPT)	( c-addr +n1  -- +n2  )	
+   SWAP 0   ( len adr 0 )
+   BEGIN
+        2 PICK OVER - ( len adr #so-far #left )
+   WHILE
+        KEY DUP BL <
+     IF   DUP CELLS CC @ + PERFORM
+     ELSE DUP 127 = IF   DEL-IN   ELSE   CHAR-IN   THEN
+     THEN
+   REPEAT  2DROP ;
+
+
+: CON: (S -- )
+  ['] (EMIT) IS EMIT
+  ['] (KEY?) IS KEY?
+  ['] (KEY) IS KEY
+;
+
+CODE DIN	\ Disable Interrupt (nested)
+	DIN
+	NEXT
+C;
+
+CODE EIN	\ Enable Interrupt (nested)
+	EIN
+	NEXT
+C;	
+
+\ CODE DI	\ disable interrupt
+\  SEI
+\  NEXT
+\ C;
+
+\ CODE EI	\ enable interrupt
+\   CLI
+\   NEXT
+\ C;
+
+
+CODE MON
+        $DFF7 JSR	\ call monitor program
+        NEXT
+C;
+
+: CBIN>BCD	( u1 -- u2 )	\ u1 is a char sized unsigned, u2 is its BCD
+				\ representation
+	10 /MOD 4 LSHIFT OR ;
+
+: BIN>BCD	( u1 -- u2 )
+	100 /MOD CBIN>BCD 8 LSHIFT SWAP CBIN>BCD OR ;
+
+: CBCD>BIN	( u1 -- u2 )
+	DUP 4 RSHIFT 10 * SWAP $0F AND + ;
+
+: BCD>BIN	( u1 -- u2 )
+	DUP 8 RSHIFT CBCD>BIN 100 * SWAP $FF AND CBCD>BIN + ;
+	
+
+CODE TIMERON
+  DIN
+  # 0 LDX
+  TIMER STX
+  TIMER 2+ STX
+  EIN
+  # tofsr LDX
+  TOFV STX
+  # 4 TCSR OIM \ T.Int. Ena.
+  NEXT
+C;
+
+CODE TIMEROFF
+  # $FF 4 - TCSR AIM
+  NEXT
+C;
+
+CODE START (S adr -- ) \  starts Timer ( 4Bytes ) at adr
+  PULX
+  DIN
+  FRC LDD
+  2 ,X STD
+  TIMER 2+ LDD
+  EIN
+  0 ,X STD
+  NEXT
+C;
+
+
+: MICROSEC (S d1 -- d2 )	\ d2 us since time stamp d1
+ 0 0 SP@ START
+ ROT 2@ D-
+ 421 0 D*     \ time * 1.627... ( 1e6/614400)
+ 8 DRSHIFT 
+;
+
+
+: STOP ( |word -- )
+  defined not abort" ?"
+  timeron
+  0 >R 0 >R RP@ start
+  execute
+  RP@ microsec
+  383 0 d-	\ Offset -> STOP NOOP will print 0
+  base @ >r 10 base !
+  d. R> base !
+  r> r> 2drop ;
+
+: TIME	( -- ss mm hh )
+	$46 $40 DO I C@ CBCD>BIN 2 +LOOP ;
+
+: DATE	( -- DD MM YY )
+	$4A $47 DO I C@ CBCD>BIN LOOP ;
+
+: TIME&DATE	( -- +n 1  +n 2  +n 3  +n 4  +n 5  +n 6  )
+	TIME DATE ;
+
+: SET-TIME ( ss mm hh -- )
+	$40 $44 DO CBIN>BCD I C! -2 +LOOP ;
+
+: SET-DATE ( DD MM YY -- )
+	$47 $49 DO CBIN>BCD I C! -1 +LOOP ;
+
+: SET-TIME&DATE	( ss mm hh DD MM YY -- )
+	SET-DATE SET-TIME ;
+
+421 BUFFER SCRBUF	\ Buffer for LCD-Screen, required by BIOS
+
+
+LABEL DSP1      \ Screen Init
+        $84 C,  $22 C,
+LABEL DSP2
+        $87 C,
+        19 C,   19 C,
+        SCRBUF ,
+LABEL DSP3
+        $CB C,  9 C,
+LABEL DSP4
+        $C3 C,  1 C,
+
+
+CODE SCR-INIT
+        dsp1 # ldx
+        dspfnc jsr
+        dsp2 # ldx
+        dspfnc jsr
+        dsp3 # ldx
+        dspfnc jsr
+        dsp4 # ldx
+        dspfnc jsr
+        next
+C;
+
+CODE IOINIT
+        R0 STS
+        $FFCD JSR
+        R0 LDS
+        NEXT
+C;
+
+\		only WARM may be called by BREAK !?!
+\ DEFER BREAK	
+\ 	' WARM IS BREAK
+
+LABEL BREAKIP
+	' WARM ,
+
+LABEL BRK-SR
+\  ' BREAK # LDX
+\  PSHX
+\  FTHWRD JSR
+\  RTS
+	# BREAKIP LDX
+	>NEXT3 JMP
+
+CODE _SYS-INIT
+  NDC CLR	\ Nested Disabled int. Counter
+  BRK-SR # LDX
+  BRKV STX
+  NEXT
+C;
+
+: SYS-INIT
+	IOINIT	\ should be the first thing
+	_SYS-INIT 
+	SCR-INIT
+	CON:
+;

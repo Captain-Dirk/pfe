@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,7 +27,8 @@
  * Thank You.
  */
 /*
- * forth.h ---	gathers some common includes, types and variables for main.c .
+ * forth.h ---	gathers some common includes in a useful order
+ *		and global variables and types for main.c
  * (duz 08Feb93)
  */
 
@@ -38,8 +39,12 @@
 #include "config.h"
 #endif
 
-#ifndef FILE
-#include <stdio.h>
+#ifndef __VIRTUAL_H
+#include "virtual.h"
+#endif
+
+#ifndef __OPTIONS_H
+#include "options.h"
 #endif
 
 #ifndef __CONST_H
@@ -68,15 +73,11 @@ extern struct memory
 extern struct memsiz
 	memsiz;			/* size of each area in cells */
 
-extern Xt *	ip;		/* the instruction pointer */
-extern Xt	w;		/* used inside the inner interpreter */
-extern Cell *	sp;		/* the stack pointer */
-extern Xt **	rp;		/* the return stack pointer */
-extern Cell *	lp;		/* pointer to local variables */
-extern double *	fp;		/* the floating point stack pointer */
-
-extern int _argc;		/* exported command line options */
+				/* exported command line options: */
+extern int _argc;		/* all options */
 extern char **_argv;
+extern int app_argc;		/* those past the file name to include */
+extern char **app_argv;
 
 extern struct sysvar sys;	/* all other FORTH variables */
 
@@ -122,7 +123,7 @@ extern char	version_string [],
 
 code (dot_memory);
 
-void fatal (char *msg, ...);
+void fatal (const char *msg, ...);
 Xt forth_signal (int sig, Xt xt);
 
 #endif

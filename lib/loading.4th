@@ -12,10 +12,10 @@
 		BLOCK-FILE FILE-SIZE ?FILE  1024 UM/MOD NIP ;
 
 : +LOAD		\ n --- ; load screen relative
-		BLK @ + LOAD ;
+		?LOADING BLK @ + LOAD ;
 
 : +THRU		\ first last --- ; like THRU, relative block numbers
-		SWAP BLK @ + SWAP BLK @ + THRU ;
+		?LOADING SWAP BLK @ + SWAP BLK @ + THRU ;
 
 : INDEX		\ first last --- ; show first lines of block range
 		START?CR

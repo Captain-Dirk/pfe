@@ -1,0 +1,6 @@
+@node Concept Index, , Forth Words Index, Top
+@comment node-name, next, previous, up
+@c ===================================================================
+@unnumbered Concept Index
+@c ===================================================================
+@printindex cp

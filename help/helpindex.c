@@ -7,6 +7,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <getopt.h>
 #include <string.h>
 
 #include "help.h"
@@ -19,17 +20,17 @@
 typedef struct node Node;	/* record in binary tree in memory */
 struct node
 {
-  Item rec;
+  HRecord rec;
   Node *left, *right;
 };
 
-static Head head = { "HELP" };
+static HHeader hheader = { "HELP" };
 static char (*file) [PATH_LENGTH];
 static Node *root = NULL;
 
 
 static void
-insert (Item *new)
+insert (HRecord *new)
 /*
  * Insert *new into a binary tree starting at root.
  */
@@ -126,7 +127,7 @@ skip_record (FILE *f)
 static void
 read_file (FILE *f, int fidx)
 {
-  Item x;
+  HRecord x;
 
   for (;;)
     {
@@ -135,7 +136,7 @@ read_file (FILE *f, int fidx)
       if (x.pos == -1) return;
       skip_record (f);
       insert (&x);
-      head.nitems++;
+      hheader.nitems++;
     }
 }
 
@@ -157,8 +158,8 @@ write_tree (Node *p, FILE *f)
 static void
 write_file (FILE *f)
 {
-  fwrite (&head, 1, sizeof head, f);
-  fwrite (file, head.nfiles, sizeof *file, f);
+  fwrite (&hheader, 1, sizeof hheader, f);
+  fwrite (file, hheader.nfiles, sizeof *file, f);
   if (ferror (f)) sys_error ();
   write_tree (root, f);
 }
@@ -211,8 +212,8 @@ main (int argc, char *argv [])
   /*
    * process
    */
-  head.nfiles = 0;
-  head.nitems = 0;
+  hheader.nfiles = 0;
+  hheader.nitems = 0;
   NEW (file, n);
   for (i = 0; i < n; i++)
     {
@@ -221,7 +222,7 @@ main (int argc, char *argv [])
       if (in == NULL)
 	file_error (argv [i]);
       read_file (in, i);
-      head.nfiles++;
+      hheader.nfiles++;
       fclose (in);
     }
 

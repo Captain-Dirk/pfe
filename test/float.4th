@@ -11,7 +11,6 @@ CR
 MARKER FORGET-FLOAT-TESTS
 
 DECIMAL
-: FD	FDEPTH 0 = Y ;		\ 0 if floating point stack clean
 
 CR .( testing F~) CR .(    )
 
@@ -31,28 +30,31 @@ CR .( testing F~) CR .(    )
  1.000000E10	-1.000001E10	-0.0000006E0	F~ N SPACE D FD
 
 : F=	0E F~ ;			\ identity
-: FEX	F= Y ;			\ 0 if two floats exactly identical
-: FEQ	-0E-15 F~ Y ;		\ 0 if two floats have same value
+: FEX	F= Y ;			\ 0 if two floats identical
+: FEQ	-1E-15 F~ Y ;		\ 0 if two floats have same value
 
 CR .( floating point number input) CR .(    )
 1E0	FDEPTH 1 = Y		\ interpreted floating number
 1. D>F	FDEPTH 2 = Y		\ converted floating number from double
 FEX	D FD			\ should be exactly identical
 
-: TEST>FLOAT	S" "		>FLOAT Y 0E		FEX
+: TEST>FLOAT	S" "		>FLOAT Y 0E0		FEX
 		S"      "	>FLOAT Y 0E0		FEX
 		S" 0E "		>FLOAT Y 0E0		FEX
 		S"  0E0   "	>FLOAT Y 0E0		FEX
 		S"  +0D  "	>FLOAT Y 0E0		FEX
 		S"  0E+0  "	>FLOAT Y 0E0		FEX
-		S"  1.E+0  "	>FLOAT Y 1E0		FEX
+		S"  1-1   "	>FLOAT Y 1E-1		FEX
+		S"  1+1   "	>FLOAT Y 1E1		FEX
+		S"  1      "	>FLOAT Y 1E0		FEX
+		S"  1.E+1  "	>FLOAT Y 1E1		FEX
 		S"  .1E+1  "	>FLOAT Y 1E0		FEX
 		S" 10.E-1"	>FLOAT Y 1E0		FEX
 		S"  -1.E+0"	>FLOAT Y -1E0		FEQ
 		S"  -.1E+1"	>FLOAT Y -1E0		FEQ
 		S" -10.E-1"	>FLOAT Y -1E0		FEQ
 		S" +1234.56E-9"	>FLOAT Y +1234.56E-9	FEQ
-		S" -1234.56E-9"	>FLOAT Y -1234.56E-9	FEQ ;
+		S" -1234.56E+9"	>FLOAT Y -1234.56E+9	FEQ ;
 
 CR .(    ) TEST>FLOAT SPACE D FD
 
@@ -106,5 +108,6 @@ CR .( testing REPRESENT) CR .(    )
 123456789E5   7 TEST-REPRESENT
 123456789E11 11 TEST-REPRESENT	CR .(    )
 
+D FD
 
 FORGET-FLOAT-TESTS

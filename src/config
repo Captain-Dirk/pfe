@@ -37,6 +37,13 @@ fi
 
 echo "Configuring pfe for $system." >&2
 
+echo "Please ignore a warning about gcc not found!" >&2
+if gcc -v >/dev/null 2>&1
+then
+  echo "Found gcc, using it."
+  prefergcc=yes
+fi
+
 #########################################################################
 # Create the makefile:							#
 #########################################################################
@@ -67,8 +74,7 @@ case $system in
   "template")
 	echo "# A comment indicating the type of system detected."
 	echo "SYSTEM=	Identifying id for a -Did option"
-	echo "CCANS=	Strict ANSI C-Compiler"
-	echo "CCENV=	C-Compiler knowing extensions of your environment"
+	echo "CC=	C-Compiler to use"
 	echo "OPTS=	Additional compiler options"
 	echo "OPTIM=	Optimization flags for your C-compiler"
 	echo "DEBUG=	Compiler flags to enable debugging"
@@ -81,19 +87,19 @@ case $system in
   "Linux")
 	echo "# Linux version."
 	echo "SYSTEM=	Linux"
-	case `uname --machine` in
-	  i486) echo "CCANS=	gcc -m486 -pipe -Wall"
-		echo "CCENV=	$(CCANS)"
-	  	;;
-	  *)	echo "CCANS=	gcc -Wall"
-		echo "CCENV=	$(CCANS)"
-		;;
-	esac
+    case `uname --machine` in
+      i486)
+	echo "CC=	gcc -m486 -pipe -Wall"
+	;;
+      *)
+	echo "CC=	gcc -Wall"
+	;;
+    esac
 	echo "OPTS=	"
-	echo "OPTIM=	-O2 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer -DUSE_REGS"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
-	echo "LFLAGS=	-N"
+	echo "LFLAGS=	"
 	echo "LIBS=	-ltermcap"
 	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
@@ -101,10 +107,9 @@ case $system in
   "FreeBSD")
 	echo "# FreeBSD version."
 	echo "SYSTEM=	FreeBSD"
-	echo "CCANS=	gcc -m486 -pipe -Wall -ansi -pedantic"
-	echo "CCENV=	gcc -m486 -pipe -Wall"
+	echo "CC=	gcc -m486 -pipe -Wall"
 	echo "OPTS=	-DBSD"
-	echo "OPTIM=	-O2 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer -DUSE_REGS"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	-static"
@@ -115,10 +120,9 @@ case $system in
   "EMX")
 	echo "# EMX version."
 	echo "SYSTEM=	EMX"
-	echo "CCANS=	gcc -m486 -Wall -ansi -pedantic"
-	echo "CCENV=	gcc -m486 -Wall"
+	echo "CC=	gcc -m486 -Wall"
 	echo "OPTS=	"
-	echo "OPTIM=	-O2 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer -DUSE_REGS"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
@@ -127,59 +131,80 @@ case $system in
 	echo "SYS_O=	emx.o"
 	;;
   "AIX")
-       case `uname -m` in
-        i386|i486)
-                echo "# AIX 1 version."
-                echo "SYSTEM=   AIX1"
-                echo "CCANS=    gcc"
-                echo "CCENV=    gcc"
-                echo "OPTS=     "
-                echo "OPTIM=    -O2 -fomit-frame-pointer"
-                echo "DEBUG=    -g"
-                echo "STRIP=    -s"
-                echo "LFLAGS=   "
-                echo "LIBS=     -lcurses"
-                echo "TERM_O=   termcap.o"
-                echo "SYS_O=    unix.o"
-                ;;
-        *)      echo "# AIX 3 version."
-                echo "SYSTEM=   AIX3"
-                echo "CCANS=    c89"
-                echo "CCENV=    cc"
-                echo "OPTS=     "
-                echo "OPTIM=    -O3"
-                echo "DEBUG=    -g"
-                echo "STRIP=    -s"
-                echo "LFLAGS=   "
-                echo "LIBS=     -lcurses"
-                echo "TERM_O=   termcap.o"
-                echo "SYS_O=    unix.o"
-                ;;
-        esac
-        ;;
-  "HP-UX")
-	echo "# HP-UX version."
-	echo "SYSTEM=	HPUX"
-	echo "CCANS=	c89 -Aa +w2"
-	echo "CCENV=	c89 -Aa -D_HPUX_SOURCE"
+    case `uname -m` in
+      i?86)
+	echo "# AIX 1 version."
+	echo "SYSTEM=	AIX1"
+	echo "CC=	gcc -pipe"
 	echo "OPTS=	"
-	echo "# Most HP-UX have broken -O or +O2, try later if your's is ok."
-	echo "OPTIM=	+O1"
-	echo "DEBUG=	-g"
+	echo "OPTIM=	-O2 -fomit-frame-pointer -DUSE_REGS"
+	echo "DEBUG=	-g -O"
+	echo "STRIP=	-s"
+	echo "LFLAGS=	"
+	echo "LIBS=	-lcurses"
+	echo "TERM_O=	termcap.o"
+	echo "SYS_O=	unix.o"
+        ;;
+      *)
+	echo "# AIX 3 version."
+ 	echo "SYSTEM=	AIX3"
+	if [ -n $prefergcc ]
+	then
+	  echo "CC=	gcc -pipe -Wall"
+	  echo "OPTS=	-DUSE_REGS"
+	  echo "OPTIM=	-O2"
+	  echo "DEBUG=	-g -O"
+	else
+	  echo "CC=	cc"
+	  echo "OPTS=	"
+	  echo "OPTIM=	-O3"
+	  echo "DEBUG=	-g"
+	fi
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
 	echo "LIBS=	-lcurses"
 	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 	;;
+    esac
+    ;;
+  "HP-UX")
+	echo "# HP-UX version."
+	echo "SYSTEM=	HPUX"
+    if [ -n $prefergcc ]
+    then
+	echo "CC=	gcc -pipe -Wall"
+	echo "OPTS=	-D_HPUX_SOURCE -DUSE_REGS"
+	echo "OPTIM=	-O2 -fomit-frame-pointer"
+	echo "DEBUG=	-g -O"
+    else
+	echo "CC=	c89 -Aa"
+	echo "OPTS=	-D_HPUX_SOURCE"
+	echo "# Most HP-UX have broken cc -O, try later if your's is ok."
+	echo "OPTIM=	+O1"
+	echo "DEBUG=	-g"
+    fi
+	echo "STRIP=	-s"
+	echo "LFLAGS=	"
+	echo "LIBS=	-lcurses"
+	echo "TERM_O=	termcap.o"
+	echo "SYS_O=	unix.o"
+    ;;
   "ULTRIX")
 	echo "# ULTRIX version."
 	echo "SYSTEM=	ULTRIX"
-	echo "CCANS=	cc"
-	echo "CCENV=	cc"
+    if [ -n $prefergcc ]
+    then
+	echo "CC=	gcc -Wall"
+	echo "OPTS=	-DBSD -DUSE_REGS"
+	echo "OPTIM=	-O2 -fomit-frame-pointer"
+	echo "DEBUG=	-g -O"
+    else
+	echo "CC=	cc"
 	echo "OPTS=	-DBSD"
 	echo "OPTIM=	-O"
 	echo "DEBUG=	-g"
+    fi
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
 	echo "LIBS=	-ltermlib"
@@ -195,11 +220,9 @@ case $system in
 	#
 	# check for gcc:
 	#
-	echo "Please ignore a warning about gcc not found!" >&2
-	if gcc -v 2>/dev/null
+	if [ -n "$prefergcc" ]
 	then
-	  echo "CCANS=	gcc -Wall -ansi"
-	  echo "CCENV=	gcc -Wall"
+	  echo "CC=	gcc -Wall"
 	  #
 	  # check gcc version:
 	  #
@@ -212,15 +235,15 @@ case $system in
 	  #
 	  # assume standard cc:
 	  #
-	  echo "CCANS=	cc"
-	  echo "CCENV=	cc"
+	  echo "CC=	cc"
 	  echo "OPTIM=	-O"
 	fi
 	#
 	# defaults for all other options:
 	#
-	echo "# uncomment this line if your system is BSD-like:"
-	echo "# OPTS=	-DBSD"
+	echo "# check file `install' if you need -DBSD."
+	echo "# read file `tuning' for the meaning of -DUSE_REGS."
+	echo "OPTS=	# -DBSD -DUSE_REGS"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
@@ -240,7 +263,6 @@ esac
 
 echo '
 
-
 # if you want a final optimized version uncomment these lines:
  CFLAGS =	$(OPTS) $(OPTIM) -D$(SYSTEM)
  LDFLAGS =	$(OPTS) $(STRIP) $(LFLAGS)
@@ -257,8 +279,8 @@ echo '
 # object files that should be clean ANSI-C:
 ANSOBJ =	core.o block.o double.o xception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
-		forth-83.o lpf83.o misc.o debug.o dblsub.o support.o \
-		dictnry.o vocs.o lined.o term.o version.o
+		forth-83.o lpf83.o misc.o showhelp.o debug.o dblsub.o \
+		support.o dictnry.o vocs.o lined.o term.o version.o
 
 # object files containing environmental dependencies:
 ENVOBJ =	main.o $(TERM_O) 4ed.o signals.o sysdep.o $(SYS_O) shell.o \
@@ -266,20 +288,18 @@ ENVOBJ =	main.o $(TERM_O) 4ed.o signals.o sysdep.o $(SYS_O) shell.o \
 
 OBJECTS =	$(ANSOBJ) $(ENVOBJ)
 
-HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
-		compiler.h dblsub.h term.h lined.h config.h
+HEADERS =	forth.h config.h virtual.h options.h const.h types.h macros.h \
+		support.h preload.h compiler.h dblsub.h term.h help.h lined.h
+
+.c.s:	;	$(CC) $(CFLAGS) -S $<
 
 all:		pfe
 
 pfe:		$(OBJECTS)
-		$(CCENV) $(LDFLAGS) -o pfe $(OBJECTS) $(LIBS) -lm
+		$(CC) $(LDFLAGS) -o pfe $(OBJECTS) $(LIBS) -lm
 		rm version.o
 
-CC = $(CCANS)
-$(ANSOBJ):	$(HEADERS)
-
-CC = $(CCENV)
-$(ENVOBJ):	$(HEADERS)
+$(OBJECTS):	$(HEADERS)
 
 clean:
 		rm -rf pfe core *.o *~ #*#
@@ -423,8 +443,9 @@ fi
 # check for incorrect sprintf:
 ##############################
 
-if grep 'char.*\*.*sprintf' $INCDIR/stdio.h >/dev/null 2>&1
-then
+if grep 'int.*sprintf' $INCDIR/stdio.h >/dev/null 2>&1
+then :
+else
   echo "#define WRONG_SPRINTF"
 fi
 
@@ -433,11 +454,11 @@ fi
 
 if grep atexit $INCDIR/stdlib.h >/dev/null 2>&1
 then
-  echo "#define HAVE_ATEXIT 1"
+  echo "#define eXit(X) exit(X)"
 else
   echo "typedef void (*atexit_fp) (void);"
   echo "int atexit (atexit_fp);"
-  echo "#define exit(X) trick_exit(X)"
+  echo "void eXit (int);"
 fi
 
 # check for raise:

@@ -1,0 +1,14 @@
+Hello,
+
+This directory contains online help files to use with any ANS-Forth
+system and with pfe.
+
+Along with the help files come two simple, innocent utility programs
+to display the online help. I left it up to you to adapt them to your
+system by changing compilation options in makefile and maybe fix a few
+details (like the name of system include files etc.).
+
+For a general statement of purpose see the file `PLEASE.HELP'.  For
+installation instructions to use the stuff with pfe see `makefile'.
+
+-duz

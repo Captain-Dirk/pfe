@@ -3,8 +3,8 @@ Some Benchmark results:
 (Some of them were submitted by e-mail. Nice idea!)
 
 
-IBM PS/2 (16 MHz 386 DX) with AIX 1.2 and gcc -O2 -fomit-frame-pointer:
------------------------------------------------------------------------
+IBM PS/2 (16 MHz 386 DX) with AIX 1.2 and gcc 2.3.3
+---------------------------------------------------
 RUNNING "BENCHMARK": 1899 Primes...
 TOOK: 24099ms 
 RUNNING "SIMPLE":    
@@ -15,6 +15,19 @@ RUNNING "25 FIB":    75025
 TOOK: 20599ms 
 RUNNING "SEARCHSP":  
 TOOK: 17565ms
+
+The same old box, gcc 2.3.3 using global register variables:
+------------------------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes
+TOOK: 16032ms 
+RUNNING "SIMPLE":    
+TOOK: 6733ms 
+RUNNING "OUTER":     
+TOOK: 17415ms 
+RUNNING "25 FIB":    75025 
+TOOK: 12849ms 
+RUNNING "SEARCHSP":  
+TOOK: 15699ms
 
 
 IBM RS/6000 Mod. 520H with c89 -O3:
@@ -59,6 +72,34 @@ RUNNING `SEARCHSP':
 TOOK: 1370ms
 
 
+IBM RS/6000 Mod. 520H with gcc, global register variables:
+----------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes...
+TOOK: 2010ms 
+RUNNING `SIMPLE':    
+TOOK: 980ms 
+RUNNING `OUTER':     
+TOOK: 2360ms 
+RUNNING `25 FIB':    75025 
+TOOK: 1650ms 
+RUNNING `SEARCHSP':  
+TOOK: 2870ms
+
+
+Linux on 486DX33 box, gcc and global register variables:
+--------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes
+TOOK: 1690ms 
+RUNNING `SIMPLE':    
+TOOK: 810ms 
+RUNNING `OUTER':     
+TOOK: 1930ms 
+RUNNING `25 FIB':    75025 
+TOOK: 1480ms 
+RUNNING `SEARCHSP':  
+TOOK: 2100ms ok
+
+
 HP-UX A.09.01 A 9000/730 with c89 +O1:
 --------------------------------------
 RUNNING "BENCHMARK": 1899 Primes...
@@ -71,6 +112,21 @@ RUNNING "25 FIB":    75025
 TOOK: 1850ms 
 RUNNING "SEARCHSP":  
 TOOK: 1120ms 
+
+
+Linux on 486DX33 box, using global register variables:
+------------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes...
+TOOK: 1790ms
+RUNNING `SIMPLE':
+TOOK: 820ms
+RUNNING `OUTER':
+TOOK: 1940ms
+RUNNING `25 FIB':    75025
+TOOK: 1510ms
+RUNNING `SEARCHSP
+TOOK: 2280ms
+
 
 Same HP-UX with gcc -O6 -fomit-frame-pointer:
 ---------------------------------------------
@@ -100,18 +156,18 @@ RUNNING "SEARCHSP":
 TOOK: 1340ms
 
 
-DEC Alpha model 300, OSF1.3, gcc
---------------------------------
-RUNNING "BENCHMARK": 1899 Primes...
-TOOK: 799ms
-RUNNING "SIMPLE":
-TOOK: 349ms
-RUNNING "OUTER":
-TOOK: 866ms
-RUNNING "25 FIB":    75025
-TOOK: 649ms
-RUNNING "SEARCHSP":
-TOOK: 999ms
+Same HP-UX with global register variables:
+------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes...
+TOOK: 1090ms 
+RUNNING `SIMPLE':    
+TOOK: 500ms 
+RUNNING `OUTER':     
+TOOK: 1230ms 
+RUNNING `25 FIB':    75025 
+TOOK: 860ms 
+RUNNING `SEARCHSP':  
+TOOK: 810ms
 
 
 DEC Ultrix RISC 4.3 1 with gcc -O6 -fomit-frame-pointer:
@@ -141,6 +197,19 @@ RUNNING "SEARCHSP":
 TOOK: 539ms
 
 
+DEC Alpha model 300, OSF1.3, gcc
+--------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 799ms
+RUNNING "SIMPLE":
+TOOK: 349ms
+RUNNING "OUTER":
+TOOK: 866ms
+RUNNING "25 FIB":    75025
+TOOK: 649ms
+RUNNING "SEARCHSP":
+TOOK: 999ms
+
 DEC Alpha model 600, OSF1.3, gcc
 --------------------------------
 RUNNING "BENCHMARK": 1899 Primes...
@@ -153,3 +222,17 @@ RUNNING "25 FIB":    75025
 TOOK: 449ms
 RUNNING "SEARCHSP":
 TOOK: 649ms
+
+
+Same Ultrix with gcc and global register variables:
+---------------------------------------------------
+RUNNING `BENCHMARK': 1899 Primes...
+TOOK: 492ms 
+RUNNING `SIMPLE':    
+TOOK: 234ms 
+RUNNING `OUTER':     
+TOOK: 562ms 
+RUNNING `25 FIB':    75025 
+TOOK: 402ms 
+RUNNING `SEARCHSP':  
+TOOK: 742ms 

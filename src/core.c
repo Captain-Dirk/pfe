@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,16 +31,15 @@
  * (duz 09Jul93)
  */
 
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "dblsub.h"
+#include "term.h"
+
 #include <string.h>
 #include <float.h>
 #include <limits.h>
-
-#include "config.h"
-#include "term.h"
-#include "forth.h"
-#include "compiler.h"
-#include "dblsub.h"
-#include "support.h"
 
 
 /*****************************************************************************/
@@ -125,13 +124,13 @@ Code (plus_store)
 
 code (plus_loop_execution)
 {
-  Cell i = *sp++;		/* get increment */
-
-  *RP += i;			/* add increment to loop control variable */
-  if (i<0 ? *RP<0 : *RP>=0)	/* compare with limit */
-    rp += 3;			/* if limit exceeded terminate loop */
+  Cell i = *sp++;
+  if (i < 0
+      ? (*RP += i) < 0
+      : (*RP += i) >= 0)
+    rp += 3;
   else
-    ip = rp [2];		/* else loop back */
+    ip = rp [2];
 }
 
 Code (plus_loop)
@@ -506,10 +505,12 @@ Code (depth)
 
 code (do_execution)
 {
-  Cell lo = *sp++, hi = *sp++;	/* push onto return-stack: */
-  *--rp = ++ip;			/*  ip to jump back to just after DO */
-  PUSH (Cell, hi, rp);		/*  upper limit */
-  PUSH (Cell, lo-hi, rp);	/*  lower minus upper limit */
+  rp -= 3;			/* push onto return-stack: */
+  rp [2] = ++ip;		/*  ip to jump back to just after DO */
+  rp [1] = (void *)sp [1];	/*  upper limit */
+  rp [0] = (void *)(sp [0] -	/*  lower minus */
+		    sp [1]);	/*  upper limit */
+  sp += 2;
 }
 Code (do)
 {
@@ -578,7 +579,7 @@ COMPILES (else, else_execution,
 
 Code (emit)
 {
-  EXECUTE (sys.emit);
+  execute (sys.emit);
 }
 
 Code (environment_query)
@@ -690,7 +691,7 @@ Code (evaluate)
 
 Code (execute)
 {
-  EXECUTE (*sp++);
+  execute ((Xt)*sp++);
 }
 
 code (exit)
@@ -777,7 +778,7 @@ Code (j)
 
 Code (key)
 {
-  EXECUTE (sys.key);
+  execute (sys.key);
 }
 
 Code (leave)
@@ -1029,7 +1030,7 @@ COMPILES (then, noop, SKIPS_NOTHING, THEN_STYLE);
 
 code (type)
 {
-  EXECUTE (sys.type);
+  execute (sys.type);
 }
 
 Code (u_dot)
@@ -1309,7 +1310,7 @@ Code (erase)
 
 Code (expect)
 {
-  EXECUTE (sys.expect);
+  execute (sys.expect);
 }
 
 Code (hex)
@@ -1361,6 +1362,7 @@ Code (parse)
   char delim = *sp;
   --sp;
 
+#if 0
   switch (SOURCE_ID)
     {
     case -1:
@@ -1372,6 +1374,9 @@ Code (parse)
 	     && refill ());
       break;
     }
+#else
+  parse (delim, (char **)&sp [1], (uCell *)&sp [0], 0);
+#endif
 }
 
 Code (pick)			/* PICK */

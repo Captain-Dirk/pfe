@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,6 +31,13 @@
  * (duz 09Jul93)
  */
 
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "dblsub.h"
+#include "term.h"
+#include "lined.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -39,14 +46,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
-
-#include "config.h"
-#include "term.h"
-#include "lined.h"
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
-#include "dblsub.h"
 
 
 Cell
@@ -88,14 +87,14 @@ void				/* compiles the execution semantics */
 compile1 (void)			/* of a state smart word */
 {
   question_comp_();
-  COMMA (&((Semant **)w) [-1]->exec [0]);
+  COMMA (&((Semant **)W) [-1]->exec [0]);
 }
 
 void				/* compiles the alternative exec.sem. */
 compile2 (void)			/* of an even smarter word (e.g. TO) */
 {
   question_comp_();
-  COMMA (&((Seman2 **)w) [-1]->exec [1]);
+  COMMA (&((Seman2 **)W) [-1]->exec [1]);
 }
 
 
@@ -114,8 +113,7 @@ pocket (void)
 int
 dash_trailing (char *s, int n)
 {
-  while (n > 0 && s [n - 1] == ' ')
-    n--;
+  while (n > 0 && isspace (s [n - 1])) n--;
   return n;
 }
 
@@ -496,30 +494,19 @@ int
 to_float (char *p, Cell n, double *f)
 {
   char buf [80], *q;
-  double res;
 
-  while (n > 0 && isspace (p [n - 1]))
-    n--;
-  if (n == 0)
-    {
-      *f = 0;
-      return TRUE;
-    }
   store_c_string (p, n, buf, sizeof buf);
-  if (LOWER_CASE)
-    upper (buf, n);
-  q = strrchr (buf, 'D');
-  if (q) *q = 'E';
-  if (buf [n - 1] == 'E')
+  if (tolower (buf [n - 1]) == 'e')
     {
       buf [n++] = '0';
       buf [n] = '\0';
     }
-  res = strtod (buf, &p);
-  if (p && p != buf + n)
-    return FALSE;
-  *f = res;
-  return TRUE;
+  *f = strtod (buf, &q);
+  if (q == NULL)
+    return 1;
+  while (isspace (*q))
+    q++;
+  return *q == '\0';
 }
 
 /* These are for internal use only (SEE and debugger), */
@@ -819,9 +806,9 @@ question_cr (void)
 #endif
 
 void
-file_error (void)
+file_error (const char *fn)
 {
-  tHrow (-256 - errno);
+  tHrow (-256 - errno, fn);
 }
 
 static File *
@@ -1221,14 +1208,14 @@ read_write (File *fid, char *p, uCell n, int readflag)
       return;
     }
   if (fseek (fid->f, n * BPBUF, SEEK_SET) != 0)
-    file_error ();
+    file_error (fid->name);
   if (readflag)
     {
       if (!can_read (fid))
 	tHrow (THROW_BLOCK_READ);
       len = fread (p, 1, BPBUF, fid->f);
       if (ferror (fid->f))
-	file_error ();
+	file_error (fid->name);
       memset (p + len, ' ', BPBUF - len);
     }
   else
@@ -1237,7 +1224,7 @@ read_write (File *fid, char *p, uCell n, int readflag)
 	tHrow (THROW_BLOCK_WRITE);
       len = fwrite (p, 1, BPBUF, fid->f);
       if (len < BPBUF || ferror (fid->f))
-	file_error ();
+	file_error (fid->name);
       if (n == fid->size)
 	fid->size++;
     }
@@ -1419,44 +1406,96 @@ word (char del)			/* action of WORD callable from C functions */
 /* inner and outer interpreter						     */
 /*****************************************************************************/
 
-void
-normal_call_word (void)
-{
-  (**w) ();
-}
+typedef struct			/* jumpbuf is a jmp_buf enhanced by */
+{				/* space to preserve global variables */
+  jmp_buf jmp;			/* stored in registers. */
+#ifdef REGRP
+  Xt **rp;
+#endif
+#ifdef REGSP
+  Cell *sp;
+#endif
+#ifdef REGLP
+  Cell *lp;
+#endif
+#ifdef REGFP
+  double *fp;
+#endif
+} jumpbuf;
 
-void (*call_word) (void) = normal_call_word;
-
-Code (longjmp)			/* longjmp via *(jmp_buf*) following inline */
+Code (jump)			/* longjmp via (jumpbuf*) following inline */
 {				/* purpose: stop the inner interpreter */
-  longjmp (**(jmp_buf **)ip, 1);
+  jumpbuf *buf = *(jumpbuf **)ip;
+#ifdef REGRP
+  buf->rp = rp;
+#endif
+#ifdef REGSP
+  buf->sp = sp;
+#endif
+#ifdef REGLP
+  buf->lp = lp;
+#endif
+#ifdef REGFP
+  buf->fp = fp;
+#endif
+  longjmp (buf->jmp, 1);
 }
 
-static pCode longjmp_p = longjmp_;
+static pCode jump_p = jump_;
 
 void
 run_forth (Xt xt)		/* Run a forth word from within C-code. */
 {				/* This is the inner interpreter. */
+  jumpbuf stop;
   Xt *saved_ip;
   Xt list [3];
-  jmp_buf stop;
 
   list [0] = xt;
-  list [1] = &longjmp_p;
+  list [1] = &jump_p;
   list [2] = (Xt)&stop;
   saved_ip = ip;
   ip = list;
-  if (setjmp (stop))
+  if (setjmp (stop.jmp))
     {
       ip = saved_ip;
+#ifdef REGRP
+      rp = stop.rp;
+#endif
+#ifdef REGSP
+      sp = stop.sp;
+#endif
+#ifdef REGLP
+      lp = stop.lp;
+#endif
+#ifdef REGFP
+      fp = stop.fp;
+#endif
       return;
     }
   for (;;)
     {
-      w = *ip++;
-      (**w) ();
+#ifdef W
+      (**ip++) ();		/* ip is register but W isn't */
+#else
+      W = *ip++;		/* ip and W are same: register or not */
+      (*W) ();
+#endif
     }
 }
+
+void
+normal_execute (Xt xt)		/* i.e. w/o debugging */
+{
+#ifdef W
+  run_forth (xt);
+#else
+  W = xt;
+  (*W) ();
+#endif
+}
+
+void (*execute) (Xt xt) = normal_execute;
+
 
 code (interpret)
 {
@@ -1785,7 +1824,11 @@ throw_msg (int id, char *msg)
   if (-1 - DIM (throw_explanation) < id && id <= -1)
     strcpy (msg, throw_explanation [-1 - id]);
   else if (-2048 < id && id <= -256)
-    sprintf (msg, "[%d] %s", -256 - id, strerror (-256 - id));
+    {
+      char fn [PATH_LENGTH];
+      strcpy (fn, msg);
+      sprintf (msg, ": File %s: %s", fn, strerror (-256 - id));
+    }
   else if (-2048 - DIM (pfe_throw_explanation) < id && id <= -2048)
     strcpy (msg, pfe_throw_explanation [-2048 - id]);
   else
@@ -1801,6 +1844,8 @@ cAtch (Xt xt)
   x->magic = EXCEPTION_MAGIC;
   x->ip = ip;
   x->sp = sp;
+  x->lp = lp;
+  x->fp = fp;
   x->iframe = sys.saved_input;
   x->prev = sys.cAtch;
   sys.cAtch = x;
@@ -1816,12 +1861,15 @@ void
 tHrow (int id, ...)
 {
   Except *x = sys.cAtch;
+  va_list p;
   char msg [80];
 
   if (x && x->magic == EXCEPTION_MAGIC)
     {
       ip = x->ip;
       sp = x->sp;
+      lp = x->lp;
+      fp = x->fp;
       unnest_input (x->iframe);
       longjmp (x->jmp, id);
     }
@@ -1829,7 +1877,6 @@ tHrow (int id, ...)
     {
     case THROW_ABORT_QUOTE:
       {
-	va_list p;
 	char *addr;
 	int len;
 
@@ -1843,20 +1890,29 @@ tHrow (int id, ...)
       longjmp (abort_dest, 1);
     case THROW_QUIT:
       longjmp (quit_dest, 1);
+    default:
+      if (-2048 < id && id <= -256)
+	{
+	  va_start (p, id);
+	  strcpy (msg, va_arg (p, char *));
+	  va_end (p);
+	}
+      throw_msg (id, msg);
+      show_error (msg);
     }
-  throw_msg (id, msg);
-  show_error (msg);
 }
 
 void
 abortq (const char *fmt, ...)
 {
   char buf [128];
+  int n;
   va_list p;
 
   va_start (p, fmt);
-  tHrow (-1, buf, vsprintf (buf, fmt, p));
+  n = vsprintf (buf, fmt, p);
   va_end (p);
+  tHrow (THROW_ABORT_QUOTE, buf, n);
 }
 
 void

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,14 +31,13 @@
  * (duz 26Aug93)
  */
 
-#include <ctype.h>
-#include <string.h>
-
-#include "config.h"
-#include "term.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
+#include "term.h"
+
+#include <ctype.h>
+#include <string.h>
 
 
 /*****************************************************************************/
@@ -58,7 +57,7 @@ static short locals [10];
 static Xt *
 decompile_word (Xt *ip, char *p, Decomp *d)
 {
-  static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0 };
+  static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0, 0 };
   Xt xt = *ip++;
   Semant *s;
   char *nfa, buf [80];
@@ -80,6 +79,20 @@ decompile_word (Xt *ip, char *p, Decomp *d)
 	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals [level] - i));
       p += SPRFIX (sprintf (p, "| "));
       return ++ip;
+    }
+  if (*xt == to_execution_)
+    {
+      xt = *ip++;
+      nfa = to_name (xt);
+      sprintf (p, "TO %.*s ", *nfa & 0x1F, nfa + 1);
+      return ip;
+    }
+  if (*xt == plus_to_execution_)
+    {
+      xt = *ip++;
+      nfa = to_name (xt);
+      sprintf (p, "+TO %.*s ", *nfa & 0x1F, nfa + 1);
+      return ip;
     }
   if (*xt == local_execution_)
     {
@@ -386,18 +399,18 @@ interaction (Xt *ip)
 }
 
 static void
-debug_call_word (void)
+debug_execute (Xt xt)
 {
-  if (*w == colon_runtime ||
-      *w == debug_colon_runtime ||
-      *w == does_defined_runtime ||
-      *w == debug_does_defined_runtime)
+  if (*xt == colon_runtime ||
+      *xt == debug_colon_runtime ||
+      *xt == does_defined_runtime ||
+      *xt == debug_does_defined_runtime)
     level++;
-  else if (*w == semicolon_execution_ ||
-	   *w == locals_exit_execution_)
+  else if (*xt == semicolon_execution_ ||
+	   *xt == locals_exit_execution_)
     level--;
   opcounter++;
-  (**w) ();
+  normal_execute (xt);
 }
 
 static void
@@ -405,7 +418,7 @@ debug_on (void)
 {
   debugging = 1;
   opcounter = 0;
-  call_word = debug_call_word;
+  execute = debug_execute;
   level = maxlevel = 0;
   outf ("\nSingle stepping, type 'h' or '?' for help\n");
 }
@@ -414,7 +427,7 @@ void
 debug_off (void)
 {
   debugging = 0;
-  call_word = normal_call_word;
+  execute = normal_execute;
 }
 
 static void			/* modified inner interpreter for */
@@ -427,8 +440,7 @@ single_step (void)		/* single stepping */
 	  maxlevel = level;
 	  interaction (ip);
 	}
-      w = *ip++;
-      debug_call_word ();
+      debug_execute (*ip++);
     }
 }
 

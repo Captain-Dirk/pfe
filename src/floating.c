@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,28 +31,72 @@
  * (duz 25Jul93)
  */
 
-#include <stdlib.h>
-#include <string.h>
-#include <float.h>
-#include <math.h>
-
-#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
 #include "dblsub.h"
 
+#include <stdlib.h>
+#include <string.h>
+#include <float.h>
+#include <math.h>
+
 #define pow10(X)	pow (10.0, (X))
 
-Code (to_float)
-{
-  char *p = (char *)sp [1];
-  Cell n = sp [0];
 
-  sp++;
-  n = to_float (p, n, --fp);
-  if (!n) fp++;
-  *sp = n;
+Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
+{
+  char *p, buf [80];
+  static char *fmt [] =
+    {
+      "%lf%n %n%d%n$",
+      "%lf%*1[DdEe]%n %n%d%n$",
+    };
+  int i, n, exp, n1, n2, n3;
+  double r;
+
+  p = (char *)sp [1];
+  n = dash_trailing (p, *sp++);
+  if (n == 0)
+    {
+      *--fp = 0;
+      *sp = TRUE;
+      return;
+    }
+  store_c_string (p, n, buf, sizeof buf);
+  strcat (buf, "$");
+#if EMX
+  /* emx' sscanf(), %lf conversion, doesn't read past past 0E
+     accepting the "0" as good number when no exponent follows.
+     Therefore we change the 'E' to 'D', ugly hack but helps. */
+  upper (buf, n);
+  if (strchr (buf, 'E'))
+    *strchr (buf, 'E') = 'D';
+#endif
+  if (1 == sscanf (buf, "%lf%n$", &r, &n1) &&
+      n == n1)
+    {
+      *--fp = r;
+      *sp = TRUE;
+      return;
+    }
+  for (i = 0; i < DIM (fmt); i++)
+    switch (sscanf (buf, fmt [i], &r, &n1, &n2, &exp, &n3))
+      {
+      case 1:
+	if (n < n2)
+	  break;
+	*--fp = r;
+	*sp = TRUE;
+	return;
+      case 2:
+	if (n1 != n2 || n < n3)
+	  break;
+	*--fp = r * pow10 (exp);
+	*sp = TRUE;
+	return;
+      }
+  *sp = FALSE;
 }
 
 Code (d_to_f)
@@ -235,7 +279,7 @@ Code (f_variable)
   FCOMMA (0.);
 }
 
-Code (represent)
+Code (represent)		/* by Lennart Benshop */
 {
   char *p, buf [0x80];
   int u, log, sign;
@@ -254,7 +298,7 @@ Code (represent)
     {
       log = (int)floor (log10 (f)) + 1;
       f *= pow10 (-log);
-      if (f + 0.501 * pow10 (-u) >= 1) /* +.5 fails with Linux */
+      if (f + 0.5 * pow10 (-u) >= 1)
 	f /= 10, log++;
     }
   else
@@ -317,16 +361,19 @@ Code (f_e_dot)
   double h = 0.5 * pow10 (-PRECISION);
   int n;
 
-  if (f < 1)
-    {
-      h = 1 - h;
-      for (n = 3; f * pow10 (n) < h; n += 3);
-    }
+  if (f == 0)
+    n = 0;
   else
-    {
-      h = 1000 - h;
-      for (n = 0; h <= f * pow10 (n); n -= 3);
-    }
+    if (f < 1)
+      {
+	h = 1 - h;
+	for (n = 3; f * pow10 (n) < h; n += 3);
+      }
+    else
+      {
+	h = 1000 - h;
+	for (n = 0; h <= f * pow10 (n); n -= 3);
+      }
   outf ("%+*.*fE%+03d ", PRECISION + 5, PRECISION,
 	*fp++ * pow10 (n), -n);
 }
@@ -344,13 +391,21 @@ Code (f_proximate)
   b = fp [1];
   c = fp [0];
   fp += 3;
+#if 0
   sp--;
   if (c > 0)
-    *sp = FLAG (fabs (a - b) < c);	else
-      if (c < 0)
-	*sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
-      else 
-	*sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
+    *sp = FLAG (fabs (a - b) < c);
+  else
+    if (c < 0)
+      *sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
+    else 
+      *sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
+#else
+  *--sp = FLAG
+    (c > 0 ? fabs (a - b) < c :
+     c < 0 ? fabs (a - b) < -c * (fabs (a) + fabs (b))
+     : a == b);
+#endif
 }
 
 Code (set_precision)
@@ -393,7 +448,7 @@ Code (f_cosh)	{ *fp = cosh (*fp); }
 Code (f_exp)	{ *fp = exp (*fp); }
 Code (f_expm1)	{ *fp = exp (*fp) - 1.0; }
 Code (f_ln)	{ *fp = log (*fp); }
-Code (f_lnp1)	{ *fp = log (*fp) + 1.0; }
+Code (f_lnp1)	{ *fp = log (*fp + 1.0); }
 Code (f_log)	{ *fp = log10 (*fp); }
 Code (f_sin)	{ *fp = sin (*fp); }
 Code (f_sincos)	{ --fp; fp [0] = cos (fp [1]); fp [1] = sin (fp [1]); }

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -37,6 +37,8 @@
  * (duz 24Feb94)
  */
 
+#include "forth.h"
+
 #include <stdio.h>		/* putchar() */
 #include <stdlib.h>		/* getenv() */
 #include <unistd.h>		/* isatty(), read() and others */
@@ -44,8 +46,6 @@
 #include <fcntl.h>		/* fcntl() */
 #include <errno.h>		/* EINTR */
 
-#include "config.h"
-#include "forth.h"
 
 #if HAVE_TERMIOS_H
 # include <termios.h>		/* a new system */

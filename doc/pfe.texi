@@ -1,0 +1,80 @@
+\input texinfo @c -*-texinfo-*-
+
+@c %**start of header
+@setfilename pfe
+@settitle The Portable Forth Environment
+@setchapternewpage off
+@c %**end of header
+
+
+@c ===================================================================
+@ifinfo
+This file documents the Portable Forth Environment, an ANS-Forth
+interpreter/compiler written in ANSI-C.
+
+Copyright 1994 Dirk Uwe Zoller
+
+Permission is granted to copy and modify the program and the
+documentation according to the GNU General Public License.
+@end ifinfo
+@c ===================================================================
+
+
+@c ===================================================================
+@titlepage
+@title The Portable Forth Environment
+@subtitle ANS-Forth interpreter/compiler for Workstations.
+@author Dirk Uwe Zoller
+
+@page
+@vskip 0pt plus 1filll
+Copyright @copyright{} 1994 Dirk Uwe Zoller
+
+Published by Dirk Uwe Zoller
+
+Permission is granted to copy and modify the program and the
+documentation according to the GNU General Public License.
+@end titlepage
+@c ===================================================================
+
+
+@c ===================================================================
+@node Top, Display Output, (dir), (dir)
+@c ===================================================================
+
+@ifinfo
+This file documents the Portable Forth Environment, an ANS-Forth
+interpreter/compiler written mostly in ANSI-C.
+
+This document applies to version X.X.Xx of the program named pfe.
+@end ifinfo
+
+@menu
+* Display Output::              
+* Debugging::                   
+* Additional documentation requirements::  
+* Variables Index::             
+* Forth Words Index::           
+* Concept Index::               
+@end menu
+
+@c ===================================================================
+@include interaction.texi
+@include stacks.texi
+@include variables.texi
+@include arithmetic.texi
+@include dictionary.texi
+@include compiling.texi
+@include display.texi
+@include strings.texi
+@include files.texi
+@include blocks.texi
+@include debugging.texi
+@include doc-req.texi
+@include variables-idx.texi
+@include forth-idx.texi
+@include concept-idx.texi
+@c ===================================================================
+
+@contents
+@bye

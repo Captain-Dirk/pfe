@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -32,15 +32,13 @@
  * (duz 05Aug93)
  */
 
-#include <stdlib.h>
+#include "forth.h"
 
+#include <stdlib.h>
 #include <unistd.h>
 #ifdef EMX
 # include <io.h>
 #endif
-
-#include "config.h"
-#undef exit
 
 #if HAVE_POLL
 # include <sys/types.h>
@@ -48,8 +46,6 @@
 #elif HAVE_SELECT
 # include <sys/time.h>
 #endif
-
-#include "forth.h"
 
 
 /* ========================================================================= */
@@ -156,7 +152,7 @@ rename (const char *source, const char *target)
 
 /* ========================================================================= */
 #endif
-#if !defined (HAVE_ATEXIT)
+#if !defined (eXit)
 /* ========================================================================= */
 
 static atexit_fp atexitfun [10];
@@ -170,7 +166,7 @@ atexit (atexit_fp fun)
 }
 
 void
-trick_exit (int n)
+eXit (int n)
 {
   int i;
 
@@ -210,8 +206,10 @@ millisec (int ms)
 
 int
 file_access (const char *fn)
-/* return best possible access method, */
-/* 0 if no access but file exists, -1 if file not existing (for you) */
+/*
+ * return best possible access method,
+ * 0 if no access but file exists, -1 if file not existing
+ */
 {
   if (access (fn, F_OK) != 0)
     return -1;

@@ -1,0 +1,1226 @@
+@c #####################################################################
+@node Additional documentation requirements, Variables Index, Debugging, Top
+@comment  node-name,  next,  previous,  up
+@appendix Meeting the additional documentation requirements
+@c #####################################################################
+
+The ANS defines a large number of details to be implementation defined
+or ambiguous. An ANS-Forth System has to document it's behavior in these
+situations if possible.
+
+@menu
+* The Core Words::              
+* The optional Block word set::  
+* The optional Double Number word set::  
+* The optional Exception word set::  
+* The optional Facility word set::  
+* The optional File-Access word set::  
+* The optional Floating-Point word set::  
+* The optional Locals word set::  
+* The optional Memory-Allocation word set::  
+* The optional Programming-Tools word set::  
+* The optional Search-Order word set::  
+* The optional String word set::  
+@end menu
+
+
+@c =====================================================================
+@node The Core Words, The optional Block word set, Additional documentation requirements, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The Core Words
+@c =====================================================================
+
+@menu
+* core-idef::                   
+* core-ambcond::                
+* core-other::                  
+@end menu
+
+@c ---------------------------------------------------------------------
+@node core-idef, core-ambcond, The Core Words, The Core Words
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item alignment of data:
+To access memory cells with @samp{@@} and @samp{!} pfe utilizes the C
+assignment operator. In general this means that a word size transfer
+instruction is generated. On many CPUs such a transfer instruction can
+only access aligned data. In most cases on such a CPU a misaligned
+access causes a SIGBUS signal to be sent to the @b{pfe} process.
+@b{pfe} maps this signal to an address alignment exception, THROW-code
+-23.
+
+@item @samp{EMIT} and non-graphic characters:
+@xref{Display output}.
+
+@item character editing of @samp{ACCEPT} and @samp{EXPECT}:
+@xref{Keyboard input}.
+
+@item character set:
+@b{pfe} uses the character set of your computer. @b{pfe} is 8-bit-clean,
+i.e. you can use characters with codes above 127 wherever you like. What
+characters >127 are defined depends on your equipment. However in
+Unix-environments quite often a part of the communication channel to the
+computer running @b{pfe} strips the eights bit (e.g. the
+telnet-program).
+
+@item Character-aligned address requirements:
+@b{pfe} uses the C data type @samp{unsigned char} to represent
+characters stored in memory. ANSI-C requires there are no alignment
+restrictions to that type.
+
+@item character-set extensions and matching of names:
+You can use any 8-bit non-control character in names. When lower case
+input is disabled, an entered name must match a name in the dictionary
+exactly. When lower case input is enabled and your system uses the ISO
+8895-1 (a/k/a latin-1) character set (an extension of the ASCII) then
+lower case international characters are matched correctly. Same applies
+to the IBM-PC OEM character set. Take care when porting to machines with
+other character sets.
+
+@item conditions under which control characters match a space delimiter:
+When @samp{WORD} or @samp{PARSE} are called with space as a delimiter
+then any character that makes the C-macro @samp{isspace()} true is
+accepted as delimiter. This means that a blank as delimiter swallows
+line ends and tabs too.
+
+@item format of the control flow stack:
+The data stack is used as control flow stack. Two cells represent one
+item: the lower cell is an address, the upper cell is a magic number
+encoding the type of control structure this item belongs to. Magic
+numbers for each type are defined as constants:
+
+@cindex Control flow stack types
+@vtable @samp
+@item DEST_MAGIC
+The address can be used as destination of a jump.
+
+@item ORIG_MAGIC
+The address is a source address, destination of jump has yet to be
+stored in there. See @samp{AHEAD}.
+
+@item LOOP_MAGIC
+The address is a source address and the source is a @samp{DO} or
+@samp{?DO}-statement.
+
+@item CASE_MAGIC
+The address is a source address and the source is an @samp{ENDOF}.
+
+@item OF_MAGIC
+The address is a source address and the source is an @samp{OF}.
+@end vtable
+
+@item conversion of digits > 35
+When @samp{BASE} is large enough and @samp{LOWER-CASE} is false, then
+digits > 35 are mapped to the lower case characters @samp{a} through
+@samp{z}. If @samp{LOWER-CASE} is true, then @b{pfe} makes no difference
+between lower and upper case letters and digits > 35 are not available.
+
+@item display after input terminates in @b{ACCEPT} and @b{EXCEPT}:
+The cursor is moved to the end of the entered string, then one space is
+issued, no newline. (May change when @b{pfe} runs under control of
+@b{emacs}.)
+
+@item exception abort sequence of @samp{ABORT"}:
+Issues the error message along with information about the input source
+where the error occurred. Then does a @samp{-2 THROW}.
+
+@item input line terminator:
+Lines typed interactively or read from an @samp{INCLUDED} file are
+terminated by the @samp{\n} character as the C-languages defines
+it. This is either of CR (^M) or LF (^J) or both.  If your terminal has
+a special Enter-key that issues something else than CR or LF then this
+special Enter-key too terminates a command line.
+
+@item maximum size of a counted string:
+Depends on your memory.
+
+@item maximum size of a parsed string:
+Depends on your memory.
+
+@item maximum size of a definition name, in characters:
+31
+
+@item maximum string length for @samp{ENVIRONMENT?}, in characters:
+31
+
+@item method of selecting the user input device:
+The user input device is the standard input of the C-stdio-library.
+Normally @b{pfe} uses unbuffered input on a character by character base.
+
+On many systems the input can be redirected to come from a file by means
+of the shell-commandline, i.e. outside @b{pfe}. When @b{pfe} detects
+such a redirection it uses buffered stream input instead.
+
+@item method of selecting the user output device:
+The user output device is the standard output of the C-stdio-library.
+The C library's buffers are flushed after every single @samp{EMIT} and
+@samp{TYPE}.
+
+On many systems output can be redirected to a file or printer by means
+of the shell-commandline, i.e. outside @b{pfe}. When @b{pfe} detects
+such a redirection it uses buffered output instead of flushing after
+every output command.
+
+@item methods of dictionary compilation:
+@xref{Dictionary structure}
+
+@item number of bits in one address unit:
+Depends on the machine. On most systems: 32, no reports about 16 bit
+ports so far. Maybe 64. Use @samp{ENVIRONMENT?} to determine.
+
+@item number representation and arithmetic:
+@b{pfe} uses the integer data types provided by the C-language. Not
+tested with machines using other representations than binary and the
+two's-complement for negative numbers.
+
+@item ranges for integer types:
+Depend on the machine. Use @samp{ENVIRONMENT?} to determine.
+
+@item read-only data space regions:
+All data structures @b{pfe} defines (dictionary, block and line buffers,
+PAD etc.) are entirely located in writable RAM. There are no other
+system parts logically visible to the Forth user. However the address
+space is typically larger than the dictionary and surely there exist
+things like C's code, data and stack areas not to mention the address
+spaces of other programs.
+
+If these areas are writable and if it makes sense to write there,
+depends on the hardware and operating system. In unix-like systems they
+mostly aren't and it doesn't so you better shouldn't try.
+
+@item size of buffer at @samp{WORD}:
+The buffer utilized by @samp{WORD} is the address returned by
+@samp{HERE} or @samp{DP @@}. There is room for a string of length 255 but
+this room is shared with the buffer for pictured numeric output growing
+down from the upper end of the buffer. This upper end is the address
+returned by @samp{PAD}.
+
+@item size of one cell in address units:
+Depends on the machine. On most systems using 32 Bit cells: 4. On a 64
+bit system it would be 8. On a 16 bit system it would be 2. Use @samp{1
+CELLS .} to determine.
+
+@item size of one character in address units:
+1.
+
+@item size of the keyboard terminal buffer:
+256 characters.
+
+@item size of the pictured numeric output buffer:
+255 characters growing towards lower addresses starting at the character
+below @samp{PAD} which is just @samp{HERE 256 +}. This buffer is shared
+with @samp{WORD} which uses the lower end.
+
+@item size of the scratch area returned by @samp{PAD}:
+Depends on the free room in the dictionary. Dictionary overflow happens
+when there are less than 1024 address units left above @samp{PAD}, so
+you can rely on 1024.
+
+@item system case-sensitivity characteristics:
+Dictionary searches are case sensitive and all predefined words are
+upper case. However you can enter Forth-Code in lower case when the
+variable @samp{LOWER-CASE} contains a non-zero value. Then all input is
+converted to upper case. If @samp{LOWER-CASE} contains 0, then case is
+preserved as entered.
+
+Caution: When @samp{LOWER-CASE} is true, you can only access upper case
+definitions. You can define words containing lower case letters only
+when the variable @samp{LOWER-CASE} is set false. When lateron
+@samp{LOWER-CASE} is true then you can't access these definitions any
+more.
+
+@item system prompt:
+@samp{QUIT} doesn't prompt for a command line. Having executed a command
+line @samp{QUIT} issues the characters @samp{ok} and a newline.
+
+@item division rounding:
+@samp{/MOD} is equivalent to @samp{FM/MOD}, @samp{/MOD}, @samp{/},
+@samp{MOD}, @samp{*/}, @samp{*/MOD} all round the quotient towards
+negative infinity. This is also known as floored divide.
+
+@item values of @samp{STATE} when true:
+When compiling the value of @samp{STATE} is -1 else 0.
+
+@item values returned after arithmetic overflow:
+Depend on the system and the C-compiler. Most configurations do
+addition, subtraction and multiplication silently modulo
+2**bits-per-cell. Most systems generate an exception when division by 0
+is tried but not when divide overflow occurs.
+
+The integer-divide-by-zero exception is on unix-like systems
+indistinguishable from a floating point error and reported as such.
+
+@item whether the current definition can be found after @t{DOES>}:
+No.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node core-ambcond, core-other, core-idef, The Core Words
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item a name is neither a word nor a number:
+Causes @samp{-13 THROW} which unless caught issues the message
+"undefined word" and aborts.
+
+@item a definition name exceeds the maximum length allowed:
+Causes @samp{-19 THROW} which unless caught issues the message
+"definition name too long" and aborts.
+
+@item addressing a region not inside the various data spaces of the forth system:
+Result depends on the hardware and operating system but hopefully causes
+an SIGSEGV exception that leads to @samp{-9 THROW} which unless caught
+issues the message "invalid memory address" and aborts.
+
+@item argument type incompatible with parameter:
+Some cases of this error cause @samp{-12 THROW} which unless caught
+issues the message "argument type mismatch" and aborts.
+
+@item attempting to obtain the execution token of a word with undefined execution semantics:
+You get an execution token representing the compilation semantics
+instead. Executing this execution token while in interpreting state
+causes @samp{-14 THROW} which unless caught issues the message
+"interpreting a compile-only word" and aborts.
+
+@item dividing by zero:
+Result depends on the hardware and the operating system. On many
+unix-like systems this raises a SIGFPE leading to @samp{-55 THROW} which
+unless caught issues the message "floating point unidentified fault" and
+aborts.
+
+@item insufficient data stack or return stack space:
+When detected this leads to @samp{-5 THROW} or @samp{-6 THROW}
+respectively which unless caught issue the message "[return] stack
+overflow" and abort. Checks for overflow take place after a command line
+was executed by @samp{QUIT} or if you execute the word @samp{?STACK}.
+
+@item insufficient space for loop control parameters:
+Will never be detected.
+
+@item insufficient space in the dictionary:
+Causes @samp{-8 THROW} which unless caught issues the message
+"dictionary overflow" and aborts. Chances to detect this in time are
+good.
+
+@item interpreting a word with undefined interpretation semantics:
+Causes @samp{-14 THROW} which unless caught issues the message
+"interpreting a compile-only word" and aborts.
+
+@item modifying the contents of the input buffer or a string literal:
+These are located in writable memory and can be modified. Modifying the
+input buffer and re-interpreting the changed stuff by manipulating
+@samp{>IN} is possible.
+
+@item overflow of the pictured numeric output string:
+Causes @samp{-17 THROW} which unless caught issues the message "pictured
+numeric output string overflow" and aborts.
+
+@item parsed string overflow:
+@samp{PARSE} (-- addr +n) cannot overflow while @samp{WORD} stores a
+counted string in @samp{HERE} and is limited to 255 characters. If the
+string @samp{WORD} has to store exceeds 255 characters a @samp{-18
+THROW} is raised which unless caught issues the message "parsed string
+overflow" and aborts.
+
+@item producing a result out of range:
+Results depend on the system. Many systems silently do arithmetic modulo
+2**bits-per-cell. If a system raises a signal in such a situation this
+signal will hopefully lead to the appropriate @samp{THROW}. Check for
+unusual signals available on your system when porting @b{pfe}.
+
+@item reading from an empty data or return stack:
+When determined causes @samp{-3 THROW} or @samp{-4 THROW} respectively
+which unless caught issue the message "[return] stack underflow" and
+abort. Checks take place after a commandline was interpreted by
+@samp{QUIT} or when the word @samp{?STACK} is executed.
+
+@item unexepected end of the input buffer, resulting in an attempt to use a zero-length string as a name:
+Causes @samp{-16 THROW} which when not caught issues the message
+"attempt to use a zero-length string as a name" and aborts.
+
+@item @samp{>IN} greater than input buffer:
+Next call of @samp{WORD} or @samp{PARSE} returns a zero length string.
+
+@item @samp{RECURSE} appears after @samp{DOES>}:
+Compiles a recursive call to the defining word not to the defined word.
+
+@item argument input source different than current input source for @samp{RESTORE-INPUT}:
+If the argument input source is a valid input source then it gets
+restored. Otherwise causes @samp{-12 THROW} which unless caught issues
+the message "argument type mismatch" and aborts.
+
+@item data space containing definitions gets de-allocated:
+The dictionary structure becomes corrupted. The system may continue to
+work for some time but will sooner or later report unexepected "invalid
+memory address" errors.
+
+@item data space read/write with incorrect alignment:
+Result depends on the hardware and the operating system. If the hardware
+raises a SIGBUS in such a case this leads to a @samp{-23 THROW} which
+unless caught issues the message "address alignment exception" and
+aborts.
+
+@item data space pointer not properly aligned, @samp{,}, @samp{C,}:
+You can always savely @samp{C,}, for @samp{,} see above: read/write with
+incorrect alignment.
+
+@item less than u+2 stack items (@samp{PICK} and @samp{ROLL}):
+This error is not detected as such. @samp{PICK} and @samp{ROLL} happily
+access memory beyond (i.e. above) the bottom of the stack. Unless u is
+very large this doesn't cause an exception since the region above the
+data stack is the return stack which belongs to the writable address
+space of @b{pfe}.
+
+@item loop control parameters not available:
+@samp{LOOP} or @samp{+LOOP} can't be compiled without their matching
+@samp{DO} or @samp{?DO}. Trying to do so results in @samp{-22 THROW}
+which unless caught issues the message "control structure mismatch" and
+aborts.
+
+However @samp{I}, @samp{J}, @samp{LEAVE} and @samp{UNLOOP} can be
+compiled without enclosing loops. When executing the resulting word
+@samp{I} and @samp{J} return garbage while @samp{LEAVE} and
+@samp{UNLOOP} will most likely cause a sort of memory fault, i.e. abort.
+
+@item most recent definition does not have a name (@samp{IMMEDIATE}):
+Well, @samp{IMMEDIATE} flags the most recent definition immediate that
+does have a name.
+
+@item name not defined by @samp{VALUE} used by @samp{TO}:
+Causes @samp{-32 THROW} which unless caught issues the message "invalid
+name argument" and aborts.
+
+@item name not found (@samp{'}, @samp{POSTPONE}, @samp{[']}, @samp{[COMPILE]}:
+causes @samp{-13 THROW} which unless caught issues the message
+"undefined word" and aborts.
+
+@item parameters are not of the same type:
+Assume single precision integer numbers.
+
+@samp{WITHIN} works for both signed and unsigned numbers but fails if
+lower and upper bound are meant to be of different types and the
+difference between them is greater than 2**wordbits-1. No error is
+detected.
+
+@samp{DO} can loop at most loop 2**bits-per-word times, and @samp{?DO}
+can loop at most loop (2**bits_per_word - 1) times. Thus if the bounds
+are meant to be of different type and their difference exceeds this
+maximum, the loop is executed only (upper bound - lower bound) -
+2**bits_per_word times. No error is detected.
+
+@item @samp{POSTPONE} or @samp{[COMPILE]} applied to @samp{TO}:
+Assume @samp{: X POSTPONE TO ; IMMEDIATE}
+
+Now @samp{X} is equivalent to @samp{TO}. When later @samp{X} gets
+executed in compile mode, the compilation semantics of @samp{TO} will be
+executed. If @samp{X} gets executed in interpretive state, the execution
+semantics of @samp{TO} will be executed.
+
+@item String longer than a counted string returned by @samp{WORD}:
+This cannot happen, since in case a string in the input is too long
+@samp{WORD} throws a -18, "parsed string overflow".
+
+@item u greater than or equal to the number of bits in a cell (@samp{LSHIFT}, @samp{RSHIFT}:
+The result depends on the CPU running @b{pfe} and the C-compiler used to
+build it. Some systems take the shift count modulo the bits in the
+cell. In these systems a @samp{32 LSHIFT} (on a 32 bit machine) is a
+no-op.
+
+Other systems return 0 after shifting out all significant bits.
+
+@item word not defined via @samp{CREATE}:
+doing a @samp{>BODY} is harmless since it simply adds an offset to the
+address on the stack.
+
+@samp{DOES>} always applies to the last defined word and changes this
+words execution semantics to perform everything between @samp{DOES>} and
+@samp{;} with the data field address of the definition on the stack.
+Dirty tricks like self-defining words work as expected.
+
+@item words improperly used outside @samp{<#} and @samp{#>}:
+The words in question perform their execution semantics. No error is
+reported.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node core-other,  , core-ambcond, The Core Words
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item nonstandard words using @samp{PAD}:
+file manipulation words that temporaily store a file name in @samp{PAD}
+are: @samp{$CWD}, @samp{PWD}, @samp{MV}, @samp{CP} and @samp{LN}.
+
+@item operator's terminal facilities available:
+@xref{Controlling keyboard and display}
+
+@item program data space available:
+depends on command line options or on configurable defaults when
+building pfe. Use @samp{.MEMORY} to display.
+
+@item program data space available:
+depends on command line options or on configurable defaults when
+building pfe. Use @samp{.MEMORY} to display.
+
+@item return stack space available:
+depends on command line options or on configurable defaults when
+building pfe. Use @samp{.MEMORY} to display.
+
+@item stack space available:
+depends on command line options or on configurable defaults when
+building pfe. Use @samp{.MEMORY} to display.
+
+@item system dictionary space required, in address units:
+about 20000. Use @samp{.MEMORY} to display the used dictionary space
+just after startup. Add a few KBytes that are needed for @samp{PAD}.
+
+@end table
+
+
+@c =====================================================================
+@node The optional Block word set, The optional Double Number word set, The Core Words, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The optional Block word set
+@c =====================================================================
+
+@menu
+* block-idef::                  
+* block-ambcond::               
+* block-other::                 
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node block-idef, block-ambcond, The optional Block word set, The optional Block word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item the format for display by @samp{LIST}:
+16 numbered lines with 64 characters each. @samp{-TRAILING} is applied
+to each line before displaying and one space is displayed afterwards.
+Thus the text is displayed with exacly one trailing space per line.
+
+@item the length of a line affected by @samp{\}:
+64 characters.
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node block-ambcond, block-other, block-idef, The optional Block word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item correct block read was not possible:
+Result depends on the cause of the problem: A file error is reported
+using the C-libraries strerror()-message (see below). An invalid block
+number is reported as such. If no block file is active then this fact is
+reported.
+
+@item I/O exception in block transfer:
+The C-library specifies I/O problems in the @samp{errno} C-variable.
+@b{pfe} maps this error conditon to a @samp{THROW} with a code
+calculated as: -256 - errno. If this exception isn't caught it leads to
+a message @samp{strerror (errno)} (i.e. the appropriate system error
+message) and aborts.
+
+@item invalid block number:
+causes @samp{-35 THROW} which unless caught issues the message "invalid
+block number" and aborts.
+
+@item a program directly alters the contents of @samp{BLK}:
+@samp{SOURCE}, @samp{WORD} and @samp{PARSE} are sensitive to the
+contents of @samp{BLK} in every single call. This means that if a
+program changes @samp{BLK} the other block becomes the active input
+source immediately without resetting @samp{>IN} to 0.
+
+@item no current block buffer for @samp{UPDATE}:
+causes @samp{-35 THROW} which unless caught issues the message "invalid
+block number" and aborts.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node block-other,  , block-ambcond, The optional Block word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item any restrictions a multiprogramming system places on the use of buffer addresses:
+N/A.
+
+@item the number of blocks available for source and data:
+depends on your disk space.
+
+@end table
+
+
+@c =====================================================================
+@node The optional Double Number word set, The optional Exception word set, The optional Block word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The optional Double Number word set
+@c =====================================================================
+
+@menu
+* double-idef::                 
+* double-ambcond::              
+* double-other::                
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node double-idef, double-ambcond, The optional Double Number word set, The optional Double Number word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+No additional documentation requirements.
+
+
+@c ---------------------------------------------------------------------
+@node double-ambcond, double-other, double-idef, The optional Double Number word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item d outside of range on n in @samp{D>S}:
+@b{pfe} simply discards the most significant bits. When they contained
+significant digits then this is overflow situation, the result is wrong,
+no error is reported.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node double-other,  , double-ambcond, The optional Double Number word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+No additional documentation requirements.
+
+
+@c =====================================================================
+@node The optional Exception word set, The optional Facility word set, The optional Double Number word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The optional Exception word set
+@c =====================================================================
+
+@menu
+* exception-idef::              
+* exception-ambcond::           
+* exception-other::             
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node exception-idef, exception-ambcond, The optional Exception word set, The optional Exception word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+@item @samp{THROW}-codes used in the system:
+@itemize @bullet
+@item
+-257 through -256 - (@i{largest errno}): file errors.
+@item
+-2048: no or not matching binary image.
+@item
+-2049: binary image too big.
+@item
+-2050: out of memory.
+@item
+-2051: array index out of range in @samp{ACCESS-ARRAY}.
+@end itemize
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node exception-ambcond, exception-other, exception-idef, The optional Exception word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+No additional documentation requirements.
+
+
+@c ---------------------------------------------------------------------
+@node exception-other,  , exception-ambcond, The optional Exception word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+No additional documentation requirements.
+
+
+@c =====================================================================
+@node The optional Facility word set, The optional File-Access word set, The optional Exception word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The optional Facility word set
+@c =====================================================================
+
+@menu
+* facility-idef::               
+* facility-ambcond::            
+* facility-other::              
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node facility-idef, facility-ambcond, The optional Facility word set, The optional Facility word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item encoding of keyboard events (@samp{EKEY}):
+@xref{@samp{EKEY}-codes}.
+
+@item duration of a system clock tick and repeatability of @samp{MS}:
+depends largely on your system (respectively the port of @b{pfe} to your
+system), and the system load. On most modern unices @b{pfe} utilizes the
+poll() or select() function to delay it's execution. These functions
+expect their arguments in micro-seconds. On DOS and OS/2 @b{pfe} uses a
+call to the EMX-library that delays execution with a resolution of
+milli-seconds. When your port is bad, @b{pfe} resorts to the sleep()
+function which works only for entire seconds.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node facility-ambcond, facility-other, facility-idef, The optional Facility word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item @samp{AT-XY} can't be performed on user output device:
+Largely terminal dependant. No range checks are done on the arguments.
+No errors are reported. You may see some garbage appearing, you may see
+simply nothing happen.
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node facility-other,  , facility-ambcond, The optional Facility word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+No additional documentation requirements.
+
+
+@c =====================================================================
+@node The optional File-Access word set, The optional Floating-Point word set, The optional Facility word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section The optional File-Access word set
+@c =====================================================================
+
+@menu
+* file-idef::                   
+* file-ambcond::                
+* file-other::                  
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node file-idef, file-ambcond, The optional File-Access word set, The optional File-Access word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item File access methods used:
+@b{pfe} uses the standard C library to access files. ANSI-C has no
+notion of users and groups but only of read and write access to files.
+On unix-like systems this means that your umask-setting determines the
+file access permission of created files. The forth file access modes are
+not file permissions.
+
+The @i{fileid} data type is a pointer to an internal data structure
+where @b{pfe} keeps the file name, a buffer in case the file is used as
+block file and C's @samp{FILE*} to access the file.
+
+When opening or creating a file, @b{pfe} uses the C-library function
+fopen() with the following strings to specify the access mode:
+
+@table @samp
+
+@item CREATE-FILE
+opens a file with fopen() called with the following mode strings:
+@table @samp
+@item R/O
+uses first mode string "w" to create or truncate the file then closes it
+and opens it again with mode string "r". Pretty useless since it gives
+you a file for read-only access that is empty.
+@item W/O
+uses mode string "w" to create or truncate the file. Returned file-id
+denotes an empty file that is open for write-only access.
+@item R/W
+uses mode string "w+" to create or truncate the file. Returned file-id
+denotes an empty file that is open for write and read access.
+@end table
+
+@item OPEN-FILE
+opens a file with fopen() called with the following mode strings:
+@table @samp
+@item R/O
+"r", returned file-id denotes a file open for read-only access.
+@item W/O
+"r+", the returned file-id denotes a file open for write access only.
+However it's just @samp{pfe} prohibiting you from writing to that file.
+Because in ANSI-C there is no other way to open a file for writing
+without truncating it from C's point of view this file is open for read
+and write access. On unix-like systems this means that you must have
+read permissions too on a file you open with @samp{W/O}.
+@item R/W
+"r+", returned file-id denotes a file you can read and write to.
+@end table
+
+@item BIN
+When the file mode is supplemented by the word @samp{BIN} this adds a
+"b" for ``binary'' to all fopen() mode strings above.
+@end table
+
+@item file exceptions:
+@table @samp
+@item RESIZE-FILE
+raises @samp{-37 THROW} when called with a file-id of 0 or when the
+file-id denotes a file that isn't open.
+@end table
+
+@item file line terminator:
+@b{pfe} uses the same line terminator as the C-language: @samp{'\n'}. On
+unix-like systems this is usually ASCII 10, line feed, on DOS and OS/2
+it is usually ASCII 13 and ASCII 10, carriage return and line feed.
+
+@item file name format
+depends on the operating system. On unix-like system use @samp{/} to
+form path names from directories and file name, on DOS and OS/2 use
+@samp{\}.
+
+@item information returned by @samp{FILE-STATUS}:
+@samp{FILE-STATUS} returns the best possible file access mode for the
+given file name: Either @samp{R/O}, @samp{W/O} or @samp{R/W}. @samp{BIN}
+is assumed to be applicable along with the retured mode.
+@samp{FILE-STATUS} reports a file permission.
+
+@item input file state after an exception when including source:
+Files opened by nested includes are closed. If the exception was caught
+in a file then only files included from that file are closed. If the
+exception wasn't caught then @samp{ABORT} issues an error message, then
+calls @samp{QUIT} and @samp{QUIT} before accepting input from a command
+line closes all open files.
+
+@item @i{ior} values and meaning:
+When a file error occurred @b{pfe} return the value of the @i{errno}
+Variable in the C runtime environment. How many different values are
+reported this way and what these values mean depends on your operating
+system. @i{ior} is 0 or positive. You can throw an exception if it is
+positive like this: @samp{-256 SWAP - THROW} to abort with an
+appropriate message. To the same end you can call @samp{?FILE} @i{( ior
+--- )} which doesn't abort if @i{ior} is zero.
+
+@item maximum depth of file input nesting:
+@b{pfe} keeps all files @samp{INCLUDED} open, thus this is limited to
+the number of simultaneously open files. This is limited by the
+operating system but also by @b{pfe} which uses one of a limited number
+of internal data structures to keep information about open files. How
+many depends on command line options when starting @b{pfe} or on
+configurable defaults when building @b{pfe}, typically 16.
+
+@item maximum size of input line:
+1024
+
+@item methods of mapping block ranges to files:
+No mapping of block ranges across multiple files takes place. A block
+file is opened with the "b" binary mode specification to fopen(). Inside
+a block file a block commences at every file position evenly divisible
+by the block size 1024. No other data but just one block after the other
+is stored in the file.
+
+@item number of string buffers provided by @samp{S"}:
+1
+
+@item size of string buffer used by @samp{S"}:
+255
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node file-ambcond, file-other, file-idef, The optional File-Access word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item attempting to position a file outside it's boundaries:
+Results depend on the operating system. With DOS and unix-like systems
+you can write behind the end of the file. If you do so then DOS fills
+the space with garbage that happens to be on the disk in the gap and
+unix only allocates the blocks written.
+
+@item attempting to read from file positions not yet written:
+On unix-like systems reading behind the end of file is an end-of-file
+condition, i.e. it returns 0 bytes read and ior 0, no error.
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node file-other,  , file-ambcond, The optional File-Access word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional Floating-Point word set, The optional Locals word set, The optional File-Access word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* floating-idef::               
+* floating-ambcond::            
+* floating-other::              
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node floating-idef, floating-ambcond, The optional Floating-Point word set, The optional Floating-Point word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node floating-ambcond, floating-other, floating-idef, The optional Floating-Point word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node floating-other,  , floating-ambcond, The optional Floating-Point word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional Locals word set, The optional Memory-Allocation word set, The optional Floating-Point word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* locals-idef::                 
+* locals-ambcond::              
+* locals-other::                
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node locals-idef, locals-ambcond, The optional Locals word set, The optional Locals word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node locals-ambcond, locals-other, locals-idef, The optional Locals word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node locals-other,  , locals-ambcond, The optional Locals word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional Memory-Allocation word set, The optional Programming-Tools word set, The optional Locals word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* memory-idef::                 
+* memory-ambcond::              
+* memory-other::                
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node memory-idef, memory-ambcond, The optional Memory-Allocation word set, The optional Memory-Allocation word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node memory-ambcond, memory-other, memory-idef, The optional Memory-Allocation word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node memory-other,  , memory-ambcond, The optional Memory-Allocation word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional Programming-Tools word set, The optional Search-Order word set, The optional Memory-Allocation word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* programming-idef::            
+* programming-ambcond::         
+* programming-other::           
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node programming-idef, programming-ambcond, The optional Programming-Tools word set, The optional Programming-Tools word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node programming-ambcond, programming-other, programming-idef, The optional Programming-Tools word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node programming-other,  , programming-ambcond, The optional Programming-Tools word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional Search-Order word set, The optional String word set, The optional Programming-Tools word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* search-idef::                 
+* search-ambcond::              
+* search-other::                
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node search-idef, search-ambcond, The optional Search-Order word set, The optional Search-Order word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node search-ambcond, search-other, search-idef, The optional Search-Order word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node search-other,  , search-ambcond, The optional Search-Order word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c =====================================================================
+@node  The optional String word set,  , The optional Search-Order word set, Additional documentation requirements
+@comment  node-name,  next,  previous,  up
+@section
+@c =====================================================================
+
+@menu
+* string-idef::                 
+* string-ambcond::              
+* string-other::                
+@end menu
+
+
+@c ---------------------------------------------------------------------
+@node string-idef, string-ambcond, The optional String word set, The optional String word set
+@comment  node-name,  next,  previous,  up
+@subsection Implementation Defined Options
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node string-ambcond, string-other, string-idef, The optional String word set
+@comment  node-name,  next,  previous,  up
+@subsection Ambiguous conditions
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table
+
+
+@c ---------------------------------------------------------------------
+@node string-other,  , string-ambcond, The optional String word set
+@comment  node-name,  next,  previous,  up
+@subsection Other system documentation
+@c ---------------------------------------------------------------------
+
+@table @i
+
+@item
+
+@end table

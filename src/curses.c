@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -29,9 +29,14 @@
 /*
  * curses.c ---		Terminal driver for UNIX-like systems using
  *			the curses and terminfo libraries.
-
-unfinished, don't use it
-
+ *
+ *			This driver works with Linux and the ncurses library.
+ *			It doesn't work any better than the termcap.c driver.
+ *			To use it change makefile as follows:
+ *
+ *				OPTS=	-I/usr/include/ncurses
+ *				LIBS=	-lncurses
+ *				TERM_O=	curses.o
  * (duz 17May94)
  */
 
@@ -42,11 +47,13 @@ unfinished, don't use it
 #undef FALSE
 
 #include <limits.h>
-#include <sys/ioctl.h>		/* ioctl() */
-#if 0
-# include <sys/termio.h>	/* TIOCGWINSZ, should be in ioctl.h */
+#include <sys/ioctl.h>		/* ioctl(), TIOCGWINSZ */
+
+#ifdef Linux
+# include <ncurses.h>
+#else
+# include <curses.h>
 #endif
-#include <curses.h>
 
 #define SEQ(X)	{ '\033', (Byte)((X) >> CHAR_BIT), (Byte)(X), 0 }
 
@@ -60,13 +67,12 @@ rks [][4] =			/* what function keys send */
   SEQ (KEY_F(9)),	SEQ (KEY_F(10)),
   SEQ (KEY_LEFT),	SEQ (KEY_RIGHT),
   SEQ (KEY_UP),		SEQ (KEY_DOWN),
-  SEQ (KEY_HOME),	SEQ (KEY_LL),
+  SEQ (KEY_HOME),	SEQ (KEY_END),
   SEQ (KEY_PPAGE),	SEQ (KEY_NPAGE),
   SEQ (KEY_BACKSPACE),	SEQ (KEY_DC),
   SEQ (KEY_IC),		SEQ (KEY_IC),
   SEQ (KEY_IL),		SEQ (KEY_EOL),
-  SEQ (KEY_DL),		SEQ (KEY_CLEAR),
-  SEQ (KEY_ENTER)
+  SEQ (KEY_DL),		SEQ (KEY_CLEAR)
 };
 
 Byte *rawkey_string [] =
@@ -76,7 +82,7 @@ Byte *rawkey_string [] =
   rks [10], rks [11], rks [12], rks [13], rks [14],
   rks [15], rks [16], rks [17], rks [18], rks [19],
   rks [20], rks [21], rks [22], rks [23], rks [24],
-  rks [25], rks [26]
+  rks [25]
 };
 
 void show_control_strings() {}
@@ -162,6 +168,8 @@ getkey (void)
     return -1;
 }
 
+void cputc_noflush (int c)	{ addch (c); }
+void cflush ()			{ refresh (); }
 void cputc (int c)		{ addch (c); refresh (); }
 void cputs (const char *s)	{ addstr ((char *)s); refresh (); }
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,6 +31,12 @@
  * (duz 15Jul93)
  */
 
+#include "forth.h"
+#include "support.h"
+#include "term.h"
+#include "lined.h"
+#include "help.h"
+
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
@@ -42,41 +48,51 @@
 
 #include <unistd.h>
 
-#include "config.h"
-#include "forth.h"
-#include "support.h"
-#include "term.h"
-#include "lined.h"
-
 
 /*****************************************************************************/
 /* physical instances of global system variables:			     */
 /*****************************************************************************/
 
-struct memory
-	membot,			/* start of each area */
-	memtop;			/* end of each area */
-
-struct memsiz
-	memsiz;			/* size of each area in cells */
-
+#ifndef REGIP			/* the instruction pointer */
 Xt *	ip;
-Xt	w;
-Cell *	sp;
-Xt **	rp;
-Cell *	lp;
-double *fp;
+#endif
 
+#ifndef REGSP
+Cell *	sp;			/* the stack pointer */
+#endif
+
+#ifndef REGRP
+Xt **	rp;			/* the return stack pointer */
+#endif
+
+#if !defined W && !defined REGW
+Xt	W;			/* used inside the inner interpreter */
+#endif
+
+#ifndef REGLP
+Cell *	lp;			/* pointer to local variables */
+#endif
+
+#ifndef REGFP
+double *fp;			/* the floating point stack pointer */
+#endif
+
+
+struct memory membot;		/* start of each area */
+struct memory memtop;		/* end of each area */
+struct memsiz memsiz;		/* size of each area in cells */
 struct sysvar sys;		/* all other FORTH variables */
 
 int _argc;			/* exported command line options */
 char **_argv;
+int app_argc;			/* exported application cmdline options */
+char **app_argv;
 
 
 /* very simple error handling for fatal errors */
 
 void
-fatal (char *msg, ...)
+fatal (const char *msg, ...)
 {
   char buf [128];
   va_list p;
@@ -84,7 +100,7 @@ fatal (char *msg, ...)
   va_start (p, msg);
   vsprintf (buf, msg, p);
   fprintf (stderr, "\n%s: %s (fatal)\n", (char *)_argv [0], buf);
-  exit (2);
+  eXit (2);
 }
 
 
@@ -175,7 +191,7 @@ howto (void)
 	   (int)option.ret_stack_size,
 	   (int)option.stack_size,
 	   (int)option.cols, (int)option.rows);
-  exit (1);
+  eXit (1);
 }
 
 static void
@@ -201,6 +217,7 @@ get_options (int argc, char *argv [])
 	}
       while (t);
     }
+  app_argc = optc;
   for (i = 1; i < argc; i++)
     optv [optc++] = argv [i];
 
@@ -281,7 +298,14 @@ get_options (int argc, char *argv [])
 	}
     }
   if (i < optc)
-    option.include_file = optv [i];
+    option.include_file = optv [i++];
+
+  /*
+   * Register options starting from included file name in app_argc/v:
+   */
+  app_argc = i - app_argc;
+  app_argv = &argv [app_argc];
+  app_argc = argc - app_argc;
 }
 
 
@@ -351,6 +375,14 @@ allocate (void *p, uCell size)
   init_accept_lined ();
 }
 
+static void
+load_help_index (void)
+{
+  char fn [] = HELPDIR "index";
+  if (access (fn, R_OK) == 0)
+    read_help_index (fn);
+}
+
 
 /*****************************************************************************/
 /* Here's main()							     */
@@ -401,7 +433,8 @@ main (int argc, char *argv [])
 	outs (" Please enter LICENSE and WARRANTY.");
       if (option.license)  outs (license_string);
       if (option.warranty) outs (warranty_string);
-      outs ("\n\nTo quit say BYE.\n\nHi there, enjoy Forth!\n");
+      outs ("\n\nTo quit say BYE."
+	    "\n\nHi there, enjoy Forth!\n");
     }
   if (rows == 0) rows = option.rows;
   if (cols == 0) cols = option.cols;
@@ -419,6 +452,9 @@ main (int argc, char *argv [])
       include_file (sys.stdIn);
       return 0;
     }
+
+  load_help_index ();
+
   /* If it's a turnkey-application, start it: */
   if (APPLICATION)
     {

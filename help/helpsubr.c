@@ -18,7 +18,7 @@
 char *progname;			/* points in argv [0] */
 
 void
-fatal (char *msg, ...)
+fatal (const char *msg, ...)
 /*
  * quit with error message, formatting like printf()
  */
@@ -43,7 +43,7 @@ sys_error (void)
 }
 
 void
-file_error (char *fn)
+file_error (const char *fn)
 /*
  * like sys_error when a file name is at hand.
  */

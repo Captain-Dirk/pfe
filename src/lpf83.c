@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -35,13 +35,12 @@
  * (duz 06Sep93)
  */
 
-#include <string.h>
-#include <ctype.h>
-
-#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
+
+#include <string.h>
+#include <ctype.h>
 
 
 /*****************************************************************************/
@@ -57,7 +56,7 @@ Code (bounds)			/* BOUNDS */
 
 Code (perform)			/* PERFORM ( addr --- ) */
 {				/* same as `@ EXECUTE' */
-  EXECUTE (*(Xt *)*sp++);
+  execute (*(Xt *)*sp++);
 }
 
 Code (question_leave)		/* ?LEAVE */
@@ -78,7 +77,7 @@ Code (r_p_fetch)		/* RP@ (--- addr) */
 }
 
 Code (r_p_store)		/* RP! (addr ---) */
-{				/* sets returns stack pointer */
+{				/* sets return stack pointer */
   rp = (Xt **)*sp++;
 }
 

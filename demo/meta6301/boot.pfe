@@ -1,0 +1,142 @@
+\	boot.pfe	high speed serial boot loader
+\ RCS: $Id: boot.pfe,v 1.1 1994/01/16 16:11:09 tho Exp $
+
+\ This is a minimal boot loader. It is relocable and small enough to be
+\ entered by yourself in the machine code monitor or in BASIC.
+\ There is no need of a special transmitting programm on the host.
+\ You may use any wich provides a 38400 BPS 8N1 8bit clean transmission.
+\ For example you may use KERMIT's XMIT or at a Unix host a 'cat' command.
+\ The data flow is uni-directional. The host got no capabilities to check if
+\ the transmission was successful ! But on the other hand this 'non-protocoll'
+\ transmission will work on 2 wire connection as well as on Unix hosts with
+\ a slow interrupt response time or heavy load - there is no time-out and no
+\ XON/XOFF or RTS/CTS flow control. There is no need for an interrupt service
+\ routine or buffer or overflow handling, because the boot loader will need
+\ less than the 160 Cycles between two Bytes to store them and calculate the
+\ checksum.
+\
+\ If the transmission was succesful the loaded programm is started at its
+\ entry point. If not ( on Unix machines: someone else has written some bytes
+\ to the serial port in use, etc.) the boot loader will hopefuly recognize
+\ this and stop ( it'll jump to an illegal opcode, causing a trap ) ! After
+\ removing the fault you have to restart the procedure.
+\
+\ The file to send must include boot information and checksums - the
+\ MetaCompiler will generate such files on request, i.e. compiler switch
+\ #HEADER# must be TRUE .
+
+_ONLY FORTH META _ALSO _FORTH _ALSO ASSEMBLER DEFINITIONS _ALSO
+ 
+3 Constant PORT2
+17 Constant TRCSR \ Tx\Rx-Control status register
+16 CONSTANT RMCR \  Rate \ mode
+19 Constant STDR \  Tx Data
+18 Constant SRDR \  Rx Data
+
+$FF73 CONSTANT SERONF
+\ $278 CONSTANT CURX
+
+ZPVAR START
+ZPVAR ENTRY
+ZPVAR LENGTH
+ZPVAR CHKSUM
+
+
+\ get a character from high speed serial 
+\ in: - out: B=Char modified: Flags
+H: GETC
+	BEGIN
+		$80 TRCSR TIM	\ rcv data reg full ?
+	0<> UNTIL
+	SRDR LDAB
+;
+
+\ get the checksum and compare
+\ in: (CHKSUM)=CheckSum out: ZeroFlag is set if equal
+H: CMPSUM
+	GETC
+	TBA
+	GETC
+	CHKSUM SUBD
+;
+
+\ wait approx. 1 ms
+\ in: - out: - modified: B, Flags
+H: WAIT-1ms
+	154 # LDAB
+	BEGIN
+		B DEC
+	0= UNTIL
+;
+
+\ wait X  ms
+\ in: X=Count out: -	modified: B, Flags
+H: WAIT-XMS
+	INX
+	BEGIN
+		DEX
+		0<>
+	WHILE
+		WAIT-1MS
+	REPEAT
+;
+
+LABEL SBOOT
+  #SER-BROKEN# [IF]
+[ELSE]
+  # 1 LDAA
+  SERONF JSR
+  WAIT-1MS
+[THEN]
+  TRCSR LDAA
+  A CLR
+  $ff $14 - TRCSR AIM	\ no interrupts
+  $0A TRCSR OIM	\ rcv, tx enable
+  $FF 4 - PORT2 AIM	\ extern on, slave off
+  # 4 LDAA	\ 38400 Baud
+  RMCR STAA
+
+	\ get header
+	# 0 LDX
+	CHKSUM STX
+	START # LDX
+	6 # LDAA
+	BEGIN
+		GETC
+		0 ,X STAB
+		INX
+		PSHX
+		CHKSUM LDX
+		ABX
+		CHKSUM STX
+		PULX
+		A DEC
+	0= UNTIL
+	CMPSUM
+	0= IF
+		# 0 LDX
+		CHKSUM STX
+		START LDX
+		BEGIN
+			GETC
+			0 ,X STAB
+			INX
+			PSHX
+			CHKSUM LDX
+			ABX
+			CHKSUM STX
+			LENGTH LDX
+			DEX
+			LENGTH STX
+			PULX
+		0= UNTIL
+		CMPSUM
+		0= IF
+			ENTRY LDX
+			0 ,X JMP
+		THEN
+	THEN	
+C;
+
+0 C,	\ force a trap 
+

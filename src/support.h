@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -136,7 +136,7 @@ code (start_question_cr);	/* in misc.c */
 
 /* files =================================================================== */
 
-void file_error (void);
+void file_error (const char *fn);
 int file_access (const char *fn);
 File *create_file (const char *p, int n, int mode);
 File *open_file (const char *p, int n, int mode);
@@ -174,7 +174,7 @@ Wordl *word_list (void);
 void forget (char *above);
 
 int wl_hash (const char *s, int l);
-char **thread_with_latest (const Wordl *w);
+char **topmost (const Wordl *w);
 char *latest (void);
 
 char *search_wordlist (const char *nm, int l, /*const*/ Wordl *w);
@@ -217,14 +217,14 @@ int reload_dictionary (const char *fn, Dict *dict);
 
 /* inner and outer interpreter ============================================= */
 
-extern void (*call_word) (void);
-void normal_call_word (void);
+void run_forth (Xt xt);
+
+void normal_execute (Xt xt);
+void (*execute) (Xt xt);
 void debug_off (void);
 
-void run_forth (Xt xt);
 code (interpret);
 void evaluate (char *p, int n);
-
 void load (uCell blk);
 void include_file (File *f);
 void included (const char *fn, int n);

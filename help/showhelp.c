@@ -3,7 +3,12 @@
  * (duz 13Sep94)
  */
 
-#define _XOPEN_SOURCE 1
+#if STANDALONE
+#define outs(S) fputs (S, stdout)
+#else
+#include "forth.h"
+#include "support.h"
+#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,9 +16,9 @@
 
 #include "help.h"
 
-static Head head;
+static HHeader hheader;
 static char (*file) [PATH_LENGTH];
-static Item *item;
+static HRecord *hrecord = NULL;
 
 
 /*
@@ -21,20 +26,23 @@ static Item *item;
  */
 
 void
-read_index (char *fn)
+read_help_index (const char *fn)
 {
   FILE *index = fopen (fn, "rb");
+
   if (index == NULL)
     file_error (fn);
-  if (fread (&head, sizeof head, 1, index) != 1)
+  if (fread (&hheader, sizeof hheader, 1, index) != 1)
     file_error (fn);
-  if (strncmp (head.magic, "HELP", 4) != 0)
+  if (strncmp (hheader.magic, "HELP", 4) != 0)
     fatal ("%s is no help index file", fn);
-  NEW (file, head.nfiles);
-  if (fread (file, sizeof *file, head.nfiles, index) != head.nfiles)
+  NEW (file, hheader.nfiles);
+  if (fread (file, sizeof *file, hheader.nfiles, index)
+      != hheader.nfiles)
     file_error (fn);
-  NEW (item, head.nitems);
-  if (fread (item, sizeof *item, head.nitems, index) != head.nitems)
+  NEW (hrecord, hheader.nitems);
+  if (fread (hrecord, sizeof *hrecord, hheader.nitems, index)
+      != hheader.nitems)
     file_error (fn);
   fclose (index);
 }
@@ -44,8 +52,8 @@ read_index (char *fn)
  * Access a help string using the index.
  */
 
-static Item *
-binary_search (char *name, Item *p, int n)
+static HRecord *
+binary_search (const char *name, HRecord *p, int n)
 {
   int l = 0;
   int r = n - 1;
@@ -66,11 +74,16 @@ binary_search (char *name, Item *p, int n)
     }
 }
 
-static void
-print_help (char *name)
+void
+print_help (const char *name)
 {
-  Item *p = binary_search (name, item, head.nitems);
+  HRecord *p;
 
+#if !STANDALONE
+  if (hrecord == NULL)
+    abortq ("no help strings loaded");
+#endif
+  p = binary_search (name, hrecord, hheader.nitems);
   if (p == NULL)
     printf ("No help for %s available.\n", name);
   else
@@ -105,7 +118,7 @@ print_help (char *name)
     }
 }
 
-
+#if STANDALONE
 /*
  * Main program, process command line.
  */
@@ -135,8 +148,9 @@ main (int argc, char *argv [])
   /*
    * process
    */
-  read_index (argv [1]);
+  read_help_index (argv [1]);
   for (i = 2; i < argc; i++)
     print_help (argv [i]);
   return 0;
 }
+#endif

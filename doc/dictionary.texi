@@ -1,0 +1,16 @@
+@node The Dictionary, Debugging, Top, Top
+@comment  node-name,  next,  previous,  up
+@c #####################################################################
+@chapter The Dictionary
+@c #####################################################################
+@cindex dictionary
+
+
+@node Dictionary Structure,  , Display Output, Display Output
+@comment  node-name,  next,  previous,  up
+@c =====================================================================
+@section Dictionary Structure
+@c =====================================================================
+@cindex highlighting
+@cindex dictionary structure
+

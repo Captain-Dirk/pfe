@@ -10,6 +10,20 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.7 -- 0.9.8
+
+	- Added `HELP', see `help/README' for how to install,
+		then try `HELP ?STACK'.
+	- Added command line options in ARGC / ARGV according to
+		an idea by Guenther Thomsen. See `demo/arguments'.
+	- Included Guenther Thomsen's port of F83's metacompiler.
+	- Moved configurable options to file `options.h'.
+	- Fixed `>FLOAT', `FE.', `FLNP1', `REPRESENT'.
+	- Fixed `PARSE'-bug introduced in 0.9.4: No refill at end of line.
+	- Fixed `SEE' and debugger to display the value `TO' refers to.
+	- Made `CATCH' and `THROW' aware of the floating point stack.
+	- Made it significantly faster when using GNU-C.
+
 0.9.6 -- 0.9.7
 
 	- Two new keys in the debugger allow counting of Forth
@@ -24,7 +38,7 @@ I was able to fix these errors and do the following improvements:
 	- Changed `POCKET', now takes an S"-buffer number.
 	- New command line options and options in const.h:
 		-E-	disables floating point input,
-			good on 386 w/o 387.
+			good on 386 w/o 387 under DOS.
 		-F	converts file names to lower case,
 			good on UNIX-like systems when caps-lock is on.
 		-P	specify number of buffers for `S"'.

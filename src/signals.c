@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,17 +31,17 @@
  * (duz 25Apr94)
  */
 
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "term.h"
+
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-#include "config.h"
-#include "term.h"
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
 
 typedef void (*SigHdl) (int);
 
@@ -227,7 +227,7 @@ sig_handler (int sig)		/* Signal handler for all signals */
 	  tHrow (-2, msg, strlen (msg));
 	case Fatal:		/* a signal that kills us */
 	  fatal ("got signal %s, %s", s->name, msg);
-	  exit (1);
+	  eXit (1);
 	}
     }
 }

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,32 +27,12 @@
  * Thank You.
  */
 /*
- * types.h ---	data types and structures for pfe
+ * types.h ---	Data structures for pfe.
  * (duz 09Jul93)
  */
 
 #ifndef __TYPES_H
 #define __TYPES_H
-
-#include "config.h"
-
-#ifndef PATH_LENGTH		/* suggested by Andrew Houghton */
-
-# ifdef _POSIX_PATH_MAX
-#   define PATH_LENGTH _POSIX_PATH_MAX
-# else
-#   ifdef MAXPATHLEN
-#     define PATH_LENGTH MAXPATHLEN
-#   else
-#     ifdef PATH_MAX
-#	define PATH_LENGTH PATH_MAX
-#     else
-#	define PATH_LENGTH 256
-#     endif
-#   endif
-# endif
-
-#endif
 
 #ifndef	_SETJMP_H
 #include <setjmp.h>
@@ -61,35 +41,6 @@
 #ifndef FILE
 #include <stdio.h>
 #endif
-
-/* the basic integer types ================================================= */
-
-typedef CELL_TYPE		Cell;	/* a stack item */
-typedef unsigned CELL_TYPE	uCell;	/* dito unsigned */
-typedef struct
-	{ uCell hi, lo; }	udCell;	/* dito, double precision unsigned */
-typedef struct
-	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
-
-typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
-typedef unsigned char		Byte;	/* an 8-bit unsigned number */
-
-typedef void (*pCode) (void);		/* pointer to executable code */
-typedef pCode *Xt;			/* type of the "execution token" */
-
-typedef struct { Cell	quot, rem; } fdiv_t;
-typedef struct { uCell	quot, rem; } udiv_t;
-
-typedef struct				/* "map" of a Cell */
-{
-#if HIGHBYTE_FIRST
-	hCell	hi, lo;
-#else
-	hCell	lo, hi;
-#endif
-}	Cell_map;
-
-/* data structures ======================================================== */
 
 typedef struct Head	Head;	/* pointer set comprising a definition */
 typedef struct Wordl	Wordl;	/* body of a word list */
@@ -148,6 +99,8 @@ struct Except
 	Cell	magic;
 	Xt *	ip;
 	Cell *	sp;
+	Cell *	lp;
+	double *fp;
 	Iframe *iframe;
 	jmp_buf	jmp;
 	Except *prev;

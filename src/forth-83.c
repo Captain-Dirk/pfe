@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -36,14 +36,13 @@
  * (duz 08Aug93)
  */
 
-#include <stdlib.h>
-#include <errno.h>
-#include <string.h>
-
-#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
+
+#include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 
 
 /*****************************************************************************/
@@ -98,7 +97,11 @@ code (backward_mark)		/* <MARK */
 code (backward_resolve)		/* <RESOLVE */
 {
   question_comp_();
+#if 0
   COMMA ((char *)*sp++ - (char *)DP);
+#else
+  COMMA (*sp++);
+#endif
 }
 
 code (forward_mark)		/* MARK> */
@@ -110,8 +113,12 @@ code (forward_mark)		/* MARK> */
 code (forward_resolve)		/* RESOLVE> */
 {
   question_comp_();
+#if 0
   *(Cell *)*sp = (char *)DP - (char *)*sp;
   sp++;
+#else
+  *(char **)*sp++ = DP;
+#endif
 }
 
 

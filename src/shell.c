@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -30,6 +30,10 @@
  * shell.c ---	 os commands for pfe
  * (duz 07May94)
  */
+
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,12 +49,18 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
-
 
 #define strpush(X) (*--sp = (Cell)(X), *--sp = strlen (X))
+
+Code (argv)
+{
+  uCell n = *sp++;
+
+  if (n < app_argc)
+    strpush (app_argv [n]);
+  else
+    strpush ("");
+}
 
 #if !EMX
 
@@ -93,7 +103,7 @@ do_one (char *p, int (*syscall) (const char *))
   char name [PATH_LENGTH];
   store_filename (p + 1, *(Byte *)p, name, sizeof name);
   if (syscall (name))
-    file_error ();
+    file_error (name);
 }
 
 #define SHWORD1(X)	Code (X##_execution)			\
@@ -119,7 +129,7 @@ do_two (char *p1, char *p2, int (*syscall) (const char *, const char *))
   store_filename (p1 + 1, *(Byte *)p1, nm1, sizeof nm1);
   store_filename (p2 + 1, *(Byte *)p2, nm2, sizeof nm2);
   if (syscall (nm1, nm2))
-    file_error ();
+    file_error (nm1);		/* well...and nm2? */
 }
 
 #define SHWORD2(X)	Code (X##_execution)			\
@@ -164,7 +174,7 @@ touch (const char *s)
   int result;
 
 #if !EMX
-  if (access (s, F_OK))
+  if (access (s, F_OK) == 0)
     return utime (s, NULL);
 #endif
   result = open (s, O_WRONLY | O_CREAT, RWALL);
@@ -205,6 +215,7 @@ int remove (const char *name) { return unlink (name); }
 #endif
 
 #ifdef AIX1
+extern int link();
 extern int remove();
 extern int chdir();
 extern int rmdir();
@@ -225,9 +236,8 @@ SHWORD2(link);
 
 LISTWORDS (shell) =
 {
-  /*SC ("ARGC",		_argc),
-    SC ("ARGV",		_argv),
-    */
+  SC ("ARGC",           app_argc),
+  CO ("ARGV",           argv),
 #if !EMX
   CO ("$$",		getpid),
   CO ("$UID",		getuid),

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -36,12 +36,12 @@
 #ifndef __DBLSUB_H
 #define __DBLSUB_H
 
-#ifndef __SYSDEP_H
+#ifndef __CONFIG_H
 #include "config.h"
 #endif
 
-#ifndef __TYPES_H
-#include "types.h"
+#ifndef __VIRTUAL_H
+#include "virtual.h"
 #endif
 
 void dasl (dCell *a, int n);

@@ -3,9 +3,15 @@ How to compile and run the Portable Forth Environment for DOS and OS/2
 
 PFE runs on DOS machines if
 
-	- a numerical coprocessor is installed (x387 or 486DX)
 	- no DPMI memory management is installed,
 	  i.e. it doesn't work in DOS boxes of MSWindows
+	- a numerical coprocessor is installed (x387 or 486DX)
+	  (it runs without 387 too but then no floating point
+	   math is available)
+
+PFE runs os OS/2 machines if
+
+	- emx.dll is moved somewhere the LIBPATH points to
 
 
 Compilation
@@ -15,7 +21,7 @@ You don't need to compile PFE for DOS or OS/2 since I did this
 already. If you want to incorporate changes however you can.
 
 To compile the portable Forth environment for use with MS-DOS or
-OS/2 2.x I used the following software:
+OS/2 2.x I used the following software under DOS:
 
 	emx-0.8g	Eberhard Mattes' port of gcc 2.4.5 to
 			MS-DOS and OS/2 including a DOS extender
@@ -26,7 +32,14 @@ OS/2 2.x I used the following software:
 On a machine with plenty of extended memory and a huge disk cache this
 set of tools worked quite nicely.
 
-You might want to use the same software although there might be newer
+Recently I switched to OS/2 and found the following tools on a
+Hobbes CD-ROM doing the job even more easily:
+
+	emx-0.8h	see above, gcc 2.5.8
+	gnu-make 3.71	based on emx
+	emacs 19.25	based on emx, ported by Eberhard Mattes
+
+You might want to use the same software although there may be newer
 ports of make and emacs which presumably work even better. You don't
 need the emacs to compile, but if there are any corrections to be
 made, it is handy to have it since it leads you to the compilation
@@ -38,14 +51,14 @@ i.e. after at least setting the option `EMX' in the MAKEFILE.
 
 Not being an operating system DOS has a restriction on the command
 line length. It forced me to a quick and dirty patch in the makefile:
-Using EMX the final link step is done like this:
+Using EMX on DOS the final link step is done like this:
 
 $(NAME):	$(OBJECTS)
 		$(CC) $(LDFLAGS) -o $(NAME) '*.o' $(LIBS)
 
 i.e. any object in the directory is linked to pfe. So if you have
 object files in the src-directory you don't want to be linked to pfe,
-remove them.
+remove them. This doesn't apply to OS/2.
 
 
 Installation
@@ -79,7 +92,7 @@ Put PFE.EXE somewhere in the PATH. That's it.
 OS/2:
 .....
 
-I don't have OS/2. So I quote Eberhard Mattes' EMXRT.DOC:
+Quoted from Eberhard Mattes' EMXRT.DOC:
 
 >>4.1 Summary for impatient OS/2 users
   ------------------------------------
@@ -97,8 +110,29 @@ moved EMX.DLL to your existing library directory and reboot.
 
 For full instructions get the package `emxrt.zip' e.g. from
 
-	roxi.rz.fht-mannheim.de:/pub/msdos/gnuish/emx-0.8g/emxrt.zip
+	roxi.rz.fht-mannheim.de:/pub/msdos/gnuish/emx-0.8h/emxrt.zip
 
+Or better from a CD-ROM.
+
+
+Helpfiles
+.........
+
+pfe now has a (still incomplete) on-line help facility. The help
+strings are not kept in memory but in files. These must be moved to
+the appropriate directories. See `install'.
+
+In short: The subdirectory `emx/help' contains two executables which
+you won't need unless you add new help info.
+
+And it contains a file `index' which must be moved to `c:\pfe\help' to
+be useful. Additionally `help\*.hlp' must be copied to `c:\pfe\help'.
+Then you can say `HELP word' in pfe to get information on `word'.
+
+Only if you want to install the help files in another place then you
+must rebuild `pfe.exe' and the `index' file. When rebuilding `index'
+with the `helpindex.exe' program provide the full path name to every
+singe *.hlp file. Don't use the '*' in OS/2 or DOS.
 
 Enjoy!
 Dirk Zoller

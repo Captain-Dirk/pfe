@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.7 of 15-Sep-94
+ * This file is version 0.9.8 of 11-Oct-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,14 +31,14 @@
  * (duz 09Jul93)
  */
 
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "term.h"
+
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-
-#include "config.h"
-#include "term.h"
-#include "support.h"
-#include "compiler.h"
 
 
 #define DECWIDTH (sizeof (Cell) * 5 / 2 + 1)
@@ -167,7 +167,7 @@ code (bye)
     outc ('\n');
   else
     outs ("\nGoodbye!\n");
-  exit (0);
+  eXit (0);
 }
 
 Code (cs_pick)
