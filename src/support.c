@@ -33,7 +33,8 @@
 
 #include "missing.h"
 
-Cell
+
+_fast Cell
 aligned (Cell n)		/* return Cell-aligned address */
 {
   while (!ALIGNED (n))
@@ -41,7 +42,7 @@ aligned (Cell n)		/* return Cell-aligned address */
   return n;
 }
 
-Cell
+_fast Cell
 dfaligned (Cell n)		/* return double float-aligned address */
 {
   while (!DFALIGNED (n))
@@ -49,7 +50,7 @@ dfaligned (Cell n)		/* return double float-aligned address */
   return n;
 }
 
-void *
+_fast void *
 getmem (size_t size)		/* allocate memory, die when failed */
 {
   void *p = malloc (size);
@@ -59,7 +60,7 @@ getmem (size_t size)		/* allocate memory, die when failed */
   return p;
 }
 
-void *
+_fast void *
 xalloc (size_t size)		/* allocate memory, throw when failed */
 {
   void *p = malloc (size);
@@ -82,7 +83,7 @@ sysvar_runtime (void)
 void
 sysconst_runtime (void)
 {
-  *--sp = *(Cell *) PFA[0];
+  *--sp = * (Cell *) PFA[0];
 }
 
 void
@@ -94,28 +95,28 @@ dictvar_runtime (void)
 void
 dictconst_runtime (void)
 {
-  *--sp = *(Cell *) ((char *) sys.dict + PFA[0]);
+  *--sp = * (Cell *) ((char *) sys.dict + PFA[0]);
 }
 
 void				/* compiles the execution semantics */
 compile1 (void)			/* of a state smart word */
 {
-  question_comp_ ();
-  COMMA (&((Semant **) W)[-1]->exec[0]);
+  question_comp_();
+  COMMA (&((Semant **)W)[-1]->exec[0]);
 }
 
 void				/* compiles the alternative exec.sem. */
 compile2 (void)			/* of an even smarter word (e.g. TO) */
 {
-  question_comp_ ();
-  COMMA (&((Seman2 **) W)[-1]->exec[1]);
+  question_comp_();
+  COMMA (&((Seman2 **)W)[-1]->exec[1]);
 }
 
 /************************************************************************/
 /* strings                                                              */
 /************************************************************************/
 
-void
+_fast void
 strpush (const char *s)
 {
   if (s)
@@ -124,7 +125,7 @@ strpush (const char *s)
     *--sp = 0, *--sp = 0;
 }
 
-char *
+_fast char *
 pocket (void)
 {
   char *p = membot.pocket[sys.pocket];
@@ -133,7 +134,7 @@ pocket (void)
   return p;
 }
 
-int
+_fast int
 dash_trailing (char *s, int n)
 {
   while (n > 0 && isspace (s[n - 1]))
@@ -142,7 +143,7 @@ dash_trailing (char *s, int n)
 }
 
 #if 0
-char *
+_fast char *
 strlwr (char *str)
 {
   char *p;
@@ -151,7 +152,7 @@ strlwr (char *str)
   return str;
 }
 
-char *
+_fast char *
 strupr (char *str)
 {
   char *p;
@@ -161,21 +162,21 @@ strupr (char *str)
 }
 #endif
 
-void
+_fast void
 lower (char *p, int n)		/* tolower() applied to counted string */
 {
   while (--n >= 0)
     *p = tolower (*p), p++;
 }
 
-void
+_fast void
 upper (char *p, int n)		/* toupper() applied to counted string */
 {
   while (--n >= 0)
     *p = toupper (*p), p++;
 }
 
-char *
+_fast char *
 store_c_string (const char *src, int n, char *dst, int max)
 {
   if (n >= max)
@@ -185,7 +186,7 @@ store_c_string (const char *src, int n, char *dst, int max)
   return dst;
 }
 
-char *
+_fast char *
 store_filename (const char *src, int n, char *dst, int max)
 {
   if (n >= max)
@@ -201,7 +202,7 @@ store_filename (const char *src, int n, char *dst, int max)
 /* string comparision and pattern matching                              */
 /************************************************************************/
 
-char *
+_fast char *
 search (const char *p1, int u1, const char *p2, int u2)
 /* search for substring p2/u2 in string p1/u1 */
 {
@@ -226,7 +227,7 @@ search (const char *p1, int u1, const char *p2, int u2)
     }
 }
 
-static int
+static _fast int
 in_char_set (char c, const char **pset)
 {
   const char *p = *pset;
@@ -271,7 +272,7 @@ in_char_set (char c, const char **pset)
   return 1;
 }
 
-int
+_fast int
 match (const char *p, const char *s)
 {
   int c;
@@ -315,7 +316,7 @@ match (const char *p, const char *s)
 /* expanding file names with paths and extensions                       */
 /************************************************************************/
 
-static const char *
+static _fast  const char *
 get_token (const char *toks, char del, char *s)
 /*
  * Sort of strtok() which is useless here since it isn't reentrant and
@@ -385,7 +386,7 @@ get_home_dir (const char *path, char *home)
   return path;
 }
 
-char *
+_fast char *
 expand_filename (const char *nm, const char *paths,
 		 const char *exts, char *fn)
 /*
@@ -436,7 +437,7 @@ expand_filename (const char *nm, const char *paths,
 /* unsigned and floored divide and number i/o conversion                */
 /************************************************************************/
 
-udiv_t
+_fast udiv_t
 udiv (uCell num, uCell denom)	/* unsigned divide procedure, single prec */
 {
   udiv_t res;
@@ -446,7 +447,7 @@ udiv (uCell num, uCell denom)	/* unsigned divide procedure, single prec */
   return res;
 }
 
-fdiv_t
+_fast fdiv_t
 fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
 {
   fdiv_t res;
@@ -461,7 +462,7 @@ fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
   return res;
 }
 
-uCell
+_fast uCell
 u_d_div (udCell *ud, uCell denom)
 /*
  * Divides *ud by denom, leaves result in *ud, returns remainder.
@@ -485,7 +486,7 @@ u_d_div (udCell *ud, uCell denom)
   return h.rem;
 }
 
-void
+_fast void
 u_d_mul (udCell *ud, uCell w, uCell c)
 /*
  * Computes *ud * w + c, where w is actually only half of a Cell in size.
@@ -499,7 +500,7 @@ u_d_mul (udCell *ud, uCell w, uCell c)
   D0 (*ud) = D0 (*ud) * w + c;
 }
 
-int
+_fast int
 dig2num (Byte c, uCell *n, uCell base)
 /*
  * Get value of digit c into *n, return flag: valid digit.
@@ -530,7 +531,7 @@ dig2num (Byte c, uCell *n, uCell base)
   return TRUE;
 }
 
-char
+_fast char
 num2dig (uCell n)		/* make digit */
 {
   if (n < 10)
@@ -541,7 +542,7 @@ num2dig (uCell n)		/* make digit */
     return n - (10 + 'Z' - 'A' + 1) + 'a';
 }
 
-void
+_fast void
 hold (char c)			/* insert into pictured numeric */
 {				/* output string */
   if (HLD <= (char *) DP)
@@ -549,7 +550,7 @@ hold (char c)			/* insert into pictured numeric */
   *--HLD = c;
 }
 
-const char *
+_fast const char *
 to_number (const char *p, uCell *n, udCell *d, uCell base)
 {
   for (; *n > 0; p++, --*n)
@@ -565,7 +566,7 @@ to_number (const char *p, uCell *n, udCell *d, uCell base)
   return p;
 }
 
-int
+_fast int
 number_question (const char *p, uCell n, dCell *d)
 {
   uCell base = 0;
@@ -614,7 +615,7 @@ number_question (const char *p, uCell n, dCell *d)
   p = to_number (p, &n, (udCell *) d, base);
   if (n != 0)
     return 0;
-happy:
+ happy:
   if (sign)
     dnegate (d);
   return 1;
@@ -622,7 +623,7 @@ happy:
 
 #if defined USE_STRTOD		/* most systems have good strtod */
 
-static int
+static _fast int
 to_float (const char *p, Cell n, double *r)
 {
   char buf[80], *q;
@@ -646,7 +647,7 @@ to_float (const char *p, Cell n, double *r)
 static int
 to_float (const char *p, Cell n, double *r)
 {
-  enum state 			/* states of the state machine */
+  enum state			/* states of the state machine */
   {
     bpn,			/* before point, maybe sign */
     bp,				/* before point, no more sign (had one) */
@@ -784,7 +785,7 @@ to_float (const char *p, Cell n, double *r)
  * The real `UD.R' etc. words use HOLD and the memory area below PAD
  */
 
-char *
+_fast char *
 str_ud_dot_r (udCell ud, char *p, int w, int base)
 {
   *--p = '\0';
@@ -799,7 +800,7 @@ str_ud_dot_r (udCell ud, char *p, int w, int base)
   return p;
 }
 
-char *
+_fast char *
 str_d_dot_r (dCell d, char *p, int w, int base)
 {
   int sign = 0;
@@ -820,7 +821,7 @@ str_d_dot_r (dCell d, char *p, int w, int base)
   return p;
 }
 
-char *
+_fast char *
 str_dot (Cell n, char *p, int base)
 {
   dCell d;
@@ -884,14 +885,14 @@ type (const char *s, Cell n)	/* TYPE counted string to terminal */
     c_putc_noflush (*s++);
   c_wherexy (&x, &y);
   OUT = x;
-  c_flush ();
+  c_flush();
 }
 
 void
 type_on_line (const char *s, Cell n)
 {
   if (OUT + n >= cols)
-    cr_ ();
+    cr_();
   type (s, n);
 }
 
@@ -930,7 +931,7 @@ get_line (char *p, Cell n)
 
   q = fgets (buf, n, stdin);
   if (q == NULL)
-    bye_ ();
+    bye_();
   q = strrchr (q, '\n');
   if (q)
     *q = '\0';
@@ -948,7 +949,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
     return get_line (p, n);
   for (i = 0; i < n;)
     {
-      switch (c = c_getkey ())
+      switch (c = c_getkey())
 	{
 	default:
 	  p[i++] = c;
@@ -956,34 +957,35 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 	  continue;
 	case 27:
 	  for (; i > 0; i--)
-	    backspace_ ();
+	    backspace_();
 	  continue;
 	case '\t':
 	  while (i < n)
 	    {
 	      p[i++] = ' ';
-	      space_ ();
+	      space_();
 	      if (OUT % 8 == 0)
 		break;
 	    }
 	  continue;
 	case '\r':
 	case '\n':
-	  space_ ();
+	  space_();
 	  goto fin;
 	case 127:
 	case '\b':
 	  if (i <= 0)
 	    {
-	      c_bell ();
+	      c_bell();
 	      continue;
 	    }
 	  i--;
-	  backspace_ ();
+	  backspace_();
 	  continue;
 	}
     }
-fin:p[i] = 0;
+ fin:
+  p[i] = 0;
   SPAN = i;
   return i;
 }
@@ -998,18 +1000,18 @@ aCcept (char *p, int n)		/* better input facility using lined() */
   accept_lined.string = p;
   accept_lined.max_length = n;
   lined (&accept_lined, NULL);
-  space_ ();
+  space_();
   return accept_lined.length;
 }
 
 int
 question_stop (void)		/* check for 'q' pressed */
 {
-  if (ekeypressed ())
+  if (ekeypressed())
     {
-      if (tolower (c_getkey ()) == 'q')
+      if (tolower (c_getkey()) == 'q')
 	return 1;
-      if (tolower (c_getkey ()) == 'q')
+      if (tolower (c_getkey()) == 'q')
 	return 1;
     }
   return 0;
@@ -1025,7 +1027,7 @@ question_cr (void)
   static char more[] = "more? ";
   static char help[] = "\r[next line=<return>, next page=<space>, quit=q] ";
 
-  cr_ ();
+  cr_();
   if (option.canonical)
     return 0;
   if (sys.lines < sys.more)
@@ -1034,7 +1036,7 @@ question_cr (void)
   for (;;)
     {
       outs (more);
-      switch (tolower (c_getkey ()))
+      switch (tolower (c_getkey()))
 	{
 	case 'n':		/* no more */
 	case 'q':		/* quit    */
@@ -1042,17 +1044,17 @@ question_cr (void)
 	case 'y':		/* more    */
 	case ' ':		/* page    */
 	  while (OUT)
-	    backspace_ ();
+	    backspace_();
 	  sys.more = rows - 1;
 	  return 0;
 	case '\r':		/* line    */
 	case '\n':		/* line    */
 	  while (OUT)
-	    backspace_ ();
+	    backspace_();
 	  sys.more = 1;
 	  return 0;
 	default:		/* unknown */
-	  c_bell ();
+	  c_bell();
 	  /* ... */
 	case '?':		/* help    */
 	case 'h':		/* help    */
@@ -1127,7 +1129,7 @@ open_file (const char *name, int len, int mode)
 {
   File *fid;
 
-  fid = free_file_slot ();
+  fid = free_file_slot();
   if (fid == NULL)
     return NULL;
   store_filename (name, len, fid->name, sizeof fid->name);
@@ -1299,7 +1301,7 @@ read_line (char *p, uCell *u, File *fid, Cell *ior)
       case '\n':
 	goto happy;
       }
-happy:
+ happy:
   *u = n;
   *ior = 0;
   fid->n++;
@@ -1316,12 +1318,12 @@ systemf (const char *s,...)	/* issue a system() call after formatting */
   va_start (p, s);
   vsprintf (buf, s, p);
   va_end (p);
-  system_terminal ();
-  swap_signals ();
+  system_terminal();
+  swap_signals();
   r = system (buf);
-  swap_signals ();
-  interactive_terminal ();
-  c_normal ();
+  swap_signals();
+  interactive_terminal();
+  c_normal();
   return r;
 }
 
@@ -1388,7 +1390,7 @@ use_block_file (const char *name, int len)
     return FALSE;
   if (BLOCK_FILE)
     {
-      save_buffers_ ();
+      save_buffers_();
       close_file (BLOCK_FILE);
     }
   BLOCK_FILE = fid;
@@ -1498,11 +1500,11 @@ list (File *fid, int n)
 
   for (i = 0; i < 16; i++)
     {
-      cr_ ();
+      cr_();
       outf ("%2d: ", i);
       dot_line (fid, n, i);
     }
-  space_ ();
+  space_();
   SCR = n;
 }
 
@@ -1579,10 +1581,10 @@ refill (void)
 	  TO_IN = 0;
 	}
       else
-	query_ ();
+	query_();
       return 1;
     default:
-      return next_line ();
+      return next_line();
     }
 }
 
@@ -1808,7 +1810,7 @@ normal_execute (Xt xt)		/* i.e. w/o debugging */
   call_forth (xt);
 #else
   W = xt;
-  (*W) ();
+  (*W)();
 #endif
 }
 
@@ -1826,12 +1828,12 @@ code (interpret)
       for (;;)
 	{
 	  p = word (' ');
-	  if ((len = *(Byte *) p++) != 0)
+	  if ((len = *(Byte *)p++) != 0)
 	    break;
 	  switch (SOURCE_ID)
 	    {
 	    default:
-	      if (next_line ())
+	      if (next_line())
 		continue;
 	    case 0:
 	    case -1:
@@ -1850,7 +1852,7 @@ code (interpret)
 	      if (*s & IMMEDIATE)
 		{
 		  call_forth (xt);
-		  question_stack_ ();
+		  question_stack_();
 		}
 	      else
 		COMMA (xt);
@@ -1885,7 +1887,7 @@ code (interpret)
 	  if (s != NULL)
 	    {
 	      call_forth (name_from (s));
-	      question_stack_ ();
+	      question_stack_();
 	      continue;
 	    }
 	  if (number_question (p, len, &d))
@@ -1914,7 +1916,7 @@ evaluate (char *p, int n)
   TIB = p;
   NUMBER_TIB = n;
   TO_IN = 0;
-  interpret_ ();
+  interpret_();
   rp = (Xt **) restore_input (rp);
 }
 
@@ -1928,7 +1930,7 @@ load (File *fid, uCell blk)
   SOURCE_ID = 0;
   BLK = blk;
   TO_IN = 0;
-  interpret_ ();
+  interpret_();
   rp = (Xt **) restore_input (rp);
 }
 
@@ -1960,7 +1962,7 @@ include_file (File *fid)
   SOURCE_ID = (Cell) fid;
   BLK = 0;
   TO_IN = 0;
-  interpret_ ();
+  interpret_();
   rp = (Xt **) restore_input (rp);
 }
 
@@ -2013,21 +2015,21 @@ quit_initializations (void)	/* Things quit has to initialize: */
   lp = NULL;			/* including all local variables */
   STATE = FALSE;		/* interpreting now */
   sys.cAtch = NULL;		/* and no exceptions caught */
-  debug_off ();			/* turn off debugger */
+  debug_off();			/* turn off debugger */
 }
 
 static void			/* normal interactive QUIT */
 do_quit (void)			/* doing the QUERY-INTERPRET loop */
 {
   setjmp (quit_dest);
-  quit_initializations ();
+  quit_initializations();
   unnest_input (NULL);
   for (;;)
     {
-      cr_ ();
-      query_ ();
-      interpret_ ();
-      question_stack_ ();
+      cr_();
+      query_();
+      interpret_();
+      question_stack_();
       if (!STATE)
 	outs ("ok");
     }
@@ -2038,18 +2040,18 @@ abort_initializations (void)	/* Things ABORT has to initialize: */
 {
   sp = sys.s0;			/* stacks */
   fp = sys.f0;
-  reset_order_ ();		/* reset search order */
-  definitions_ ();		/* and vocabulary in extension */
-  decimal_ ();			/* number i/o base */
-  standard_io_ ();		/* disable i/o redirection */
+  reset_order_();		/* reset search order */
+  definitions_();		/* and vocabulary in extension */
+  decimal_();			/* number i/o base */
+  standard_io_();		/* disable i/o redirection */
 }
 
 void
 do_abort (void)
 {
   setjmp (abort_dest);
-  abort_initializations ();
-  do_quit ();
+  abort_initializations();
+  do_quit();
 }
 
 static void
@@ -2171,7 +2173,7 @@ throw_msg (int id, char *msg)
   else if (-1024 < id && id <= -256)
     {
       /* Signals, see signal.c, those not handled and not fatal lead
-         to THROW */
+	 to THROW */
       char sigmsg[0x80];
       strcpy (sigmsg, msg);
       sprintf (msg, "Received signal %d, %s", -256 - id, sigmsg);
@@ -2310,19 +2312,19 @@ init_dictionary (Dict *dict, uCell size)
     {
       /* Wipe the dictionary: */
       memset (dict, 0, size);
-      preload_dictionary ();
+      preload_dictionary();
 
       /* Define the following default search order:
        * ONLY EXTENSIONS ALSO FORTH ALSO */
-      only_runtime ();
+      only_runtime();
       CONTEXT[0] = FORTH;
       CONTEXT[1] = extensions_list.wid;
-      also_ ();
-      default_order_ ();
+      also_();
+      default_order_();
     }
   /* Action of ABORT and QUIT, but don't enter the interactive QUIT */
-  abort_initializations ();
-  quit_initializations ();
+  abort_initializations();
+  quit_initializations();
 
   /* Include .pferc if it exists: */
   if (option.pferc_file)
@@ -2395,8 +2397,7 @@ initialize_system (void)	/* and initialize the dictionary */
 
   if (option.save_dict)
     {
-      extern void *getmem (size_t n);
-      Dict *dict2 = (Dict *) getmem ((size_t) memsiz.dict);
+      Dict *dict2 = (Dict *)getmem ((size_t)memsiz.dict);
       long size;
 
       init_dictionary (dict2, memsiz.dict);

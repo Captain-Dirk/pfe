@@ -35,41 +35,41 @@ code (key_question);
 
 /* strings, memory ========================================================= */
 
-Cell aligned (Cell n);
-Cell dfaligned (Cell n);
-void *getmem (size_t size);
-void *xalloc (size_t size);
+_fast Cell aligned (Cell n);
+_fast Cell dfaligned (Cell n);
+_fast void *getmem (size_t size);
+_fast void *xalloc (size_t size);
 
-void strpush (const char *s);
-char *pocket (void);
-int dash_trailing (char *s, int n);
-char *strlwr (char *str);
-char *strupr (char *str);
-void lower (char *p, int n);
-void upper (char *p, int n);
-char *store_c_string (const char *src, int n, char *dst, int max);
-char *store_filename (const char *src, int n, char *dst, int max);
-char *expand_filename (const char *nm, const char *path,
-		       const char *ext, char *fn);
-char *search (const char *p1, int u1, const char *p2, int u2);
-int match (const char *pattern, const char *string);
+_fast void strpush (const char *s);
+_fast char *pocket (void);
+_fast int dash_trailing (char *s, int n);
+_fast char *strlwr (char *str);
+_fast char *strupr (char *str);
+_fast void lower (char *p, int n);
+_fast void upper (char *p, int n);
+_fast char *store_c_string (const char *src, int n, char *dst, int max);
+_fast char *store_filename (const char *src, int n, char *dst, int max);
+_fast char *expand_filename (const char *nm, const char *path,
+			     const char *ext, char *fn);
+_fast char *search (const char *p1, int u1, const char *p2, int u2);
+_fast int match (const char *pattern, const char *string);
 
 /* floored divide and number i/o conversion ================================ */
 
-udiv_t udiv (uCell num, uCell denom);
-fdiv_t fdiv (Cell num, Cell denom);
-uCell u_d_div (udCell *ud, uCell denom);
-void u_d_mul (udCell *ud, uCell w, uCell c);
+_fast udiv_t udiv (uCell num, uCell denom);
+_fast fdiv_t fdiv (Cell num, Cell denom);
+_fast uCell u_d_div (udCell *ud, uCell denom);
+_fast void u_d_mul (udCell *ud, uCell w, uCell c);
 
-int dig2num (Byte c, uCell *n, uCell base);
-char num2dig (uCell n);
-void hold (char c);
-const char *to_number (const char *p, uCell *n, udCell *d, uCell base);
-int number_question (const char *p, uCell n, dCell *d);
+_fast int dig2num (Byte c, uCell *n, uCell base);
+_fast char num2dig (uCell n);
+_fast void hold (char c);
+_fast const char *to_number (const char *p, uCell *n, udCell *d, uCell base);
+_fast int number_question (const char *p, uCell n, dCell *d);
 
-char *str_ud_dot_r (udCell ud, char *p, int w, int base);
-char *str_d_dot_r (dCell d, char *p, int w, int base);
-char *str_dot (Cell n, char *p, int base);
+_fast char *str_ud_dot_r (udCell ud, char *p, int w, int base);
+_fast char *str_d_dot_r (dCell d, char *p, int w, int base);
+_fast char *str_dot (Cell n, char *p, int base);
 
 code (less_number_sign);
 code (number_sign_s);
@@ -81,10 +81,10 @@ code (d_dot);			/* in double.c */
 code (dot_r);			/* in core.c */
 code (dot);			/* in core.c */
 
-void d_dot_r (dCell d, int w);
-void d_dot (dCell d);
-void dot_r (Cell n, int w);
-void dot (Cell n);
+_fast void d_dot_r (dCell d, int w);
+_fast void d_dot (dCell d);
+_fast void dot_r (Cell n, int w);
+_fast void dot (Cell n);
 
 /* console i/o ============================================================= */
 

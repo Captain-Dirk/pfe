@@ -5,11 +5,11 @@
  * $Id: locals.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
  */
 
-#include <string.h>
-
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
+
+#include <string.h>
 
 /* 1. Actions at runtime: */
 
@@ -38,12 +38,12 @@ code (locals_exit_execution)	/* alternative EXIT */
 
 code (local_execution)		/* retrieve current value of local variable */
 {
-  *--sp = lp[(Cell) *ip++];
+  *--sp = lp[ (Cell) *ip++];
 }
 
 code (to_local_execution)	/* set current value of local variable */
 {
-  lp[(Cell) *ip++] = *sp++;
+  lp[ (Cell) *ip++] = *sp++;
 }
 
 /* 2. Actions at compile time */
@@ -81,7 +81,7 @@ compile_local (const char *name, int len)
 static void
 paren_local (char *nm, int l)
 {
-  question_comp_ ();
+  question_comp_();
   if (l == 0)
     return;
   if (l > 31)
@@ -91,7 +91,7 @@ paren_local (char *nm, int l)
   if (sys.locals == NULL)
     {
       store_c_string (nm, l, sys.local[0], 32);
-      compile1 ();
+      compile1();
       sys.locals = (Cell *) DP;
       COMMA (1);
     }
@@ -99,7 +99,7 @@ paren_local (char *nm, int l)
     {
       if (find_local (nm, l))
 	tHrow (THROW_INVALID_NAME);
-      store_c_string (nm, l, sys.local[(*sys.locals)++], 32);
+      store_c_string (nm, l, sys.local[ (*sys.locals)++], 32);
     }
 }
 
@@ -116,7 +116,7 @@ Code (locals_bar)
   for (;;)
     {
       char *p = word (' ');
-      int l = *(Byte *) p++;
+      int l = * (Byte *) p++;
 
       if (l == 1 && *p == '|')
 	break;

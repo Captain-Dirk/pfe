@@ -7,7 +7,7 @@ PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
 PFEHLP	= $(PFELIB)/help
 
-CC	= egcs -m486 -pipe -Wall
+CC	= gcc -m486 -pipe -Wall -mpreferred-stack-boundary=2
 
 # comment out -DUNROLL_NEXT when you run it on a Pentium
 OPTIM	= -O2 -fomit-frame-pointer -fno-force-mem -fno-force-addr -DUSE_REGS -DUNROLL_NEXT
@@ -30,5 +30,3 @@ STRIP	= -s
 LFLAGS	=
 TERM_O	= termunix$o
 SYS_O	= unix$o
-
-

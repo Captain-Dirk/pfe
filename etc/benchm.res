@@ -190,3 +190,27 @@ RUNNING `SIMPLE':                  TOOK    93 ms
 RUNNING `OUTER':                   TOOK   304 ms
 RUNNING `25 FIB':    75025         TOOK   242 ms
 RUNNING `SEARCHSP':                TOOK   242 ms
+
+AMD K6-2 450, gcc-2.95.3, Linux
+-------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK    80 ms 
+RUNNING `SIMPLE':                  TOOK    40 ms 
+RUNNING `OUTER':                   TOOK   100 ms 
+RUNNING `25 FIB':    75025         TOOK    70 ms 
+RUNNING `SEARCHSP':                TOOK    90 ms ok
+
+AMD Athlon-TB 1333, gcc-2.95.3, FreeBSD
+---------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK    46 ms 
+RUNNING `SIMPLE':                  TOOK     7 ms 
+RUNNING `OUTER':                   TOOK    62 ms 
+RUNNING `25 FIB':    75025         TOOK    39 ms 
+RUNNING `SEARCHSP':                TOOK    31 ms ok
+
+Intel Pentium-4 1700, gcc-2.95.3, Linux
+---------------------------------------
+RUNNING `BENCHMARK': 1899 Primes   TOOK    50 ms 
+RUNNING `SIMPLE':                  TOOK    10 ms 
+RUNNING `OUTER':                   TOOK    90 ms 
+RUNNING `25 FIB':    75025         TOOK    60 ms 
+RUNNING `SEARCHSP':                TOOK    30 ms ok
