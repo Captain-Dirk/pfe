@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.8 of 21-Sep-93
+ * This file is version 0.8.9 of 27-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -34,6 +34,9 @@
  * (duz 26Jul93)
  */
 
+#ifndef __SYSDEP_H
+#define __SYSDEP_H
+
 #define _POSIX_C_SOURCE	1
 #define _INCLUDE_POSIX_SOURCE
 
@@ -50,14 +53,15 @@
  * DFLOAT_ALIGN		neccessary alignment for a C double
  * SFLOAT_ALIGN		neccessary alignment for a C float
  *
- * SIGS_TO_IGNORE	a comma-separated list of signals you wish to ignore.
+ * SIGS_TO_IGNORE	a comma-separated list of signals you wish
+ *			to be ignored
  *
  * SIGS_TO_ABORT	a comma-separated list of signals that should lead
  *			to an ABORT" signal-description"
  *
  * SIGS_TO_QUIT		a comma-separated list of the other signals you can
- *			catch on your system, e.g. SIG_HUB (while no system
- *			allows you to catch SIG_KILL). The program tries to
+ *			catch on your system, e.g. SIGHUB (while no system
+ *			allows you to catch SIGKILL). The program tries to
  *			do a graceful_exit() on arrival.
  *
  * These constants CAN be given according to your system's capabilities:
@@ -73,10 +77,8 @@
  *			you don't have one and you don't trust your memcpy
  * LACKS_STRERROR	define this if you don't have strerror()
  * LACKS_USLEEP		define this if you don't have usleep() in unistd.h
+ * USE_SIGACTION	define this if your system knows sigaction()
  */
-
-#ifndef __SYSDEP_H
-#define __SYSDEP_H
 
 /* ========================================================================= */
 #if defined (LINUX)
@@ -283,6 +285,12 @@ typedef unsigned long fpos_t;
 #define LACKS_TERMCAP
 #define LACKS_MEMMOVE
 
+/* ========================================================================= */
+#else
+/* ========================================================================= */
+#define LINUX
+#undef __SYSDEP_H
+#include "sysdep.h"
 /* ========================================================================= */
 #endif
 /* ========================================================================= */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.8 of 21-Sep-93
+ * This file is version 0.8.9 of 27-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -74,23 +74,23 @@ sigmsg (int sig)
 	static char buf [25];
 	static char *msg [] =
 	{
-		"Hangup",
-		"Interrupt",
+		"Hangup",	/* These strings are cited from */
+		"Interrupt",	/* Rochkind: Advanced UNIX programming */
 		"Quit",
 		"Illegal Instruction",
 		"Trace Trap",
-		"SIGIOT",
-		"SIGEMT",
+		"IOT instruction",
+		"EMT instruction",
 		"Floating point exception",
 		"Kill",
 		"Bus error",
 		"Segmentation Violation",
-		"SIGSYS",
+		"Bad arg to system call",
 		"Broken pipe",
-		"SIGALRM",
-		"Terminated",
-		"SIGUSR1",
-		"SIGUSR2",
+		"Alarm clock",
+		"Terminate signal",
+		"User signal 1",
+		"User signal 2",
 	};
 
 	if ((unsigned)sig <= 17)
@@ -108,6 +108,10 @@ graceful_exit (int sig)
 		fprintf (stderr, "\n\nSignal %d received, terminated.\n", sig);
 	exit (1);
 }
+
+#ifdef USE_SIGACTION
+
+#include <signal.h>
 
 /* reliable signal() based on sigaction() ================================== */
 /* this function is taken from W.R.Stevens, Advanced Programming in UNIX === */
@@ -136,3 +140,5 @@ Signal (int signo, Sigfunc func)
 		return SIG_ERR;
 	return oact.sa_handler;
 }
+
+#endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.8 of 21-Sep-93
+ * This file is version 0.8.9 of 27-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -32,7 +32,7 @@
 #ifndef __CONST_H
 #define __CONST_H
 
-/* Configuration defaults, change to taste */
+/* Configuration defaults, change to taste: */
 
 #define	TOTAL_SIZE	0x80000	/* size of system altogether */
 #define STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
@@ -49,9 +49,8 @@
 #define	INTR_KEY	''	/* which key should send a SIGINT */
 #define	QUIT_KEY	''	/* which key should send a SIGQUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
-#define EDITOR_IS	"emacs -nw"/* preferred editor for text files */
+#define EDITOR_IS	"emacs"	/* preferred editor for text files */
 #define LOWER_CASE	1	/* allow "dup" to find "DUP" */
-
 #define PREFER_CAPS	1	/* 1, if you like caps lock by default */
 #define NO_COMPLETION	0	/* 1, if you don't like completion feature */
 
@@ -92,8 +91,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.8"
-#define DATE		"21-Sep-93"
+#define VERSION		"0.8.9"
+#define DATE		"27-Sep-93"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)
@@ -171,5 +170,6 @@
 #define THROW_NO_BINARY		-2048
 #define THROW_BIN_TOO_BIG	-2049
 #define THROW_OUT_OF_MEMORY	-2050
+#define THROW_INDEX_RANGE	-2051
 
 #endif

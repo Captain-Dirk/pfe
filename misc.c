@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.8 of 21-Sep-93
+ * This file is version 0.8.9 of 27-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -50,6 +50,7 @@
 
 Code (cold)
 {
+	close_all_files_();
 	cold ();
 	longjmp (abort_dest, 1);
 }
@@ -245,6 +246,42 @@ Code (plus_to)
 COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
 	   SKIPS_CELL, DEFAULT_STYLE);
 
+/*****************************************************************************/
+/* data structures							     */
+/*****************************************************************************/
+
+Code (build_array)		/* n1 n2 ... nX X --- n */
+{				/* writes X, n1, ... nX into the dictionary */
+	Cell i = *sp++;		/* returns product n1 * n2 * ... * nX */
+	uCell n = 1;
+
+	COMMA (i);
+	while (--i >= 0)
+	{
+		COMMA (*sp);
+		n *= *sp++;
+	}
+	*--sp = n;
+}
+
+Code (access_array)		/* i1 i2 ... iX addr1 --- addr2 n */
+{
+	uCell *p = (uCell *)*sp++, n = 0;
+	Cell i = *p++;
+
+	for (;;)
+	{
+		if (*p++ <= *sp)
+			throw (THROW_INDEX_RANGE);
+		n += *sp++;
+		if (--i <= 0)
+			break;
+		n *= *p;
+	}
+	*--sp = (Cell)p;
+	*--sp = n;
+}
+
 
 /*****************************************************************************/
 /* more comparision operators						     */
@@ -345,9 +382,13 @@ Code (tab)			/* TAB (n --) jump to next divisible column */
 
 code (backspace)		/* BACKSPACE (--) reverse of SPACE */
 {
+#if 1
+	outs ("\b \b");
+#else
 	goleft ();
 	outc (' ');
 	goleft ();
+#endif
 }
 
 Code (question_stop)		/* ?STOP (-- flag) check for 'q' pressed */
@@ -709,6 +750,9 @@ LISTWORDS (misc) =
 	CO ("SRAND",		srand),
 /* more local variables */
 	CS ("+TO",		plus_to),
+/* data structures */
+	CO ("BUILD-ARRAY",	build_array),
+	CO ("ACCESS-ARRAY",	access_array),
 /* more comparision */
 	CO ("0<=",		zero_less_equal),
 	CO ("0>=",		zero_greater_equal),

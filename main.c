@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.8 of 21-Sep-93
+ * This file is version 0.8.9 of 27-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -341,7 +341,6 @@ main (int argc, char *argv [])
 	if (argc)
 		option.incfile = *argv;
 	install_signal_handlers ();
-	t = (char *)getmem ((size_t)option.total_size);
 	if (!option.quiet)
 	{
 		outs (version_string);
@@ -360,6 +359,7 @@ main (int argc, char *argv [])
 	}
 	interactive_terminal ();
 	atexit (system_terminal);
+	t = (char *)getmem ((size_t)option.total_size);
 	allocate (t, option.total_size);
 	cold ();
 	do_abort ();

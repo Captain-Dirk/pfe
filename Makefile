@@ -22,16 +22,16 @@ NAME =		pfe
 # AIX12 =	1		# IBM PS/2 Model 70 running AIX 1.2
 # XNX386 = 	1		# SCO XENIX 386 with gcc 1.37
 
-# USEGPP =	1		# use g++ (for Linux and AIX)
+# USEGPP =	1		# use g++ (for Linux)
 
 
 ifdef LINUX
   SYSTEM =	LINUX
   ifdef USEGPP
-    CC =	g++ -pipe -m486
+    CC =	g++ -m486 -D_CPLUSPLUS_
     STRICT =	-Wall
   else
-    CC =	gcc -pipe -m486
+    CC =	gcc -m486
     STRICT =	-ansi -pedantic -Wall -Wstrict-prototypes
   endif
   OPTIMIZE =	-O6 -fomit-frame-pointer
@@ -41,20 +41,17 @@ ifdef LINUX
 endif
 ifdef AIX3
   SYSTEM =	AIX3
-  ifdef USEGPP
-    CC =	g++ -pipe
-    STRICT =	-Wall
-    OPTIMIZE =	-O2 -fomit-frame-pointer
-  else
-    CC =	cc
-    OPTIMIZE =	-O
-  endif
+# runs with gcc 2.4.5 as well as with the IBM compiler
+# CC =		gcc
+# OPTIMIZE =	-O2 -fomit-frame-pointer
+  CC =		cc
+  OPTIMIZE =	-O
   DEBUG =	-g
   STRICT =
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
-ifdef AIX12
+ifdef AIX12	# doesn't work yet
   SYSTEM =	AIX12
   CC =		gcc
   OPTIMIZE = 	-O2 -fomit-frame-pointer
@@ -63,12 +60,12 @@ ifdef AIX12
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
-ifdef HPUX	# currently has problems, see INSTALL
+ifdef HPUX
   SYSTEM =	HPUX
-  CC =		gcc
-  OPTIMIZE =	-O2 -fomit-frame-pointer
-  DEBUG =	-g -O
-  STRICT =	-ansi -pedantic
+  CC =		c89
+  OPTIMIZE =#	-O	currently it doesn't work with optimization.
+  DEBUG =	-g
+  STRICT =
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
@@ -130,7 +127,7 @@ $(NAME):	$(OBJECTS)
 
 $(OBJECTS):	$(HEADERS)
 
-clean: ;	rm -rf $(OBJECTS) $(NAME) core $(NAME)-?.?.?* #*#
+clean: ;	rm -rf $(NAME) core *.o *~ $(NAME)-?.?.?* #*#
 
 testit:		$(NAME)
 		$(NAME) test.4

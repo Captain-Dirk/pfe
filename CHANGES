@@ -180,6 +180,17 @@ a)
 		at the last position in the search order any more.
 	- Added a few words to `library.4'.
 
+0.8.8 -- 0.8.9
+
+	- Added multi-dimensional array support, see `library.4'.
+	- Fixed a bug in the query to the termcap database when using
+	  the System V curses emulation of termcap functions. This
+	  bug led to abuse of malloc()ed memory and to very severe
+	  problems on some machines...
+	- Added `reliable' signal() using sigaction() according to
+	  Stevens. It has been reported however that this is
+	  unreliable at least on Linux. So don't define USE_SIGACTION.
+
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de
@@ -191,12 +202,13 @@ Known Problems
 There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
-	- Saving and reloading the dictionary will not work on every machine.
+	- Saving and reloading the dictionary will not work on
+	  every machine.
 	- Processing of (shell) command line options could be better.
 	- Job control is not yet fully understood by myself.
 		You can suspend pfe. But if you suspend an editor
 		lauched with a system()-call from inside pfe, something
-		strange happens (on Linux), on AIX you can't suspend that
-		editor at all. Any hint is appreciated!
+		strange happens (on Linux), on AIX you can't suspend
+		that editor at all. Any hint is appreciated!
 
 Thanks for your patience. -- Dirk Zoller

@@ -27,7 +27,7 @@ number of this package to 1.0:
   - provide the ability to link (and maybe dynamically create) object
     files created by the C-compiler. How about constructions like
 
-	:C DUP { sp++ } END-C
+	:C DROP { sp++ } END-C
     or
 	: XXX ... ;C { int i; char *p = W; .... } END-C
 

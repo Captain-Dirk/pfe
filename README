@@ -1,4 +1,4 @@
-This is the file README and belongs to version 0.8.5 of August 31th, 1993
+This is the file README and belongs to version 0.8.9 of August 31th, 1993
 of the portable Forth-environment.
 -------------------------------------------------------------------------
 
@@ -10,8 +10,8 @@ a running Forth-environment on most UNIX machines. It's tested by
 myself with
 
 	- IBM-PC compatible running Linux (development platform)
-	- IBM RS6000 running AIX 3.x
-	- HP 9000/730 running HP-UX of 1992 (don't know exact version)
+	- IBM RS6000 running AIX 3.2
+	- HP 9000/730 running HP-UX A.09.01 A
 
 Others reported to me that it runs on these systems too:
 
@@ -19,7 +19,7 @@ Others reported to me that it runs on these systems too:
 	- XENIX 386
 	- SGI with IRIX
 
-I took any effort to keep it easily portable to any computer
+I took any effort to keep it easily portable to any UNIX system
 capable of true ANSI-C and having a straight 32-Bit architecture.
 It might even run on 16 and 64 Bit systems, but I didn't try yet.
 
@@ -81,6 +81,9 @@ the fastest C-based Forth-environment. This would have led to a lot of
 conflicts with much more important goals. We all have fast computers,
 haven't we?
 
+After all pfe isn't slow. But obviously it cannot compete with assembler
+implementations.
+
 
 Status
 ======
@@ -88,22 +91,26 @@ Status
 Did I achieve the above objectives? Some of them.
 I'll continue working on it.
 
-The system has undergone a two weeks review period now and there were
+The system has undergone a two month review period now and there were
 several quite obvious bugs fixed. While there surely are some more, they
 are not as obvious since the system passes several test programs, some
 of them rather sophisticated.
 
 Once you get the system running, you'll have
 
-	- all dpANS word sets.
+	- All dpANS word sets with the exception of the assembler
+	  hooks `CODE', `END-CODE' etc. Nothing else is missing.
 
-	- several more words provided for compatibility and convenience
+	- Several more words provided for compatibility and convenience.
 
-	- an interface to a text editor to edit plain text sources
+	- An interface to a text editor to edit plain text sources
 	  and the ability to include them.
 
-	- a word star lookalike block file editor to write
-	  source in the old style block format
+	- A word star lookalike block file editor to write
+	  source in the old style block format.
+
+	- A simple source level debugger -- maybe I should better
+	  say "single stepper".
 
 Thus you'll be able to edit, compile an run programs in a moderately
 comfortable way. For the final design of the development environment
@@ -156,28 +163,34 @@ keyboard quit key of your system (usually ^\).
 Documentation
 =============
 
-Currently there is none. Try to get the dpANS-document, which is an
-EXCELLENT REFERENCE for this system!
-You can ftp it at ftp.uu.net in the directory /vendor/minerva/x3j14.
+I started writing a man-page `pfe.1'. It is aimed to give you a start
+and to satisfy the "additional documentation requirements" mentioned
+in the dpANS document.
+
+For more information please try to get the dpANS-document, which is
+an EXCELLENT REFERENCE to this system!  You can (could?) ftp it at
+ftp.uu.net in the directory /vendor/minerva/x3j14.
 
 
 Acknowledgements
 ================
 
-I want to express my gratitude for inspiration taken from the following
-documents:
+I want to express my gratitude to the people who put their efforts in
+the precise descriptions found in these documents:
 
- - draft proposed American National Standard -- Programming Languages -- Forth
-   (X3J14 dpANS-5, January 30, 1993)
+ - draft proposed American National Standard -- Programming Languages
+   -- Forth (X3J14 dpANS-5, January 30, 1993)
 
  - FORTH-83 Standard (August 1983)
 
  - fig-FORTH Installation Manual -- Glossary, Model, Editor
    (Version 1.3, November 1980)
 
+These people gave me valuable hints to possible improvements, were
+patient enough to try the very first releases, made ports to machines
+I never saw myself and kept me from frustration:
 
-These people gave me valuable hints to possible improvements and were
-patient enough to try the very first releases:
-Lennert Benschop, Kevin Haddock, Giorgio Richelli, Marko Teiste.
+Lennert Benschop, Kevin Haddock, Giorgio Richelli, Marko Teiste,
+Sean Conner, Rob Hooft, Thomas Beierlein.
 
 Thank You.

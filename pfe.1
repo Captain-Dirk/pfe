@@ -37,9 +37,21 @@ for turning \fBpfe\fR into a commercial or share-ware product.
 \fIroxi.rz.fht-mannheim.de\fR, file:
 \fIpub/unix/languages/pfe-?.?.?.tar.gz\fR.
 
+.SS This manual
+This manual is not a complete technical description of the portable
+Forth environment since the draft proposed American National Standard
+(dpANS) on Forth is an excellent description of 90% of this system
+which can't be repeated here.
+
+The main purpose of this manual is to meet the "additional documentation
+requirements" specified in the dpANS, i.e. to document the environmental
+dependencies and the implementational options chosen in the portable
+Forth environment.
+
 .SH OPTIONS
 
-\fBpfe\fR recognizes the following command line options:
+Starting from your operating system's command interpreter \fBpfe\fR
+recognizes the following command line options:
 .IP "\fB-c\fR"
 Caps lock turned on initially.
 .IP "\fB-h\fR"
@@ -69,14 +81,86 @@ The defaults for these options are selectable at compile time and
 depend on your installation. The \fI-h\fR option shows the actual
 settings. Turn an option off by appending a '-' to the letter.
 
-.SH DESCRIPTION
+.SH INTRODUCTION TO FORTH
+This section is directed to the curious who try this package without
+deeper knowledge of Forth.  It tries to shortly point out some of the
+basic ideas of forth.
 
+.SS The Basic Ideas Of Forth
+
+Forth is a stack oriented, extensible programming language. Writing a
+program in Forth means extending the language such that finally a word
+or a small set of words in the language solves the given problem. In
+fact "word" is the technical term in Forth for variables, constants,
+subroutines -- for almost everything you type in -- except numbers.
+
+The typical approach to a programming problem using Forth is `bottom up'
+and interactive. It comes natural at the beginning of a development that
+words are written to solve very small sub-problems and that these
+words are put together to solve bigger parts of the problem and finally
+to the solution of the whole problem.
+
+At any time in the evolution of the program all parts can be tested
+individually by simply typing in the appropriate parameters and words.
+
+Being "stack oriented" means: The central data structure in Forth
+is a stack. Words expect their parameters on top of that stack and
+replace them by the results. It is neccessary in such a
+configuration to write the word that consumes the parameters following
+those parameters, i.e. to use postfix notation:
+
+        123 456 + 78 * .
+
+calculates (123+456)*78 and prints the result. In this example `+' and
+`*' are the "words" doing addition and multiplication, the numbers
+provide the parameters and `.' prints the result.
+
+Word names may contain any printable character with the exception of
+space. Space is used to separate words from each other. You can only
+use words that were defined before. These two simple rules and the
+postfix concept make the Forth Interpreter stunningly simple. There is
+no need for what makes other compilers difficult: lexical, syntactic
+and semantic analysis.
+
+When asking if Forth is an interpreted or compiled language you may
+get different answers. I believe -- at least for \fBpfe\fR -- the
+correct answer is: Interpreted.  But there are two different levels of
+interpretation and something called a "compiler" is in between of
+them. Other systems may be true compilers generating machine code.
+\fBpfe\fR is not such a true compiler.
+
+.SS The Outer Interpreter
+Any input to a Forth system -- wether from keyboard or from a file -- is
+processed by the outer interpreter. This interpreter does nothing else
+but reading space-seprarated tokens, distinguishing between numbers and
+words, putting numbers on the stack and executing words. The executed
+words do the processing on the numbers.
+
+.SS The Compiler
+When forming a new word by putting together the actions of existing
+words, the Forth system is said to be "compiling". While recently there
+are true compilers for Forth available, a traditional Forth system does
+nothing else but noting the addresses of all words to be executed in a
+list.
+
+Additionally the compiler can handle all sorts of control structures to
+make decisions and to loop in a convenient way.
+
+.SS The Inner Interpreter
+A word that was build by the compiler is executed by the inner
+interpreter. This inner interpreter doesn't need to read
+space-separated tokens from the input stream any more. This is already
+done by the compiler. All the inner interpreter has to do is call
+every word the compiler has noted in the list. Obviously a word is
+nothing but a kind of subroutine. Typically the inner interpreter is
+only a handful of machine code instructions.
+
+.SH DESCRIPTION
 To start \fBpfe\fR type \fBpfe\fR. Now you can interactively type in
 Forth commands. To finish \fBpfe\fR and return to the OS shell, type
 in \fBBYE\fR.
 
 .SS The Forth Command Line
-
 Basically \fBpfe\fR is case significant. You must enter built-in Forth
 words in all upper case. You can define words in lower or upper case
 at your option but \fIMyWord\fR and \fImyword\fR are two different
@@ -107,7 +191,6 @@ is possible the bell rings. This might have been disabled at compile
 time. Check your installation if it doesn't work.
 
 .SS Special Keys and Signals
-
 \fBpfe\fR puts the terminal in a kind of raw mode. All signals are
 handled by the program and most of them lead to the normal Forth error
 handling, i.e. the execution of a \fITHROW\fR which can be caught by a
@@ -271,10 +354,11 @@ buffer for \fIINCLUDED\fR.
 .SH FILES
 \fBpfe\fR relies heavily on termcap functions. If on your installation
 the keyboard doesn't work as described, please check if the function
-keys are described correctly in \fI/etc/termcap\fR
+keys are set up correctly in \fI/etc/termcap\fR
 
 .SH BUGS
-Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR.
+Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR, e.g. the
+text editor.
 
 .SH AUTHOR
 \fBpfe\fR was written 1993 by Dirk Uwe Zoller, Mannheim, Germany.

@@ -116,26 +116,9 @@ to SGI machines:
 HP-UX installation
 ==================
 
-Until recently pfe had no problem compiling and running on a
-HP 9000/730 with HP-UX A.09.01 A using the c89 compiler that comes
-with that system and the best optimization method `+O3'.
+The worst problems on HP-UX vanished after I found a bug in the
+termcap-stuff. This bug caused an access behind a malloc()ed block.
+Later malloc()-calls lead to a segmentation violation. Shame on me.
 
-For reasons beyond my comprehension, this environment suddenly
-causes nothing but trouble:
-
-	- It dies immediately when optimization +O3 is turned on.
-
-	- With c89 -g it runs but reports a SIGSEGV from inside
-	  a malloc()-call when invoking the block editor.
-
-	- Using #include <malloc.h> instead #include <stdlib.h>
-	  and -lmalloc was a cure to similar problems on other
-	  systems (IRIX) but didn't change anything on the HP.
-
-I don't know if the installation of that machine is somehow
-disturbed right now. I use it only casually.
-Using compiled with gcc 2.3.3 pfe still runs fine on it.
-
-Any hints from HP wizards are welcome.
-The error appears in 4ed.c function alloc_bufs().
-
+However for some reason the optimized code still doesn't work.
+You currently can't use -O.
