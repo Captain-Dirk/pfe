@@ -2,7 +2,7 @@
  * support.c ---	Subroutines for the Forth-System.
  * (duz 09Jul93)
  *
- * $Id: support.c,v 1.3 1998/03/21 11:20:24 duz Exp $
+ * $Id: support.c,v 1.4 1998/07/29 22:57:54 duz Exp $
  */
 
 #include "forth.h"
@@ -227,72 +227,89 @@ search (const char *p1, int u1, const char *p2, int u2)
 }
 
 static int
-do_match (const short *pattern, const char *string)
-/* match with a processed pattern, i.e. one without `\' escapes */
+in_char_set (char c, const char **pset)
 {
-  int c;
-
-  for (;;)
-    switch (c = *pattern++)
+  const char *p = *pset;
+  do
+    switch (*p)
       {
       case '\0':
-	return *string == '\0';
-      case -'*':
-	while (*string && !do_match (pattern, string))
-	  string++;
-	continue;
-      case -'?':
-	if (*string++)
-	  continue;
+	*pset = p;
 	return 0;
+      case '-':
+	{
+	  char a = p[-1];
+	  char b = p[1];
+	  if ((isdigit (a) && isdigit (b)) ||
+	      (isupper (a) && isupper (b)) ||
+	      (islower (a) && islower (b)))
+	    {
+	      ++p;
+	      if (a <= c && c <= b)
+		goto yes;
+	      break;
+	    }
+	}
       default:
-	if (*string++ == c)
-	  continue;
-	return 0;
+	if (*p++ == c)
+	  goto yes;
       }
+  while (*p != ']');
+  *pset = ++p;
+  return 0;
+
+ yes:
+  while (*p != ']')
+    if (*p == '\0')
+      {
+	*pset = p;
+	return 1;
+      }
+    else
+      ++p;
+  *pset = ++p;
+  return 1;
 }
 
 int
-match (const char *pattern, const char *string)
-/*
- * Match string against pattern.
- * Pattern knows wildcards `*' and `?' and `\' to escape a wildcard.
- */
+match (const char *p, const char *s)
 {
-  short buf[0x100], *p = buf;
-
-  /* preprocess pattern, remove `\' */
+  int c;
   for (;;)
-    {
-      int c = *(unsigned char *) pattern;
-
-      pattern++;
-      switch (c)
-	{
-	default:
-	  *p++ = c;
+    switch (c = *p++)
+      {
+      case '\\':
+	if (*p == '*' || *p == '?' || *p == '[')
+	  if (*s++ == *p++)
+	    continue;
+      default:
+	if (*s++ == c)
 	  continue;
-	case '\0':
-	  *p = 0;
-	  break;
-	case '?':
-	  *p++ = -'?';
+	return 0;
+      case '*':
+	while (*s && !match (p, s))
+	  s++;
+	continue;
+      case '?':
+	if (*s++)
 	  continue;
-	case '*':
-	  *p++ = -'*';
-	  continue;
-	case '\\':
-	  if (*pattern)
-	    *p++ = *pattern++;
-	  else
-	    *p++ = c;
-	  continue;
-	}
-      break;
-    }
-  /* match with preprocessed pattern */
-  return do_match (buf, string);
+	return 0;
+      case '[':
+	if (*p == '^')
+	  {
+	    ++p;
+	    if (!in_char_set (*s++, &p))
+	      continue;
+	  }
+	else
+	  if (in_char_set (*s++, &p))
+	    continue;
+	return 0;
+      case '\0':
+	return *s == '\0';
+      }
 }
+
 
 /************************************************************************/
 /* expanding file names with paths and extensions                       */
