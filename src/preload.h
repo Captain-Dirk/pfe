@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -65,6 +65,7 @@ enum				/* encoding the kind of definition */
   CI_def,			/*  immediate code definition */
   CS_def,			/*  immediate state smart words */
   SV_def,			/*  system variable */
+  SD_def,			/*  dictionary related system variable */
   SC_def,			/*  system constant */
   OC_def,			/*  ordinary constant */
   VO_def			/*  vocabulary */
@@ -75,6 +76,7 @@ enum				/* encoding the kind of definition */
 #define	CI(NM,PCODE)		{ "\101"NM, PCODE##_ }
 #define CS(NM,SEM)		{ "\102"NM, (pcode)&SEM##_semantics }
 #define	SV(NM,VAR)		{ "\103"NM, (pcode)&(VAR) }
-#define	SC(NM,VAR)		{ "\104"NM, (pcode)&(VAR) }
-#define	OC(NM,VAL)		{ "\105"NM, (pcode)(VAL) }
-#define	VO(NM,RUNTM)		{ "\106"NM, (pcode)(RUNTM) }
+#define	SD(NM,COMPONENT)	{ "\104"NM, (pcode)OFFSET_OF(Dict, COMPONENT) }
+#define	SC(NM,VAR)		{ "\105"NM, (pcode)&(VAR) }
+#define	OC(NM,VAL)		{ "\106"NM, (pcode)(VAL) }
+#define	VO(NM,RUNTM)		{ "\107"NM, (pcode)(RUNTM) }

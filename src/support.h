@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -98,23 +98,26 @@ void d_dot (dCell d);
 void dot_r (Cell n, int w);
 void dot (Cell n);
 
-/* i/o on standard input/output ============================================ */
+/* console i/o ============================================================= */
 
 code (standard_io);
 
-void outc (char c);
-void outs (char *s);
+void outc (char c);		/* these work on C-strings */
+void outs (char *s);		/* but adjust the OUT variable */
 int outf (char *s, ...);
-void type (char *s, Cell n);
+void type (char *s, Cell n);	/* this works with a Forth-string */
+
 code (type);			/* in core.c */
 code (space);			/* in core.c */
 code (cr);			/* in core.c */
 code (backspace);		/* in misc.c */
 code (bell);			/* in misc.c */
+
 void spaces (int n);
 code (spaces);			/* in core.c */
+
 void tab (int n);
-void dot_line (Cell n, Cell l);
+void dot_line (Cell blk, Cell line);
 int expect (char *p, Cell n);
 int accept (char *p, int n);
 int question_stop (void);
@@ -169,7 +172,7 @@ Wordl *word_list (void);
 void forget (char *above);
 
 int wl_hash (char *s, int l);
-char **thrwlw (Wordl *w);
+char **thread_with_latest (Wordl *w);
 char *latest (void);
 
 char *search_wordlist (char *nm, int l, Wordl *w);
@@ -202,7 +205,10 @@ code (forth);
 code (also);
 code (definitions);
 
-void dictionary_preload (void);
+uCell pfe_version_code (void);
+void preload_dictionary (void);
+long save_dictionary (Dict *d1, Dict *d2, char *fn);
+int reload_dictionary (char *fn, Dict *dict);
 
 /* inner and outer interpreter ============================================= */
 
@@ -222,9 +228,9 @@ void included (char *fn, int n);
 extern jmp_buf abort_dest;
 void do_abort (void);
 
-int catch (CFA xt);
-void (*throw) (int code, ...);	/* accepts -2 addr cnt */
-void abortq (char *fmt, ...);	/* accepts printf() like parameters */
+int cAtch (CFA xt);		/* catch is a keyword in C++ */
+extern void (*throw) (int code, ...); /* accepts -2 addr cnt */
+void abortq (char *fmt, ...);	/* accepts printf()-like parameters */
 
 code (question_comp);		/* in misc.c */
 code (question_exec);
@@ -236,11 +242,6 @@ code (question_stack);
 void question_pairs (Cell n);
 void question_file_open (File *f);
 
-long save_system (FILE *f);
-long load_system (FILE *f);
-long save (char *fn);
-long reload (char *fn);
-
-void cold (void);
+int initialize_system (void);
 
 #endif

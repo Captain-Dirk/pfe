@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -65,7 +65,7 @@ madd (dCell *a, Cell b)		/* add b to a */
 
   D3 (*a) = c += D3 (*a) + W1 (b); c >>= HALFCELL;
   D2 (*a) = c += D2 (*a) + W0 (b); c >>= HALFCELL;
-  D1 (*a) = c += D1 (*a);		 c >>= HALFCELL;
+  D1 (*a) = c += D1 (*a);	   c >>= HALFCELL;
   D0 (*a) = c += D0 (*a);
 }
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,21 +29,21 @@
  * (duz 28May93)
  */
 
-#include "sysdep.h"
-#include "syserr.h"
-#include "term.h"
-#include "lined.h"
-#include "forth.h"
-#include "support.h"
-
 #include <stdlib.h>
-#include <malloc.h>
+#include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
 
 #include <signal.h>
 #include <unistd.h>		/* alarm() */
+
+#include "sysdep.h"
+#include "syserr.h"
+#include "term.h"
+#include "lined.h"
+#include "forth.h"
+#include "support.h"
 
 
 typedef char line [64];
@@ -96,7 +96,7 @@ replace_lined =
 static int
 scr_changed (void)
 {
-  blk = (line *)block (sys.scr);
+  blk = (line *)block (SCR);
   return memcmp (blk, buf, sizeof (blck)) != 0;
 }
 
@@ -106,7 +106,7 @@ block_empty (char *p)
   int n;
 
   for (n = 64; n < BPBUF; n++)
-    if (p [n] != ' ' && isprint (p [n]))
+    if (p [n] != ' ' && printable (p [n]))
       return 0;
   return 1;
 }
@@ -121,7 +121,7 @@ static void
 scr_copy (int dst, int src)
 {
   block (src);
-  BLKF->n = dst;
+  BLOCK_FILE->n = dst;
   update_();
   save_buffers_();
 }
@@ -130,10 +130,11 @@ static void
 truncate_file (void)
 {
   int n;
-  for (n = BLKF->size; n; n--)
+
+  for (n = BLOCK_FILE->size; n; n--)
     if (!scr_empty (n - 1))
       break;
-  resize_file (BLKF, n * BPBUF);
+  resize_file (BLOCK_FILE, n * BPBUF);
 }
 
 static void
@@ -158,11 +159,11 @@ writebuf (void)
 {
   int dummy;
 
-  if (sys.scr != NOBLK && scr_changed ())
+  if (SCR != NOBLK && scr_changed ())
     {
       if (stamp_changed)
 	stamp_screen ();
-      blk = (line *)buffer (sys.scr, &dummy);
+      blk = (line *)buffer (SCR, &dummy);
       memcpy (blk, buf, sizeof (blck));
       update_();
       save_buffers_();
@@ -174,7 +175,7 @@ readbuf (int n)
 {
   blk = (line *)block (n);
   memcpy (buf, blk, sizeof (blck));
-  sys.scr = n;
+  SCR = n;
 }
 
 static void
@@ -190,12 +191,24 @@ changescr (int n)
  */
 
 static void
+cprintf (char *fmt, ...)
+{
+  char buf [0x200];
+  va_list p;
+
+  va_start (p, fmt);
+  vsprintf (buf, fmt, p);
+  va_end (p);
+  cputs (buf);
+}
+
+static void
 type_line (char *p, int n)
 {
   int i;
 
   for (i = 0; i < n; i++)
-    if (!isprint (p [i]))
+    if (!printable (p [i]))
       break;
   if (i < n)
     while (n--)
@@ -379,7 +392,7 @@ show_all_lines (int from)
 static void
 show_screen (void)
 {
-  setcursor (0, -11); cprintf ("%4u", (unsigned)sys.scr);
+  setcursor (0, -11); cprintf ("%4u", (unsigned)SCR);
   show_all_lines (0);
 }
 
@@ -448,7 +461,7 @@ show_frame (void)
   int i;
 
   setcursor ( 0, -16); cputs ("blk #");
-  setcursor ( 1, -16); cprintf ("%-10.10s", BLKF->name);
+  setcursor ( 1, -16); cprintf ("%-10.10s", BLOCK_FILE->name);
   setcursor ( 3, -16); cputs ("row  col");
   setcursor ( 5, -16); cputs ("hex");
   setcursor ( 7, -16); cputs ("find:");
@@ -663,10 +676,10 @@ inserts (void)
   int n;
 
   writebuf ();
-  for (n = BLKF->size; n > sys.scr; n--)
+  for (n = BLOCK_FILE->size; n > SCR; n--)
     if (!scr_empty (n - 1))
       break;
-  for (; n > sys.scr; n--)
+  for (; n > SCR; n--)
     scr_copy (n, n - 1);
   memset (buf, ' ', sizeof (blck));
   stamp_screen ();
@@ -679,15 +692,15 @@ deletes (void)
 {
   int n;
 
-  if ((!scr_empty (sys.scr) || !block_empty (buf [0]))
+  if ((!scr_empty (SCR) || !block_empty (buf [0]))
       && !yesno ("delete screen"))
     return 0;
   writebuf ();
-  for (n = sys.scr + 1; n < BLKF->size; n++)
+  for (n = SCR + 1; n < BLOCK_FILE->size; n++)
     scr_copy (n - 1, n);
-  memset (buffer (BLKF->size - 1, &n), ' ', BPBUF);
+  memset (buffer (BLOCK_FILE->size - 1, &n), ' ', BPBUF);
   update_();
-  readbuf (sys.scr);
+  readbuf (SCR);
   show_screen ();
   return 1;
 }
@@ -876,7 +889,7 @@ search_string (int prompt)
   n = &buf [row][col] + 1 - b;
   p = search (b + n, BPBUF - n, search_str, l);
   if (!p)
-    for (i = sys.scr + 1; i < BLKF->size; i++)
+    for (i = SCR + 1; i < BLOCK_FILE->size; i++)
       {
 	b = block (i);
 	p = search (b, BPBUF, search_str, l);
@@ -999,14 +1012,14 @@ do_ctlK (void)
       show_bottom_help (0, NULL);
       writebuf ();
       evaluate (buf [row], 64);
-      readbuf (sys.scr);
+      readbuf (SCR);
       show_all ();
       break;
     case 'B':
       show_bottom_help (0, NULL);
       writebuf ();
-      load (sys.scr);
-      readbuf (sys.scr);
+      load (SCR);
+      readbuf (SCR);
       show_all ();
       break;
     case 'F':
@@ -1014,13 +1027,13 @@ do_ctlK (void)
       writebuf ();
       truncate_file ();
       load (1);
-      readbuf (sys.scr);
+      readbuf (SCR);
       show_all ();
       break;
     case 'M':
       mark.row = row;
       mark.col = col;
-      mark.scr = sys.scr;
+      mark.scr = SCR;
       break;
     case 'R':
       memcpy (buf, blk, sizeof (blck));
@@ -1108,7 +1121,7 @@ do_ctlQ (void)
       show_screen ();
       break;
     case 'C':
-      changescr (BLKF->size - 1);
+      changescr (BLOCK_FILE->size - 1);
       show_screen ();
       break;
     case 'M':
@@ -1232,21 +1245,21 @@ do_key (char c)
 	bell ();
       break;
     case 'R'-'@':
-      if (sys.scr <= 0)
+      if (SCR <= 0)
 	{
 	  bell ();
 	  break;
 	}
-      changescr (sys.scr - 1);
+      changescr (SCR - 1);
       show_screen ();
       break;
     case 'C'-'@':
-      if (sys.scr == BLKF->size && !scr_changed ())
+      if (SCR == BLOCK_FILE->size && !scr_changed ())
 	{
 	  bell ();
 	  break;
 	}
-      changescr (sys.scr + 1);
+      changescr (SCR + 1);
       show_screen ();
       break;
     case 'U'-'@':
@@ -1329,7 +1342,7 @@ edit (int n, int r, int c)
 
   logn = getenv ("LOGNAME");
   strncpy (log_name, logn ? logn : LOGNAME, sizeof log_name);
-  switch (BLKF->mode)
+  switch (BLOCK_FILE->mode)
     {
     case FMODE_RO:
     case FMODE_ROB:
@@ -1361,7 +1374,7 @@ edit (int n, int r, int c)
       setcursor (row, col);
       key = getwskey ();
       if (caps)
-	key = caps_key (key);
+	key = change_case (key);
       if (do_key (key))
 	break;
       show_status ();

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -44,7 +44,7 @@
 #define COPY(X,Y)	(memcpy ((X), (Y), sizeof (X)))
 /* allocate N items of arbitrary type and assign the pointer to them to P */
 #define NEW(P,N)	((P) = malloc (sizeof *(P) * (N)))
-/* move from exec[] do beginning of structure: */
+/* return the byte offset of a given component to beginning of structure: */
 #define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
@@ -66,6 +66,8 @@
 
 /* useful shortcuts */
 
+#define	FLAG(X)		((X) ? TRUE : FALSE)
+
 #define BITSOF(X)	((int)(sizeof (X) * CHAR_BIT))
 #define CELLBITS	BITSOF (Cell)
 #define HALFCELL	(BITSOF (Cell) >> 1)
@@ -82,30 +84,21 @@
 #define DFALIGNED(P)	(((size_t)(P) & (DFLOAT_ALIGN - 1)) == 0)
 #define SFALIGNED(P)	(((size_t)(P) & (SFLOAT_ALIGN - 1)) == 0)
 
-#define PAD		((char *)sys.dp + MIN_HOLD)
+#define PAD		((char *)DP + MIN_HOLD)
 #define	DEPTH		(memtop.stk - sp)
-#define	COMMA(X)	(*(Cell *)sys.dp = (Cell)(X), INC (sys.dp, Cell))
-#define FCOMMA(F)	(*(double *)sys.dp = (F), INC (sys.dp, double))
+#define	COMMA(X)	(*(Cell *)DP = (Cell)(X), INC (DP, Cell))
+#define FCOMMA(F)	(*(double *)DP = (F), INC (DP, double))
 
 #define EXECUTE(X)	(w = (CFA)(X), (**w) ())
 
-#define	FLAG(X)		((X) ? TRUE : FALSE)
-#define IN		(sys.in)
-#define SRC		(IN.srcid)
-#define SRCF		((File *)SRC)
-#define BLKF		(IN.blkf)
-
-#define UDDOTR(UD,W,BUF)\
-	outs (str_ud_dot_r (UD, &(BUF) [sizeof (BUF)], W, sys.base))
-#define DDOTR(D,W,BUF)\
-	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, sys.base))
-#define DOT(N,BUF)\
-	outs (str_dot (N, &(BUF) [sizeof (BUF)], sys.base))
+#define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
+#define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))
+#define DOT(N,BUF)	outs (str_dot (N, &(BUF) [sizeof (BUF)], BASE))
 
 /* Given a Cell or dCell these macros access the half cell components of it: */
 
-#define	W0(X)		(((Cmap *)&(X))->hi)
-#define	W1(X)		(((Cmap *)&(X))->lo)
+#define	W0(X)		(((Cell_map *)&(X))->hi)
+#define	W1(X)		(((Cell_map *)&(X))->lo)
 
 #define	D0(X)		W0((X).hi)
 #define	D1(X)		W1((X).hi)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -67,7 +67,7 @@ typedef struct			/* "map" of a Cell */
 #else
 	hCell	lo, hi;
 #endif
-}	Cmap;
+}	Cell_map;
 
 /* data structures ======================================================== */
 
@@ -80,6 +80,7 @@ typedef pcode *CFA;		/* as compiled into :-definitions */
 typedef struct Head	Head;	/* pointer set comprising a definition */
 typedef struct Wordl	Wordl;	/* body of a word list */
 typedef struct File	File;	/* neccessary information about open files */
+typedef struct Dict	Dict;	/* a dictionary specification */
 typedef struct Input	Input;	/* an input source specification */
 typedef struct Iframe	Iframe;	/* a frame to save an input specification */
 typedef struct Except	Except;	/* an exception frame */
@@ -112,18 +113,18 @@ struct File			/* describes a file */
 
 struct Input			/* an input source specification */
 {
-	Cell	srcid;		/* SOURCE-ID */
-	File *	blkf;		/* which file is active? */
+	Cell	source_id;	/* SOURCE-ID */
+	File *	block_file;	/* which file is active? */
 	uCell	blk;		/* currently loaded block */
 	char	*tib;		/* points to TIB or to EVALUATED string */
-	uCell	ntib;		/* length of string in TIB */
-	uCell	in;		/* input parsing position */
+	uCell	number_tib;	/* #TIB, length of string in TIB */
+	uCell	to_in;		/* input parsing position */
 };
 
 struct Iframe			/* a frame to save an input specification */
 {
 	Cell	magic;
-	Input	in;
+	Input	input;
 	Iframe *prev;
 };
 
@@ -139,7 +140,7 @@ struct Except
 
 struct memory			/* contains memory-map, one of lo/hi */
 {				/* each start/end of: */
-	Byte	*pfa;		/*  dictionary */
+	Byte	*dict;		/*  dictionary */
 	Cell	*stack;		/*  data stack */
 	double	*fstack;	/*  floating point stack */
 	CFA *	*rstack;	/*  return stack */
@@ -151,10 +152,25 @@ struct memory			/* contains memory-map, one of lo/hi */
 
 struct memsiz			/* size of allocated memory areas */
 {				/* in items of type stored there */
-	uCell	pfa,	stack,
+	uCell	dict,	stack,
 		fstack,	rstack,
 		pocket,	tib,
 		history,files;
+};
+
+struct Dict			/* all system variables needed */
+{				/* to describe a dictionary */
+	Byte *	dp;		/* actual top of the dictionary */
+	Byte *	fence;		/* can't forget below that address */
+	char *	last;		/* NFA of most recently CREATEd header */
+	Wordl *	voc_link;	/* link to chained word lists */
+	Wordl *	context [ORDER_LEN]; /* dictionary search order */
+	Wordl *	only;		/* ONLY is always searched */
+	Wordl *	current;	/* points to vocabulary in extension */
+	Wordl *	forth;		/* points to body of FORTH vocabulary */
+	CFA	application;	/* word to run initially or 0 */
+	char *	hld;		/* auxiliary pointer for number output */
+	Cell	dpl;		/* position of input decimal point */
 };
 
 struct sysvar			/* all FORTH system variables */
@@ -167,11 +183,11 @@ struct sysvar			/* all FORTH system variables */
 #else
 	CFA **  r0;		/* base of return stack pointer */
 #endif
-	Input	in;		/* active input source, full specification */
-	Input	err;		/* input specification when error occurred */
-	Flag	lower_case;	/* do toupper() before dictionary search */
+	Dict   *dict;		/* the actually used dictionary */
+	Input	input;		/* active input source, full specification */
+	Input	input_err;	/* input specification when error occurred */
 	Iframe *saved_input;	/* links to chain of saved input specs */
-	Except *catch;		/* links to chain of CATCHed words */
+	Except *cAtch;		/* links to chain of CATCHed words */
 	uCell	span;		/* char count of last EXPECT */
 	uCell	scr;		/* latest LISTed block number */
 	Cell	out;		/* current output column on screen */
@@ -180,17 +196,7 @@ struct sysvar			/* all FORTH system variables */
 	char	(*local) [32];	/* names of locals in current def. */
 	Cell *	csp;		/* compiler security, saves sp here */
 	uCell	base;		/* of number i/o conversion */
-	Cell	dpl;		/* position of input decimal point */
-	char *	hld;		/* auxiliary pointer for number output */
-	Cell	fprec;		/* floating point output precision */
-	Byte *	dp;		/* actual top of the dictionary */
-	Byte *	fence;		/* can't forget below that PFA */
-	char *	last;		/* NFA of most recently CREATEd header */
-	Wordl *	voclk;		/* link to chained word lists */
-	Wordl *	context [ORDER_LEN]; /* dictionary search order */
-	Wordl *	only;		/* ONLY is always searched */
-	Wordl *	current;	/* points to vocabulary in extension */
-	Wordl *	forth;		/* points to body of FORTH vocabulary */
+	Cell	precision;	/* floating point output precision */
 
 #if defined(AIX3) && !defined(__GNUC__)
 	/* avoid "internal compiler error" from AIX 3.2 cc compiler */
@@ -204,12 +210,49 @@ struct sysvar			/* all FORTH system variables */
 	CFA	expect;		/* executed by EXPECT */
 	CFA	type;		/* executed by TYPE */
 #endif
+	Flag	lower_case;	/* do toupper() before dictionary search */
 	Cell	redefined_msg;	/* no `"xxx" is redefined' msg if false */
+	Cell	reset_order;	/* if true: reset search order on ABORT */
+
 	File *	stdIn;		/* C-library standard files */
 	File *	stdOut;		/* mapped to Forth-files */
 	File *	stdErr;
 	uCell	more;		/* for a more-like effect */
 	uCell	lines;
 };
+
+/* Shortcuts for easier access of some system variables: */
+
+#define DP		(sys.dict->dp)
+#define FENCE		(sys.dict->fence)
+#define LAST		(sys.dict->last)
+#define VOC_LINK	(sys.dict->voc_link)
+#define CONTEXT		(sys.dict->context)
+#define ONLY		(sys.dict->only)
+#define CURRENT		(sys.dict->current)
+#define FORTH		(sys.dict->forth)
+#define APPLICATION	(sys.dict->application)
+#define HLD		(sys.dict->hld)
+#define DPL		(sys.dict->dpl)
+
+#define SOURCE_ID	(sys.input.source_id)
+#define SOURCE_FILE	((File *)SOURCE_ID)
+#define BLOCK_FILE	(sys.input.block_file)
+#define BLK		(sys.input.blk)
+#define TIB		(sys.input.tib)
+#define NUMBER_TIB	(sys.input.number_tib)
+#define TO_IN		(sys.input.to_in)
+
+#define SPAN		(sys.span)
+#define SCR		(sys.scr)
+#define OUT		(sys.out)
+#define STATE		(sys.state)
+#define CSP		(sys.csp)
+#define BASE		(sys.base)
+#define PRECISION	(sys.precision)
+
+#define LOWER_CASE	(sys.lower_case)
+#define REDEFINED_MSG	(sys.redefined_msg)
+#define RESET_ORDER	(sys.reset_order)
 
 #endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -70,7 +70,7 @@ COMPILES (compile, postpone_execution,
 void
 vocabulary_runtime (void)
 {
-  sys.context [0] = (Wordl *)(w + 1);
+  CONTEXT [0] = (Wordl *)(w + 1);
 }
 
 Code (vocabulary)		/* VOCABULARY */
@@ -90,25 +90,25 @@ code (else_execution);		/* BRANCH */
 code (backward_mark)		/* <MARK */
 {
   question_comp_();
-  *--sp = (Cell)sys.dp;
+  *--sp = (Cell)DP;
 }
 
 code (backward_resolve)		/* <RESOLVE */
 {
   question_comp_();
-  COMMA ((char *)*sp++ - (char *)sys.dp);
+  COMMA ((char *)*sp++ - (char *)DP);
 }
 
 code (forward_mark)		/* MARK> */
 {
   backward_mark_();
-  INC (sys.dp, Cell);
+  INC (DP, Cell);
 }
 
 code (forward_resolve)		/* RESOLVE> */
 {
   question_comp_();
-  *(Cell *)*sp = (char *)sys.dp - (char *)*sp;
+  *(Cell *)*sp = (char *)DP - (char *)*sp;
   sp++;
 }
 
@@ -130,7 +130,7 @@ Code (k)			/* K (3rd loop index) */
 
 Code (octal)			/* OCTAL */
 {
-  sys.base = 8;
+  BASE = 8;
 }
 
 Code (s_p_fetch)		/* SP@ */
@@ -205,8 +205,8 @@ Code (seal)			/* SEAL */
 {
   Wordl **w;
 
-  for (w = sys.context; w <= &sys.only; w++)
-    if (*w == sys.only)
+  for (w = CONTEXT; w <= &ONLY; w++)
+    if (*w == ONLY)
       w = NULL;
 }
 
@@ -264,10 +264,10 @@ LISTWORDS (forth_83) =
   CO ("<RESOLVE",	backward_resolve),
   CO ("MARK>",		forward_mark),
   CO ("RESOLVE>",	forward_resolve),
-  CO ("BRANCH",		if_execution),
-  CO ("?BRANCH",	else_execution),
-  SV ("CONTEXT",	sys.context),
-  SV ("CURRENT",	sys.current),
+  CO ("BRANCH",		else_execution),
+  CO ("?BRANCH",	if_execution),
+  SD ("CONTEXT",	context),
+  SD ("CURRENT",	current),
   /* FORTH-83 controlled reference words */
   CI ("-->",		next_block),
   CO ("INTERPRET",	interpret),
@@ -280,7 +280,7 @@ LISTWORDS (forth_83) =
   CO ("><",		byte_swap),
   CO (">MOVE<",		byte_swap_move),
   CO ("**",		power),
-  SV ("DPL",		sys.dpl),
+  SD ("DPL",		dpl),
   /* FORTH-83 Search order specification and control */
   CO ("SEAL",		seal),
   /* FORTH-83 definition field address conversion operators */

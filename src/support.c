@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -39,17 +39,24 @@
 #include "compiler.h"
 #include "dblsub.h"
 
-#include <stdarg.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include <stdarg.h>
 #include <errno.h>
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
+#include <stdio.h>
 
 #include <signal.h>
 #include <unistd.h>
 
+
+Cell
+aligned (Cell n)
+{
+  while (!ALIGNED (n)) n++;
+  return n;
+}
 
 /*****************************************************************************/
 /* miscellaneous execution semantics and runtimes			     */
@@ -61,6 +68,12 @@ void
 sysvar_runtime (void)
 {
   *--sp = *(Cell *)(w + 1);
+}
+
+void
+dictvar_runtime (void)
+{
+  *--sp = *(Cell *)((char *)sys.dict + **(Cell **)(w + 1));
 }
 
 void
@@ -253,7 +266,7 @@ dig2num (Byte c, uCell *n, uCell base)
     c -= '0';
   else
     {
-      if (sys.lower_case)
+      if (LOWER_CASE)
 	c = toupper (c);
       if (c < 'A')
 	return FALSE;
@@ -261,7 +274,7 @@ dig2num (Byte c, uCell *n, uCell base)
 	c -= 'A' - ('9' - '0' + 1);
       else
 	{
-	  if (sys.lower_case || c < 'a')
+	  if (LOWER_CASE || c < 'a')
 	    return FALSE;
 	  c -= 'a' - ('9' - '0' + 1) - ('Z' - 'A' + 1);
 	}
@@ -281,9 +294,9 @@ num2dig (uCell n)		/* make digit */
 void
 hold (char c)			/* insert into pictured numeric output string*/
 {
-  if (sys.hld <= (char *)sys.dp)
+  if (HLD <= (char *)DP)
     throw (THROW_PICNUM_OVER);
-  *--sys.hld = c;
+  *--HLD = c;
 }
 
 char *
@@ -295,8 +308,8 @@ to_number (char *p, uCell *n, udCell *d, uCell base)
       if (!dig2num (*p, &c, base))
 	break;
       u_d_mul (d, base, c);
-      if (sys.dpl >= 0)
-	sys.dpl++;
+      if (DPL >= 0)
+	DPL++;
     }
   return p;
 }
@@ -333,13 +346,13 @@ number_question (char *p, uCell n, dCell *d)
       break;
     }
   if (base == 0)
-    base = sys.base;
+    base = BASE;
   d->lo = d->hi = 0;
-  sys.dpl = -1;
+  DPL = -1;
   p = to_number (p, &n, (udCell *)d, base);
   if (n == 0) goto happy;
   if (*p != '.') return 0;
-  sys.dpl = 0; p++; n--;
+  DPL = 0; p++; n--;
   p = to_number (p, &n, (udCell *)d, base);
   if (n != 0) return 0;
  happy:
@@ -361,7 +374,7 @@ to_float (char *p, Cell n, double *f)
       return TRUE;
     }
   store_asciiz (p, n, buf, sizeof buf);
-  if (sys.lower_case)
+  if (LOWER_CASE)
     to_upper (buf, n);
   q = strrchr (buf, 'D');
   if (q) *q = 'E';
@@ -433,8 +446,9 @@ str_dot (Cell n, char *p, int base)
 
 
 /*****************************************************************************/
-/* i/o on standard input/output						     */
+/* console i/o								     */
 /*****************************************************************************/
+
 
 /* output adjusting the OUT variable */
 
@@ -445,7 +459,7 @@ outc (char c)			/* emit single character */
 
   cputc (c);
   wherexy (&x, &y);
-  sys.out = x;
+  OUT = x;
 }
 
 void
@@ -455,7 +469,7 @@ outs (char *s)			/* type a string */
 
   cputs (s);
   wherexy (&x, &y);
-  sys.out = x;
+  OUT = x;
 }
 
 int
@@ -481,7 +495,7 @@ type (char *s, Cell n)		/* TYPE counted string to terminal */
     _cputc (*s++);
   fflush (stdout);
   wherexy (&x, &y);
-  sys.out = x;
+  OUT = x;
 }
 
 void
@@ -493,13 +507,13 @@ spaces (int n)
     _cputc (' ');
   fflush (stdout);
   wherexy (&x, &y);
-  sys.out = x;
+  OUT = x;
 }
 
 void
 tab (int n)
 {
-  spaces (n - sys.out % n);
+  spaces (n - OUT % n);
 }
 
 void
@@ -535,7 +549,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 	    {
 	      p [i++] = ' ';
 	      space_();
-	      if (sys.out % 8 == 0)
+	      if (OUT % 8 == 0)
 		break;
 	    }
 	  continue;
@@ -556,7 +570,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 	}
     }
  fin: p [i] = 0;
-  sys.span = i;
+  SPAN = i;
   return i;
 }
 
@@ -924,14 +938,14 @@ systemf (char *s, ...)		/* issue a system() call after formatting */
 
 code (query)
 {
-  IN.srcid = 0;
-  IN.blk = 0;
-  IN.in = 0;
-  IN.tib = membot.tib;
-  IN.ntib = option.noterm
-    ? expect (IN.tib, TIB_SIZE)
-    : accept (IN.tib, TIB_SIZE);
-  sys.span = IN.ntib;
+  SOURCE_ID = 0;
+  BLK = 0;
+  TO_IN = 0;
+  TIB = membot.tib;
+  NUMBER_TIB = option.noterm
+    ? expect (TIB, TIB_SIZE)
+    : accept (TIB, TIB_SIZE);
+  SPAN = NUMBER_TIB;
 }
 
 /* 2. read from text-file */
@@ -941,13 +955,13 @@ next_line (void)
 {
   Cell ior;
 
-  SRCF->len = sizeof SRCF->buffer;
-  if (!read_line (SRCF->buffer, &SRCF->len, SRCF, &ior))
+  SOURCE_FILE->len = sizeof SOURCE_FILE->buffer;
+  if (!read_line (SOURCE_FILE->buffer, &SOURCE_FILE->len, SOURCE_FILE, &ior))
     return 0;
-  IN.tib = SRCF->buffer;
-  IN.ntib = SRCF->len;
-  IN.blk = 0;
-  IN.in = 0;
+  TIB = SOURCE_FILE->buffer;
+  NUMBER_TIB = SOURCE_FILE->len;
+  BLK = 0;
+  TO_IN = 0;
   return 1;
 }
 
@@ -968,12 +982,12 @@ use_block_file (char *name, int len)
   f = open_file (fn, strlen (fn), mode + FMODE_BIN);
   if (f == NULL)
     return FALSE;
-  if (BLKF)
+  if (BLOCK_FILE)
     {
       save_buffers_();
-      close_file (BLKF);
+      close_file (BLOCK_FILE);
     }
-  BLKF = f;
+  BLOCK_FILE = f;
   return TRUE;
 }
 
@@ -1017,7 +1031,7 @@ buffer (uCell n, int *reload)
 {
   File *f;
 
-  f = BLKF;
+  f = BLOCK_FILE;
   if (f->n != n)
     {
       if (f->updated)
@@ -1038,7 +1052,7 @@ block (uCell n)
 
   p = buffer (n, &reload);
   if (reload)
-    read_write (BLKF, p, n, TRUE);
+    read_write (BLOCK_FILE, p, n, TRUE);
   return p;
 }
 
@@ -1047,27 +1061,27 @@ block (uCell n)
 void
 source (char **p, int *n)
 {
-  switch (SRC)
+  switch (SOURCE_ID)
     {
     case -1:			/* string from EVALUATE */
-      *p = IN.tib;
-      *n = IN.ntib;
+      *p = TIB;
+      *n = NUMBER_TIB;
       break;
     case 0:			/* string from QUERY or BLOCK */
-      if (IN.blk)
+      if (BLK)
 	{
-	  *p = block (IN.blk);
+	  *p = block (BLK);
 	  *n = BPBUF;
 	}
       else
 	{
-	  *p = IN.tib;
-	  *n = IN.ntib;
+	  *p = TIB;
+	  *n = NUMBER_TIB;
 	}
       break;
     default:			/* source line from text file */
-      *p = SRCF->buffer;
-      *n = SRCF->len;
+      *p = SOURCE_FILE->buffer;
+      *n = SOURCE_FILE->len;
     }
 }
 
@@ -1076,7 +1090,7 @@ save_input (void *p)
 {
   DEC (p, Iframe);
   ((Iframe *)p)->magic = INPUT_MAGIC;
-  ((Iframe *)p)->in = IN;
+  ((Iframe *)p)->input = sys.input;
   ((Iframe *)p)->prev = sys.saved_input;
   sys.saved_input = (Iframe *)p;
   return p;
@@ -1087,7 +1101,7 @@ restore_input (void *p)
 {
   if (((Iframe *)p)->magic != INPUT_MAGIC)
     throw (THROW_ARG_TYPE);
-  IN = ((Iframe *)p)->in;
+  sys.input = ((Iframe *)p)->input;
   sys.saved_input = ((Iframe *)p)->prev;
   INC (p, Iframe);
   return p;
@@ -1096,15 +1110,15 @@ restore_input (void *p)
 int
 refill (void)
 {
-  switch (SRC)
+  switch (SOURCE_ID)
     {
     case -1:
       return 0;
     case 0:
-      if (IN.blk)
+      if (BLK)
 	{
-	  IN.blk++;
-	  IN.in = 0;
+	  BLK++;
+	  TO_IN = 0;
 	}
       else
 	query_();
@@ -1121,15 +1135,15 @@ parse (char del, char **p, uCell *l)
   int i, n;
 
   source (&q, &n);
-  q += IN.in;
-  n -= IN.in;
+  q += TO_IN;
+  n -= TO_IN;
   for (i = 0; i < n && q [i] != del; i++);
   *p = q;
   *l = i;
-  IN.in += i;
+  TO_IN += i;
   if (i == n)
     return 0;
-  IN.in++;
+  TO_IN++;
   return 1;
 }
 
@@ -1140,541 +1154,21 @@ word (char del)			/* action of WORD callable from C functions */
   int n, i;
 
   source (&q, &n);
-  q += IN.in;
-  n -= IN.in;
+  q += TO_IN;
+  n -= TO_IN;
   for (i = 0; i < n && *q == del; i++)
     q++;
   n -= i;
-  IN.in += i;
-  p = (char *)sys.dp + 1;
+  TO_IN += i;
+  p = (char *)DP + 1;
   for (i = 0; i < n && *q != del; i++)
     *p++ = *q++;
-  IN.in += i + (i < n);
+  TO_IN += i + (i < n);
   *p = '\0';
-  *sys.dp = i;
-  return (char *)sys.dp;
+  *DP = i;
+  return (char *)DP;
 }
 
-
-/*****************************************************************************/
-/* dictionary and words lists						     */
-/*****************************************************************************/
-
-/* word list and forget */
-
-Wordl *
-word_list (void)
-/* create a word list in the dictionary */
-{
-  Wordl *w = (Wordl *)sys.dp;
-  INC (sys.dp, Wordl);
-  ZERO (w->thread);
-  w->prev = sys.voclk;
-  sys.voclk = w;
-  return w;
-}
-
-void
-forget (char *above)
-{
-  Wordl *wl;
-
-  if ((Byte *)above < sys.fence)
-    throw (THROW_INVALID_FORGET);
-  for (wl = sys.voclk; wl != NULL; wl = wl->prev)
-    {
-      char **p = wl->thread;
-      int i;
-      for (i = THREADS; --i >= 0; p++)
-	while (*p >= (char *)above)
-	  *p = *name_to_link (*p);
-    }
-  /* unchain word lists above above */
-  while (sys.voclk >= (Wordl *)above)
-    sys.voclk = sys.voclk->prev;
-  sys.dp = (Byte *)above;
-  if (sys.current >= (Wordl *)above)
-    throw (THROW_CURRENT_DELETED);
-}
-
-/* A vocabulary is organized as a mixture between hash-table and linked list.
- * (This is a practice you can observe in several systems.)
- * It works like this: Given a name, first a hash-code is generated. This
- * hash-code selects one of several linked lists called threads.
- * The hooks to these threads are stored in a table.
- * The body of a WORDLIST is essentially such an array of pointers to threads,
- * where in FIG-Forth it was just a pointer to the one and only linked list
- * a VOCABULARY consits of in these systems.
- */
-
-int
-wl_hash (char *s, int l)
-/* s string, l length of string, returns hash-code for that name */
-{
-  int n = *s++ - '@';
-
-  while (--l > 0)
-    n = n * 37 + *s++ - '@';
-  return n & (THREADS - 1);
-}
-
-/* If we want to traverse a WORDLIST in it's entirety, we must follow all
- * threads simultaneously. The following definition eases this by locating
- * the thread with the hook pointing to the highest memory location, assuming
- * that this thread contains the latest definition entered in the given
- * WORDLIST. For usage refer to the definition of WORDS.
- */
-
-char **
-thrwlw (Wordl *w)
-/* find the thread with the latest word in the given word list */
-{
-  int n = THREADS;
-  char **p, **s = w->thread;
-
-  for (p = s++; --n; s++)
-    if (*s > *p)
-      p = s;
-  return p;
-}
-
-char *				/* return the NFA of the latest */
-latest (void)			/* definition in the CURRENT WORDLIST */
-{
-  return *thrwlw (sys.current);
-}
-
-/* search a header */
-
-static char *
-search_thread (char *nm, int l, char *t)
-{
-  char name [32];
-
-  if (l > 31)
-    return NULL;
-  memcpy (name, nm, l);
-  if (sys.lower_case)
-    to_upper (name, l);
-  while (t)
-    {
-      if ((*t & 0x3F) == l && strncmp (name, t + 1, l) == 0)
-	break;
-      t = *name_to_link (t);
-    }
-  return t;
-}
-
-char *
-search_wordlist (char *nm, int l, Wordl *w)
-{
-  return search_thread (nm, l, w->thread [wl_hash (nm, l)]);
-}
-
-char *
-find (char *nm, int l)
-/* search all word lists in the search order for name, return NFA */
-{
-  Wordl **p, **q;
-  char *w = NULL;
-  int n = wl_hash (nm, l);
-
-  for (p = sys.context; !w && p <= &sys.only; p++)
-    {
-      if (!*p) continue;
-      for (q = sys.context; *q != *p; q++);
-      if (q != p) continue;
-      w = search_thread (nm, l, (*p)->thread [n]);
-    }
-  return w;
-}
-
-char *
-tick (CFA *xt)			/* tick next word, store CFA, */
-{				/* return count byte of name field */
-  char *p;			/* (to detect immediacy) */
-
-  p = word (' ');
-  p = find ((char *)p + 1, *(Byte *)p);
-  if (!p) throw (THROW_UNDEFINED);
-  *xt = name_from (p);
-  return p;
-}
-
-/* create a header */
-
-Cell
-aligned (Cell n)
-{
-  while (!ALIGNED (n)) n++;
-  return n;
-}
-
-char *
-alloc_string (char *s, int len)
-/* writes counted string into dictionary, returns address */
-{
-  char *p = (char *)sys.dp;
-
-  if (len >= (1 << CHAR_BIT))
-    throw (THROW_ARG_TYPE);
-  *sys.dp++ = len;		/* store count byte */
-  while (--len >= 0)		/* store string */
-    *sys.dp++ = (Byte)*s++;
-  align_();
-  return p;
-}
-
-char *
-alloc_parsed_string (char del)
-{
-  char *p;
-  uCell n;
-
-  parse (del, &p, &n);
-  return alloc_string (p, (int)n);
-}
-
-static void			/* written to cfa by make_head() */
-illegal_xt (void)		/* to give an error msg when calling */
-{				/* a word without execution semantics */
-  throw (THROW_INVALID_NAME);
-}
-
-static Head *
-make_head (char *name, int count, char **nfa, Wordl *wid)
-/* make a new dictionary entry in the word list identified by wid */
-{
-  Head *h;
-  int hc;
-
-  if (count == 0)
-    throw (THROW_ZERO_NAME);
-  if (count > 0x1F)
-    throw (THROW_NAME_TOO_LONG);
-  if (sys.redefined_msg && find (name, count))
-    outf ("\"%.*s\" is redefined\n", count, name);
-  *nfa = sys.last = alloc_string (name, count);
-  if (sys.lower_case)
-    to_upper (*nfa + 1, *(Byte *)*nfa);
-  **nfa |= 0x80;
-  hc = wl_hash (name, count);
-  h = (Head *)sys.dp;
-  INC (sys.dp, Head);
-  h->link = wid->thread [hc];
-  wid->thread [hc] = *nfa;
-  h->aux = illegal_xt;
-  h->cfa = illegal_xt;
-  return h;
-}
-
-void
-header (pcode cfa, char flags)
-{
-  char *p = word (' ');
-  make_head (p + 1, *(Byte *)p, &p, sys.current)->cfa = cfa;
-  *p |= flags;
-}
-
-/* navigation in the header */
-
-char **
-name_to_link (char *p)
-{
-  p += 1 + (*p & 0x1F);
-  while (!ALIGNED (p)) p++;
-  return (char **)p;
-}
-
-char *
-link_to_name (char **l)
-/* scan backward for count byte preceeding name of definition */
-{
-  char *p = (char *)l;
-  int n;
-
-  for (n = 0; *--p == '\0'; n++)
-    if (n > 3)
-      return NULL;
-  for (n = 0; n < 32; n++, p--)
-    {
-      if (*p & 0x80 && (*p & 0x1F) == n)
-	return p;
-      if (!isprint (*p))
-	return NULL;
-    }
-  return NULL;
-}
-
-Semant *			/* I don't like this either. */
-to_semant (CFA cfa)
-{
-#define TO_SEMANT(CFA,ELEMENT) \
-  ((Semant *)((char *)CFA - OFFSET_OF (Semant, ELEMENT)))
-  Semant *s;
-
-  s = TO_SEMANT (cfa, exec [0]);
-  if (s->magic == SEMANT_MAGIC)
-    return s;
-  s = TO_SEMANT (cfa, exec [1]);
-  if (s->magic == SEMANT_MAGIC)
-    return s;
-  return NULL;
-#undef TO_SEMANT
-}
-
-CFA
-link_from (char **lnk)
-{
-  return (CFA)((void **)lnk + 2);
-}
-
-char **
-to_link (CFA cfa)
-{
-  Semant *s = to_semant (cfa);
-  return s ? name_to_link (s->name)
-           : (char **)cfa - 2;
-}
-
-CFA
-name_from (char *p)
-{
-  return link_from (name_to_link (p));
-}
-
-char *
-to_name (CFA c)
-{
-  return link_to_name (to_link (c));
-}
-
-CFA
-runtime (void)
-{
-  return name_from (sys.last);
-}
-
-void
-dot_name (char *nfa)
-{
-  int len;
-
-  if (!nfa || !(*nfa & 0x80))
-    {
-      outs ("<\?\?\?> ");
-      return;
-    }
-  len = *nfa++ & 0x1F;
-  type (nfa, len);
-  space_();
-}
-
-/* completion of word against dictionary */
-
-static char *
-search_incomplete (char *name, int len, Wordl *w)
-/* traverses the entire given wordlist to find a matching word */
-/* caution: clobbers *w. This is needed to be able to continue searching. */
-{
-  char **t, *s;
-
-  for (t = thrwlw (w); *t; t = thrwlw (w))
-    {
-      s = *t;
-      *t = *name_to_link (*t);
-      if ((*s & 0x1F) >= len && strncmp (s + 1, name, len) == 0)
-	return s;
-    }
-  return NULL;
-}
-
-static int
-complete_word (char *in, int len, char *out)
-{
-  Wordl	w, **p, **q;
-  char	*s, *t;			/* no, s and m are NOT used uninitialized */
-  int	n, m, cnt = 0;
-
-  for (p = sys.context; p <= &sys.only; p++)
-    {
-      if (!*p) continue;
-      for (q = sys.context; *q != *p; q++);
-      if (q != p) continue;
-      for (w = **p; (t = search_incomplete (in, len, &w)); cnt++)
-	if (cnt == 0)
-	  {
-	    s = t + 1;
-	    m = *t & 0x1F;
-	  }
-	else
-	  {
-	    ++t;
-	    for (n = 0; n < m; n++)
-	      if (s [n] != t [n])
-		break;
-	    m = n;
-	  }
-    }
-  if (cnt)
-    store_asciiz (s, m, out, 32);
-  return cnt;
-}
-
-int
-complete_dictionary (char *in, char *out)
-{
-  char *lw, buf [32];
-  int n;
-
-  lw = strrchr (in, ' ');
-  if (lw)
-    lw++;
-  else
-    lw = in;
-  memcpy (out, in, lw - in);
-  to_upper (lw, strlen (lw));
-  n = complete_word (lw, strlen (lw), buf);
-  strcpy (&out [lw - in], buf);
-  return n;
-}
-
-/* load a list of words into the dictionary */
-
-static uCell finger_print;	/* identifies the system */
-
-static int
-load_words (struct words *wl, Wordl *wid)
-{
-  struct word *w = wl->w;
-  Head *h;
-  char *nfa;
-  uCell fp = finger_print;
-  int i;
-
-  for (i = wl->n; --i >= 0; w++)
-    {
-      h = make_head (w->name + 1, strlen (w->name + 1), &nfa, wid);
-      h->aux = illegal_xt;
-      switch (*(Byte *)w->name)
-	{
-	case CS_def:
-	  *nfa |= IMMEDIATE;
-	  h->aux = w->ptr;
-	  h->cfa = ((Semant *)w->ptr)->comp;
-	  ((Semant *)w->ptr)->name = nfa;
-	  break;
-	case CI_def:
-	  *nfa |= IMMEDIATE;
-	case CO_def:
-	  h->cfa = (pcode)w->ptr;
-	  break;
-	case SV_def:
-	  h->cfa = sysvar_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case SC_def:
-	  h->cfa = sysconst_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case OC_def:
-	  h->cfa = constant_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case VO_def:
-	  h->cfa = (pcode)w->ptr;
-	  word_list ();
-	  break;
-	}
-      fp = fp * 37 + (uCell)h->cfa * 7 + (uCell)&h->cfa;
-    }
-  finger_print = fp;
-#if DEBUG
-  if (option.debug)
-    outf ("preloaded %3d words of %s\n",
-	  wl->n, wl->name);
-#endif
-  return wl->n;
-}
-
-#if DEBUG
-static void
-word_list_statistics (Wordl *w, int *n)
-{
-  char *thread [THREADS];
-  int i;
-
-  COPY (thread, w->thread);
-  for (i = 0; i < THREADS; i++)
-    for (n [i] = 0; thread [i]; n [i]++)
-      thread [i] = *name_to_link (thread [i]);
-}
-#endif
-
-void
-dictionary_preload (void)
-{
-  extern struct words
-    core_words,		block_words,
-    double_words,	exception_words,
-    facility_words,	file_words,
-    floating_words,	locals_words,
-    memory_words,	toolkit_words,
-    search_words,	string_words,
-    forth_83_words,	lpf83_words,
-    misc_words,		debug_words;
-  static struct words *set [] =
-    {
-      &core_words,	&block_words,
-      &double_words,	&exception_words,
-      &facility_words,	&file_words,
-      &floating_words,	&locals_words,
-      &memory_words,	&toolkit_words,
-      /*&search_words,*/&string_words,
-      &forth_83_words,	&lpf83_words,
-      &misc_words,	&debug_words
-    };
-  Wordl only;			/* scratch ONLY word list */
-  char *nfa;			/* to find the real ONLY and FORTH */
-  int i, sum;
-
-  finger_print = 0;
-  memset (membot.pfa, 0, memsiz.pfa);
-  sys.dp = membot.pfa;
-
-  memset (&only, 0, sizeof only);
-  sum = load_words (&search_words, &only);
-
-  /* copy scratch ONLY and FORTH to real ONLY and FORTH: */
-  nfa = search_wordlist ("ONLY", 4, &only);
-  sys.only = (Wordl *)TO_BODY (name_from (nfa));
-  COPY (sys.only->thread, only.thread);
-  nfa = search_wordlist ("FORTH", 5, &only);
-  sys.forth = (Wordl *)TO_BODY (name_from (nfa));
-
-  for (i = DIM (set); --i >= 0; )
-    sum += load_words (set [i], sys.forth);
-
-  if (option.debug)
-    {
-      outf ("preloaded %3d words total.\n", sum);
-#if DEBUG
-      {
-	int stat [THREADS];
-	printf ("Words per thread:\nFORTH: ");
-	word_list_statistics (sys.forth, stat);
-	for (i = 0; i < THREADS; i++)
-	  printf ("%3d ", stat [i]);
-	printf ("\nONLY:  ");
-	word_list_statistics (sys.only, stat);
-	for (i = 0; i < THREADS; i++)
-	  printf ("%3d ", stat [i]);
-	printf ("\n\n");
-      }
-#endif
-    }
-}
- 
 
 /*****************************************************************************/
 /* inner and outer interpreter						     */
@@ -1725,7 +1219,7 @@ code (interpret)
 	  p = word (' ');
 	  if ((len = *(Byte *)p++) != 0)
 	    break;
-	  switch (SRC)
+	  switch (SOURCE_ID)
 	    {
 	    default:
 	      if (next_line ())
@@ -1735,7 +1229,7 @@ code (interpret)
 	      return;
 	    }
 	}
-      if (sys.state)
+      if (STATE)
 	{
 	  if (sys.locals && compile_local (p, len))
 	    continue;
@@ -1753,7 +1247,7 @@ code (interpret)
 	    }
 	  if (number_question (p, len, &d))
 	    {
-	      if (sys.dpl >= 0)
+	      if (DPL >= 0)
 		{
 		  COMPILE1 (two_literal);
 		  COMMA (d.hi);
@@ -1763,10 +1257,10 @@ code (interpret)
 	      COMMA (d.lo);
 	      continue;
 	    }
-	  if (sys.base == 10 && to_float (p, len, &f))
+	  if (BASE == 10 && to_float (p, len, &f))
 	    {
 #if DFLOAT_ALIGN > CELL_ALIGN
-	      if (DFALIGNED (sys.dp))
+	      if (DFALIGNED (DP))
 		COMPILE2 (f_literal);
 #endif
 	      COMPILE1 (f_literal);
@@ -1786,11 +1280,11 @@ code (interpret)
 	  if (number_question (p, len, &d))
 	    {
 	      *--sp = d.lo;
-	      if (sys.dpl >= 0)
+	      if (DPL >= 0)
 		*--sp = d.hi;
 	      continue;
 	    }
-	  if (sys.base == 10 && to_float (p, len, &f))
+	  if (BASE == 10 && to_float (p, len, &f))
 	    {
 	      *--fp = f;
 	      continue;
@@ -1804,11 +1298,11 @@ void
 evaluate (char *p, int n)
 {
   rp = (CFA **)save_input (rp);
-  IN.srcid = -1;
-  IN.blk = 0;
-  IN.tib = p;
-  IN.ntib = n;
-  IN.in = 0;
+  SOURCE_ID = -1;
+  BLK = 0;
+  TIB = p;
+  NUMBER_TIB = n;
+  TO_IN = 0;
   interpret_();
   rp = (CFA **)restore_input (rp);
 }
@@ -1819,9 +1313,9 @@ load (uCell blk)
   if (blk == 0)
     throw (THROW_INVALID_BLOCK);
   rp = (CFA **)save_input (rp);
-  SRC = 0;
-  IN.blk = blk;
-  IN.in = 0;
+  SOURCE_ID = 0;
+  BLK = blk;
+  TO_IN = 0;
   interpret_();
   rp = (CFA **)restore_input (rp);
 }
@@ -1832,9 +1326,9 @@ include_file (File *f)
   if (f == NULL || f->f == NULL)
     throw (THROW_FILE_NEX);
   rp = (CFA **)save_input (rp);
-  SRC = (Cell)f;
-  IN.blk = 0;
-  IN.in = 0;
+  SOURCE_ID = (Cell)f;
+  BLK = 0;
+  TO_IN = 0;
   interpret_();
   rp = (CFA **)restore_input (rp);
 }
@@ -1858,13 +1352,13 @@ unnest_input (Iframe *p)
 {
   while (sys.saved_input && sys.saved_input != p)
     {
-      switch (IN.srcid)
+      switch (SOURCE_ID)
 	{
 	case -1:
 	case 0:
 	  break;
 	default:
-	  close_file (SRCF);
+	  close_file (SOURCE_FILE);
 	}
       rp = (CFA **)restore_input (sys.saved_input);
     }
@@ -1875,56 +1369,63 @@ unnest_input (Iframe *p)
 /* QUIT, ABORT and exception handling					     */
 /*****************************************************************************/
 
-static void real_throw (int, ...);
 jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which longjmp() */
 jmp_buf abort_dest;		/* here thus C-stack gets cleaned up too */
 
 static void
-do_quit (void)
+quit_initializations (void)	/* Things quit has to initialize: */
+{
+  rp = sys.r0;			/* return stack */
+  lp = NULL;			/* including all local variables */
+  STATE = FALSE;		/* interpreting now */
+  sys.cAtch = NULL;		/* and no exceptions caught */
+}
+
+static void			/* normal interactive QUIT */
+do_quit (void)			/* doing the QUERY-INTERPRET loop */
 {
   setjmp (quit_dest);
+  quit_initializations ();
   unnest_input (NULL);
-  rp = sys.r0;
-  lp = NULL;
-  sys.state = FALSE;
-  sys.catch = NULL;
-  throw = real_throw;
-  if (option.incfile)
-    {
-      char *fn = option.incfile;
-      option.incfile = NULL;
-      included (fn, strlen (fn));
-    }
-  if (option.stdio)
-    {
-      include_file (sys.stdIn);
-      return;
-    }
   for (;;)
     {
       cr_();
       query_();
       interpret_();
       question_stack_();
-      if (!sys.state)
+      if (!STATE)
 	cputs ("ok");
     }
+}
+
+static void
+reset_order (void)		/* isn't always done by ABORT any more */
+{
+  only_runtime ();		/* ONLY */
+  CONTEXT [0] = FORTH;		/* FORTH */
+  also_();			/* ALSO */
+  definitions_();		/* DEFINITIONS */
+}
+
+static void
+abort_initializations (void)	/* Things ABORT has to initialize: */
+{
+  sp = sys.s0;			/* stacks */
+  fp = sys.f0;
+  if (RESET_ORDER)		/* search order if user likes that */
+    reset_order ();
+  decimal_();			/* number i/o base */
+  standard_io_();		/* disable i/o redirection */
 }
 
 void
 do_abort (void)
 {
   setjmp (abort_dest);
-  sp = sys.s0;
-  fp = sys.f0;
-  only_runtime ();
-  sys.context [0] = sys.forth;
-  also_();
-  definitions_();
-  decimal_();
-  standard_io_();
+  abort_initializations ();
   do_quit ();
 }
+
 
 static void
 show_error (char *fmt, ...)
@@ -1933,31 +1434,31 @@ show_error (char *fmt, ...)
   va_list p;
   int n;
 
-  sys.err = IN;			/* save input specification of error */
+  sys.input_err = sys.input;	/* save input specification of error */
   va_start (p, fmt);
   vsprintf (buf, fmt, p);
   va_end (p);
-  outf ("\nError: \"%.*s\" %s\n", *sys.dp, sys.dp + 1, buf);
-  switch (SRC)
+  outf ("\nError: \"%.*s\" %s\n", *DP, DP + 1, buf);
+  switch (SOURCE_ID)
     {
     case 0:
-      if (IN.blk && BLKF && !ferror (BLKF->f))
+      if (BLK && BLOCK_FILE && !ferror (BLOCK_FILE->f))
 	{
 	  outf ("Block %lu line %d:\n",
-		(unsigned long)IN.blk, (int)IN.in / 64);
-	  dot_line (IN.blk, IN.in / 64);
-	  n = IN.in % 64;
+		(unsigned long)BLK, (int)TO_IN / 64);
+	  dot_line (BLK, TO_IN / 64);
+	  n = TO_IN % 64;
 	  break;
 	}
     case -1:
-      type (IN.tib, IN.ntib);
-      n = IN.in;
+      type (TIB, NUMBER_TIB);
+      n = TO_IN;
       break;
     default:
       outf ("File %s line %ul:\n",
-	    SRCF->name, (unsigned long)SRCF->n);
-      type (IN.tib, IN.ntib);
-      n = IN.in;
+	    SOURCE_FILE->name, (unsigned long)SOURCE_FILE->n);
+      type (TIB, NUMBER_TIB);
+      n = TO_IN;
     }
   outf ("\n%*s", n, "^");
   longjmp (abort_dest, 2);
@@ -2034,7 +1535,7 @@ throw_code_explanation [] =
 };
 
 int
-catch (CFA xt)
+cAtch (CFA xt)
 {
   Except *x = DEC (rp, Except);
   int code;
@@ -2043,18 +1544,22 @@ catch (CFA xt)
   x->ip = ip;
   x->sp = sp;
   x->iframe = sys.saved_input;
-  x->prev = sys.catch;
-  sys.catch = x;
+  x->prev = sys.cAtch;
+  sys.cAtch = x;
   code = setjmp (x->jmp);
   if (!code)
     run_forth (xt);
-  sys.catch = x->prev;
+  sys.cAtch = x->prev;
   rp = (CFA **)&x [1];
   return code;
 }
 
 static void
 preliminary_throw (int code, ...)
+/*
+ * This should never happen, but if it happens while porting pfe
+ * to a new machine it prevents a very very unpleasant exit.
+ */
 {
   fatal ("%d THROW while setting up", code);
 }
@@ -2062,7 +1567,7 @@ preliminary_throw (int code, ...)
 static void
 real_throw (int code, ...)
 {
-  Except *x = sys.catch;
+  Except *x = sys.cAtch;
 
   if (x && x->magic == EXCEPTION_MAGIC)
     {
@@ -2073,7 +1578,7 @@ real_throw (int code, ...)
     }
   switch (code)
     {
-    case -2:
+    case THROW_ABORT_QUOTE:
       {
 	va_list p;
 	char *msg;
@@ -2085,9 +1590,9 @@ real_throw (int code, ...)
 	va_end (p);
 	show_error ("%.*s", len, msg);
       }
-    case -1:
+    case THROW_ABORT:
       longjmp (abort_dest, 1);
-    case -56:
+    case THROW_QUIT:
       longjmp (quit_dest, 1);
     }
   if (-1 - DIM (throw_code_explanation) < code && code <= -1)
@@ -2126,124 +1631,81 @@ question_file_open (File *f)
     throw (THROW_FILE_NEX);
 }
 
+
 /*****************************************************************************/
-/* save system state							     */
+/* Set up dictionary and system variables, include files from commandline.   */
 /*****************************************************************************/
 
-struct saved_header		/* header of saved entire dictionary */
+static int
+init_dictionary (Dict *dict, uCell size)
 {
-  uCell	magic;			/* makes sure it's a saved dictionary */
-  uCell	fgprnt;			/* checksum of forth kernel */
-  uCell	pfabot;			/* base of the dictionary */
-  uCell	size;			/* of the saved dictionary */
-};
+  Dict *saved_sysdict;
 
-#if 0
-struct binary_header		/* header of saved module */
-{
-  uCell magic;
-  uCell 
-};
-#endif
+  /* Temporarily activate this dictionary: */
+  saved_sysdict = sys.dict;
+  sys.dict = dict;
 
-static void			/* sets up memory map sensitive */
-mem_to_sys (void)		/* system variables */
+  if (option.load_dict)
+    {
+      if (!reload_dictionary (option.load_dict, sys.dict))
+	fatal ("Couldn't reload dictionary file %s", option.load_dict);
+
+      /* Now the system is assumed fully functional: */
+      throw = real_throw;
+    }
+  else
+    {
+      /* Wipe the dictionary: */
+      memset (dict, 0, size);
+      preload_dictionary ();
+
+      /* Now the system is assumed fully functional: */
+      throw = real_throw;
+
+      /* Action of ABORT and QUIT, but don't enter the interactive QUIT */
+      if (setjmp (abort_dest))
+	{
+	  sys.dict = saved_sysdict;
+	  return 0;
+	}
+      abort_initializations ();
+      reset_order ();
+
+      if (!setjmp (quit_dest))
+	{
+	  quit_initializations ();
+
+	  /* Include .pferc if it exists: */
+	  if (option.pferc_file && access (option.pferc_file, R_OK) == 0)
+	    included (option.pferc_file, strlen (option.pferc_file));
+
+	  /* Include file from command line: */
+	  if (option.include_file)
+	    included (option.include_file, strlen (option.include_file));
+	}
+    }
+
+  /* Switch back to the former dictionary: */
+  sys.dict = saved_sysdict;
+  return 1;
+}
+
+int				/* set up all system variables */
+initialize_system (void)	/* and initialize the dictionary */
 {
+  memset (&sys, 0, sizeof sys);
+  sys.dict = (Dict *)membot.dict;
   sys.s0 = memtop.stack;
   sys.f0 = memtop.fstack;
   sys.r0 = memtop.rstack;
-  sys.in.tib = membot.tib;
+  TIB = membot.tib;
+  BASE = 10;
+  DPL = -1;
+  PRECISION = 6;
+  LOWER_CASE = option.lower_case_on;
+  REDEFINED_MSG = TRUE;
+  RESET_ORDER = RESET_ORDER_ON;
   sys.local = (char (*) [32])membot.stack;
-}
-
-long
-save_system (FILE *f)		/* save entire dictionary to file */
-{
-  struct saved_header sv;
-  long len;
-
-  if (f == NULL)
-    throw (THROW_FILE_NEX);
-  sv.magic = SAVE_MAGIC;
-  sv.fgprnt = finger_print;
-  sv.pfabot = (Cell)membot.pfa;
-  sv.size = sys.dp - membot.pfa;
-  len  = fwrite (&sv, 1, sizeof sv, f);
-  len += fwrite (&sys, 1, sizeof sys, f);
-  len += fwrite (membot.pfa, 1, sv.size, f);
-  if (len != sizeof sv + sizeof sys + sv.size)
-    throw (THROW_FILE_ERROR);
-  return len;
-}
-
-long
-load_system (FILE *f)		/* load compiled dictionary from file */
-{
-  struct saved_header sv;
-  long len;
-
-  if (f == NULL)
-    throw (THROW_FILE_NEX);
-  len = fread (&sv, 1, sizeof sv, f);
-  if (len != sizeof sv ||
-      sv.magic != SAVE_MAGIC ||
-      sv.fgprnt != finger_print ||
-      sv.pfabot != (Cell)membot.pfa)
-    throw (THROW_NO_BINARY);
-  if (sv.size > memsiz.pfa)
-    throw (THROW_BIN_TOO_BIG);
-  len += fread (&sys, 1, sizeof sys, f);
-  if (fread (membot.pfa, 1, sv.size, f) != sv.size)
-    {
-      cold ();
-      throw (THROW_FILE_ERROR);
-    }
-  len += sv.size;
-  mem_to_sys ();
-  return len;
-}
-
-long
-save (char *fn)
-{
-  FILE *f;
-  long len;
-
-  f = fopen (fn, "wb");
-  len = save_system (f);
-  fclose (f);
-  if (!option.quiet)
-    outf ("\nSaved dictionary %ld bytes to `%s'.\n", len, fn);
-  return len;
-}
-
-long
-reload (char *fn)
-{
-  FILE *f;
-  long len;
-
-  f = fopen (fn, "rb");
-  len = load_system (f);
-  fclose (f);
-  if (!option.quiet)
-    outf ("\nReloaded dictionary %ld bytes from `%s'.\n", len, fn);
-  return len;
-}
-
-void
-cold (void)
-{
-  memset (&sys, 0, sizeof sys);
-  mem_to_sys ();
-  sys.base = 10;
-  sys.dpl = -1;
-  sys.fprec = 6;
-  sys.lower_case = option.lower;
-  sys.dp = membot.pfa;
-  dictionary_preload ();
-  sys.fence = sys.dp;
-  sys.redefined_msg = TRUE;
 
   memset (memtop.files - 3, 0, sizeof (File) * 3);
   sys.stdIn = memtop.files - 3;
@@ -2264,15 +1726,33 @@ cold (void)
   strcpy (sys.stdErr->mdstr, "a");
   sys.stdErr->mode = FMODE_WO;
 
-  if (option.verbose)
-    dot_memory_();
-  if (option.blkfile)
-      BLKF = open_file (option.blkfile, strlen (option.blkfile),
-			FMODE_BIN + file_access (option.blkfile));
-  if (option.binfile)
+  if (option.block_file && access (option.block_file, R_OK) == 0)
+    BLOCK_FILE = open_file (option.block_file, strlen (option.block_file),
+			    FMODE_BIN + file_access (option.block_file));
+
+  if (!init_dictionary (sys.dict, memsiz.dict))
+    return 0;
+  if (option.save_dict)
     {
-      if (!setjmp (abort_dest))
-	reload (option.binfile);
-      option.binfile = NULL;
+      extern void *getmem (size_t n);
+      Dict *dict2 = (Dict *)getmem ((size_t)memsiz.dict);
+      throw = preliminary_throw;
+      if (init_dictionary (dict2, memsiz.dict))
+	{
+	  long size;
+	  size = save_dictionary (sys.dict, dict2, option.save_dict);
+	  if (size)
+	    outf ("\nSaved dictionary to %s, wrote %ld bytes.\n",
+		  option.save_dict, size);
+	  else
+	    outs ("\nCouldn't create reloacatable dictionary image.\n");
+	  free (dict2);
+	}
+      else
+	{
+	  free (dict2);
+	  return 0;
+	}
     }
+  return 1;
 }

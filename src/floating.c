@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -165,10 +165,10 @@ code (f_literal_execution)
 
 code (f_literal)
 {
-  if (sys.state)
+  if (STATE)
     {
 #if DFLOAT_ALIGN > CELL_ALIGN
-      if (DFALIGNED (sys.dp))
+      if (DFALIGNED (DP))
 	compile2 ();
 #endif
       compile1 ();
@@ -273,8 +273,8 @@ Code (represent)
 
 Code (d_f_align)
 {
-  while (!DFALIGNED (sys.dp))
-    *sys.dp++ = 0;
+  while (!DFALIGNED (DP))
+    *DP++ = 0;
 }
 
 Code (d_f_aligned)
@@ -301,7 +301,7 @@ Code (f_star_star)
 
 Code (f_dot)
 {
-  outf ("%.*f ", sys.fprec, *fp++);
+  outf ("%.*f ", PRECISION, *fp++);
 }
 
 Code (f_abs)
@@ -313,7 +313,7 @@ Code (f_abs)
 Code (f_e_dot)
 {
   double f = fabs (*fp);
-  double h = 0.5 * pow10 (-sys.fprec);
+  double h = 0.5 * pow10 (-PRECISION);
   int n;
 
   if (f < 1)
@@ -326,13 +326,13 @@ Code (f_e_dot)
       h = 1000 - h;
       for (n = 0; h <= f * pow10 (n); n -= 3);
     }
-  outf ("%+*.*fE%+03d ", sys.fprec + 5, sys.fprec,
+  outf ("%+*.*fE%+03d ", PRECISION + 5, PRECISION,
 	*fp++ * pow10 (n), -n);
 }
 
 Code (f_s_dot)
 {
-  outf ("%.*E ", sys.fprec, *fp++);
+  outf ("%.*E ", PRECISION, *fp++);
 }
 
 Code (f_proximate)
@@ -354,7 +354,7 @@ Code (f_proximate)
 
 Code (set_precision)
 {
-  sys.fprec = *sp++;
+  PRECISION = *sp++;
 }
 
 Code (s_f_store)
@@ -469,7 +469,7 @@ LISTWORDS (floating) =
   CO ("FTAN",		f_tan),
   CO ("FTANH",		f_tanh),
   CO ("F~",		f_proximate),
-  SC ("PRECISION",	sys.fprec),
+  SC ("PRECISION",	PRECISION),
   CO ("SET-PRECISION",	set_precision),
   CO ("SF!",		s_f_store),
   CO ("SF@",		s_f_fetch),

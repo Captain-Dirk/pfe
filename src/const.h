@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -53,14 +53,17 @@
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
 #define	TEXT_COLS	80	/* in case pfe fails determining screen size */
 #define	TEXT_ROWS	25	/* dito */
-#define	LOWER_CASE	1	/* allow "dup" to find "DUP" */
-#define	PREFER_CAPS	1	/* 1, if you like caps lock by default */
-#define	NO_COMPLETION	0	/* 1, if you don't like completion feature */
+#define	LOWER_CASE_ON	TRUE	/* allow "dup" to find "DUP" by default */
+#define RESET_ORDER_ON	TRUE	/* do ONLY FORTH ALSO DEFINITIONS on ABORT */
+#define	CAPS_ON		TRUE	/* do you like (faked) caps lock by default? */
+#define	NO_COMPLETION	0	/* 1 if you don't like completion feature */
 #define	EDITOR_IS	"emacs"	/* preferred editor for text files */
 
 #define	LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define	ED_TABW		4	/* width of tab steps in block editor */
+#define ISO_CHARSET	1	/* define if your machine has ISO 8895-1 */
+				/* character set (most workstations have) */
 
 #if defined (EMX)
 #define	PATH_DELIMITER	';'	/* separates path names in a paths list */
@@ -69,6 +72,8 @@
 #define INC_EXTENSIONS	".4;.4TH;.PFE;.FTH"
 #define BLK_PATHS	INC_PATHS
 #define BLK_EXTENSIONS	".BLK;.SCR"
+#define PFERC_FILE	"PFE0.RC"
+#define DEFAULT_BLKFILE	"PFE.BLK"
 #else
 #define	PATH_DELIMITER	':'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'/'	/* separates directories in a path */
@@ -76,6 +81,8 @@
 #define INC_EXTENSIONS	".4:.4th:.pfe:.fth:.forth"
 #define BLK_PATHS	INC_PATHS
 #define BLK_EXTENSIONS	".blk:.scr"
+#define PFERC_FILE	"~/.pferc"
+#define DEFAULT_BLKFILE	"pfe.blk"
 #endif
 
 
@@ -112,8 +119,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.1"
-#define	DATE		"15-Dec-93"
+#define	VERSION		"0.9.1c"
+#define	DATE		"24-Feb-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)
@@ -140,15 +147,14 @@
 				 (Cell)B <<  8 | (Cell)A)
 #endif
 
+#define	SAVE_MAGIC	MAKE_MAGIC('P','F','E','S')
 #define	EXCEPTION_MAGIC	MAKE_MAGIC('X','C','P','T')
 #define	INPUT_MAGIC	MAKE_MAGIC('S','V','I','N')
-#define	SAVE_MAGIC	MAKE_MAGIC('P','F','E','S')
 #define	DEST_MAGIC	MAKE_MAGIC('D','E','S','T')
 #define	ORIG_MAGIC	MAKE_MAGIC('O','R','I','G')
 #define	LOOP_MAGIC	MAKE_MAGIC('L','O','O','P')
 #define	CASE_MAGIC	MAKE_MAGIC('C','A','S','E')
 #define	OF_MAGIC	MAKE_MAGIC('O','F','O','F')
-
 
 /* some THROW codes */
 

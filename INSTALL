@@ -10,26 +10,35 @@ features whereever possible.
 
 Currently the system is tested by myself under Linux, AIX 3.2, HP-UX,
 Ultrix RISC and MS-DOS with emx. Others ran it successfully on SGI
-running IRIX, Xenix, Intel based System V systems and OS/2.
+running IRIX, Xenix, Intel based System VR2 systems and OS/2.
 
 Please check the following files located in the directory `src':
 
-  - Makefile		compiler options and dependencies
-  - sysdep.h		place to add any neccessary declarations
-  - sysdep.c		place to add any neccessary definitions
-  - const.h		some configurable #defines related to the
+  - src/Makefile	compiler options and dependencies
+  - src/sysdep.h	place to add any neccessary declarations
+  - src/sysdep.c	place to add any neccessary definitions
+  - src/const.h		some configurable #defines related to the
 			Forth-language provided, not to your system
-  - main.c		command-line options. Try -h!
+  - src/main.c		command-line options. Try -h!
 
-Make sure that there is no national language support interfering with
-your standard C library. On some systems you must set the environment
+Make sure there is no national language support interfering with your
+standard C library. On some systems you must set the environment
 variable LANG to En_US, on others you might achieve the same result
 with a library call you best place in file sysdep.c, function
 additional_initializations().
 
-If you make a port, please try to gather the necessary changes in
-Makefile, sysdep.h and sysdep.c and send them to me. I'll include
-them in the distribution.
+If you make a port to a UNIX-like system, please try to gather the
+necessary changes in Makefile, sysdep.h and sysdep.c and send them to
+me. I'll include them in the distribution.
+
+If you make a port to another system (like Mac, Amiga, Atari...), you
+better don't even look at the terminal stuff like it is done in
+`src/term-ux.c'. Controlling the screen and keyboard on UNIX is
+complex and probably on your system things are much easier. Check
+`src/term.h' for which definitions are exported by the terminal driver
+and rewrite them from scratch in another C source file, e.g.
+`src/term-st.c', then set the variable TERMO in Makefile to your
+file's name, e.g. `term-st.o'.
 
 Some of the configurable options in `const.h' can be overridden by
 command-line options. You should however set convenient defaults at
@@ -47,23 +56,23 @@ section for your system exists noone ever encountered any problems
 running pfe on your kind of box. (Maybe noone ever tried.)
 
 After the program compiled without errors you can test it with the
-program `test.4' by either typing
+program `testsuite.4th' by either typing
 
 	make testit
 or
-	pfe test.4
+	src/pfe testsuite.4th
 
-at the shell prompt with the directory src as working directory. If it
-passes these tests it should be pretty much ok!
+at the shell prompt. If it passes these tests it should be pretty much
+ok!
 
-To make it publicly available after successfully running make in the
-subdirectory `src' move the file `src/pfe' in a place where the system
-finds it. Nothing else is needed to run.
+To make it publicly available after successfully running make move the
+file `src/pfe' in a place where the system finds it. Nothing else is
+needed to run.
 
 
 THIS IS A "BETA"-RELEASE. PLEASE CHECK FOR THE LATEST VERSION.
 
-Hope you like it!
+Hope you like it! -duz
 
 
 ======================================================================
@@ -87,8 +96,16 @@ Since pfe was developed on a Linux box, there are no serions problems.
    More problems can arise if your .Xmodmap is set up wrong
    (i.e. doesn't conform to your /etc/termcap).
 
+   Lennard Benshop writes:
+   Last week I installed the new Linux system, Slackware 1.1.0 with
+   the new XFree. This one comes with three different settings
+   of the xterm, the regular xterm, the color xterm and a vt100
+   emulating xterm, only the last one is O.K. under PFE with respect
+   to cursor keys.
+
  - Text attributes on the console: With an ATI graphics Ultra+
-   they don't work as described. A bug on that board?
+   they don't work as described. Other boards are fine. A bug on that
+   board?
 
 -duz
 =======================================================================

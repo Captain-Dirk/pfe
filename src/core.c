@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -53,13 +53,13 @@ Code (store)
 
 Code (number_sign)
 {
-  hold (num2dig (u_d_div ((udCell *)sp, sys.base)));
+  hold (num2dig (u_d_div ((udCell *)sp, BASE)));
 }
 
 code (number_sign_greater)
 {
-  sp [1] = (Cell)sys.hld;
-  sp [0] = (Cell)(PAD - sys.hld);
+  sp [1] = (Cell)HLD;
+  sp [0] = (Cell)(PAD - HLD);
 }
 
 code (number_sign_s)
@@ -78,7 +78,7 @@ Code (paren)
   char *p;
   uCell n;
 
-  switch (SRC)
+  switch (SOURCE_ID)
     {
     case -1:
     case 0:
@@ -143,9 +143,7 @@ COMPILES (plus_loop, plus_loop_execution,
 
 Code (comma)
 {
-  Cell *p = (Cell *)sys.dp;
-  INC (sys.dp, Cell);
-  *p = *sp++;
+  COMMA (*sp++);
 }
 
 Code (minus)
@@ -270,7 +268,7 @@ Code (colon)
   question_exec_();
   header (colon_runtime, SMUDGED);
   store_csp_();
-  sys.state = TRUE;
+  STATE = TRUE;
   sys.locals = NULL;
 }
 
@@ -289,7 +287,7 @@ Code (semicolon)
   else
     compile1 ();
   question_csp_();
-  sys.state = FALSE;
+  STATE = FALSE;
   unsmudge_();
 }
 COMPILES2 (semicolon, semicolon_execution, locals_exit_execution,
@@ -303,7 +301,7 @@ Code (less_than)
 
 code (less_number_sign)
 {
-  sys.hld = PAD;
+  HLD = PAD;
 }
 
 Code (equals)
@@ -326,8 +324,7 @@ Code (to_body)
 Code (to_number)
 {
   sp [1] = (Cell)to_number
-    ((char *)sp [1], (uCell *)&sp [0], (udCell *)&sp [2],
-     sys.base);
+    ((char *)sp [1], (uCell *)&sp [0], (udCell *)&sp [2], BASE);
 }
 
 Code (to_r)
@@ -383,8 +380,8 @@ Code (accept)
 
 code (align)
 {
-  while (!ALIGNED (sys.dp))
-    *sys.dp++ = 0;
+  while (!ALIGNED (DP))
+    *DP++ = 0;
 }
 
 code (aligned)
@@ -394,7 +391,7 @@ code (aligned)
 
 Code (allot)
 {
-  sys.dp += *sp++;
+  DP += *sp++;
 }
 
 Code (and)
@@ -419,7 +416,7 @@ Code (c_store)
 
 Code (c_comma)
 {
-  *sys.dp++ = (Byte)*sp++;
+  *DP++ = (Byte)*sp++;
 }
 
 Code (c_fetch)
@@ -479,7 +476,7 @@ Code (count)
 code (cr)
 {
   outc ('\n');
-  sys.out = 0;
+  OUT = 0;
   sys.lines++;
 }
 
@@ -496,7 +493,7 @@ Code (create)
 
 code (decimal)
 {
-  sys.base = 10;
+  BASE = 10;
 }
 
 Code (depth)
@@ -631,14 +628,14 @@ Code (environment_query)
       { "WORDLISTS",		INT_MAX },
       { "STRING",		TRUE },
       { "STRING-EXT",		TRUE },
-/* pfe extensions: */
+      /* pfe extensions: */
       { "HOST-SYSTEM",		(Cell)HOST_SYSTEM },
     };
   char buf [30];
   int i;
 
   store_asciiz ((char *)sp [1], sp [0], buf, sizeof buf);
-  if (sys.lower_case)
+  if (LOWER_CASE)
     to_upper (buf, sp [0]);
   for (i = 0; i < DIM (env); i++)
     if (strcmp (buf, env [i].str) == 0)
@@ -735,7 +732,7 @@ Code (f_m_slash_mod)
 
 Code (here)
 {
-  *--sp = (Cell)sys.dp;
+  *--sp = (Cell)DP;
 }
 
 Code (hold)
@@ -766,7 +763,7 @@ COMPILES (if, if_execution,
 
 Code (immediate)
 {
-  *sys.last |= IMMEDIATE;
+  *LAST |= IMMEDIATE;
 }
 
 code (invert)
@@ -798,7 +795,7 @@ code (literal_execution)
 
 Code (literal)
 {
-  if (sys.state)
+  if (STATE)
     {
       compile1 ();
       COMMA (*sp++);
@@ -915,7 +912,7 @@ Code (r_fetch)
 Code (recurse)
 {
   question_comp_();
-  COMMA (name_from (sys.last));
+  COMMA (name_from (LAST));
 }
 
 Code (repeat)
@@ -955,7 +952,7 @@ code (s_quote_execution)
 
 Code (s_quote)
 {
-  if (sys.state)
+  if (STATE)
     {
       compile1 ();
       alloc_parsed_string ('"');
@@ -1103,7 +1100,7 @@ Code (xor)
 Code (left_bracket)
 {
   question_comp_();
-  sys.state = FALSE;
+  STATE = FALSE;
 }
 
 Code (bracket_tick)
@@ -1126,7 +1123,7 @@ COMPILES (bracket_char, literal_execution,
 
 Code (right_bracket)
 {
-  sys.state = TRUE;
+  STATE = TRUE;
 }
 
 
@@ -1139,7 +1136,7 @@ Code (dot_paren)
   char *p;
   uCell n;
 
-  switch (IN.srcid)
+  switch (SOURCE_ID)
     {
     case -1:
     case 0:
@@ -1201,10 +1198,10 @@ Code (colon_noname)
 {
   question_exec_();
   align_();
-  *--sp = (Cell)sys.dp;
+  *--sp = (Cell)DP;
   COMMA (colon_runtime);
   store_csp_();
-  sys.state = TRUE;
+  STATE = TRUE;
 }
 
 Code (not_equals)
@@ -1247,7 +1244,7 @@ code (c_quote_execution)
 
 Code (c_quote)
 {
-  if (sys.state)
+  if (STATE)
     {
       compile1 ();
       alloc_parsed_string ('"');
@@ -1265,8 +1262,8 @@ COMPILES (c_quote, c_quote_execution,
 Code (case)
 {
   compile1 ();
-  *--sp = (Cell)sys.csp;
-  sys.csp = sp;
+  *--sp = (Cell)CSP;
+  CSP = sp;
   *--sp = CASE_MAGIC;
 }
 COMPILES (case, noop, SKIPS_NOTHING, CASE_STYLE);
@@ -1279,17 +1276,16 @@ Code (compile_comma)
 Code (convert)
 {
   uCell n = UINT_MAX;
-  sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [1],
-			    sys.base);
+  sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [1], BASE);
 }
 
 Code (endcase)
 {
   question_pairs (CASE_MAGIC);
   compile1 ();
-  while (sp < sys.csp)
+  while (sp < CSP)
     forward_resolve_();
-  sys.csp = (Cell *)*sp++;
+  CSP = (Cell *)*sp++;
 }
 COMPILES (endcase, drop,
 	  SKIPS_NOTHING, ENDCASE_STYLE);
@@ -1319,7 +1315,7 @@ Code (expect)
 
 Code (hex)
 {
-  sys.base = 16;
+  BASE = 16;
 }
 
 void
@@ -1409,7 +1405,7 @@ Code (to)
   int l, n;
   CFA cfa;
 
-  if (sys.state)
+  if (STATE)
     {
       p = word (' ');
       l = *(Byte *)p++;
@@ -1458,7 +1454,7 @@ Code (u_greater_than)
 
 Code (unused)
 {
-  *--sp = memtop.pfa - sys.dp;
+  *--sp = memtop.dict - DP;
 }
 
 void
@@ -1489,16 +1485,16 @@ code (bracket_compile)
 
 Code (backslash)
 {
-  switch (IN.srcid)
+  switch (SOURCE_ID)
     {
     case 0:
-      if (IN.blk)
+      if (BLK)
 	{
-	  IN.in += 64 - IN.in % 64;
+	  TO_IN += 64 - TO_IN % 64;
 	  break;
 	}
     case -1:
-      IN.in = IN.ntib;
+      TO_IN = NUMBER_TIB;
       break;
     default:
       refill ();
@@ -1508,186 +1504,186 @@ Code (backslash)
 
 LISTWORDS (core) =
 {
-/* core words */
-	CO ("!",		store),
-	CO ("#",		number_sign),
-	CO ("#>",		number_sign_greater),
-	CO ("#S",		number_sign_s),
-	CO ("'",		tick),
-	CI ("(",		paren),
-	CO ("*",		star),
-	CO ("*/",		star_slash),
-	CO ("*/MOD",		star_slash_mod),
-	CO ("+",		plus),
-	CO ("+!",		plus_store),
-	CS ("+LOOP",		plus_loop),
-	CO (",",		comma),
-	CO ("-",		minus),
-	CO (".",		dot),
-	CS (".\"",		dot_quote),
-	CO ("/",		slash),
-	CO ("/MOD",		slash_mod),
-	CO ("0<",		zero_less),
-	CO ("0=",		zero_equal),
-	CO ("1+",		one_plus),
-	CO ("1-",		one_minus),
-	CO ("2!",		two_store),
-	CO ("2*",		two_star),
-	CO ("2/",		two_slash),
-	CO ("2@",		two_fetch),
-	CO ("2DROP",		two_drop),
-	CO ("2DUP",		two_dup),
-	CO ("2OVER",		two_over),
-	CO ("2SWAP",		two_swap),
-	CO (":",		colon),
-	CS (";",		semicolon),
-	CO ("<",		less_than),
-	CO ("<#",		less_number_sign),
-	CO ("=",		equals),
-	CO (">",		greater_than),
-	CO (">BODY",		to_body),
-	SV (">IN",		IN.in),
-	CO (">NUMBER",		to_number),
-	CO (">R",		to_r),
-	CO ("?DUP",		question_dupe),
-	CO ("@",		fetch),
-	CO ("ABORT",		abort),
-	CS ("ABORT\"",		abort_quote),
-	CO ("ABS",		abs),
-	CO ("ACCEPT",		accept),
-	CO ("ALIGN",		align),
-	CO ("ALIGNED",		aligned),
-	CO ("ALLOT",		allot),
-	CO ("AND",		and),
-	SV ("BASE",		sys.base),
-	CS ("BEGIN",		begin),
-	OC ("BL",		' '),
-	CO ("C!",		c_store),
-	CO ("C,",		c_comma),
-	CO ("C@",		c_fetch),
-	CO ("CELL+",		cell_plus),
-	CO ("CELLS",		cells),
-	CO ("CHAR",		char),
-	CO ("CHAR+",		char_plus),
-	CO ("CHARS",		chars),
-	CO ("CONSTANT",		constant),
-	CO ("COUNT",		count),
-	CO ("CR",		cr),
-	CO ("CREATE",		create),
-	CO ("DECIMAL",		decimal),
-	CO ("DEPTH",		depth),
-	CS ("DO",		do),
-	CS ("DOES>",		does),
-	CO ("DROP",		drop),
-	CO ("DUP",		dupe),
-	CS ("ELSE",		else),
-	CO ("EMIT",		emit),
-	CO ("ENVIRONMENT?",	environment_query),
-	CO ("EVALUATE",		evaluate),
-	CO ("EXECUTE",		execute),
-	CS ("EXIT",		exit),
-	CO ("FILL",		fill),
-	CO ("FIND",		find),
-	CO ("FM/MOD",		f_m_slash_mod),
-	CO ("HERE",		here),
-	CO ("HOLD",		hold),
-	CO ("I",		i),
-	CS ("IF",		if),
-	CO ("IMMEDIATE",	immediate),
-	CO ("INVERT",		invert),
-	CO ("J",		j),
-	CO ("KEY",		key),
-	CO ("LEAVE",		leave),
-	CS ("LITERAL",		literal),
-	CS ("LOOP",		loop),
-	CO ("LSHIFT",		l_shift),
-	CO ("M*",		m_star),
-	CO ("MAX",		max),
-	CO ("MIN",		min),
-	CO ("MOD",		mod),
-	CO ("MOVE",		move),
-	CO ("NEGATE",		negate),
-	CO ("OR",		or),
-	CO ("OVER",		over),
-	CS ("POSTPONE",		postpone),
-	CO ("QUIT",		quit),
-	CO ("R>",		r_from),
-	CO ("R@",		r_fetch),
-	CI ("RECURSE",		recurse),
-	CS ("REPEAT",		repeat),
-	CO ("ROT",		rot),
-	CO ("RSHIFT",		r_shift),
-	CS ("S\"",		s_quote),
-	CO ("S>D",		s_to_d),
-	CO ("SIGN",		sign),
-	CO ("SM/REM",		s_m_slash_rem),
-	CO ("SOURCE",		source),
-	CO ("SPACE",		space),
-	CO ("SPACES",		spaces),
-	SV ("STATE",		sys.state),
-	CO ("SWAP",		swap),
-	CS ("THEN",		then),
-	CO ("TYPE",		type),
-	CO ("U.",		u_dot),
-	CO ("U<",		u_less_than),
-	CO ("UM*",		u_m_star),
-	CO ("UM/MOD",		u_m_slash_mod),
-	CO ("UNLOOP",		unloop),
-	CS ("UNTIL",		until),
-	CO ("VARIABLE",		variable),
-	CS ("WHILE",		while),
-	CO ("WORD",		word),
-	CO ("XOR",		xor),
-	CI ("[",		left_bracket),
-	CS ("[']",		bracket_tick),
-	CS ("[CHAR]",		bracket_char),
-	CO ("]",		right_bracket),
-/* core extension words */
-	SV ("#TIB",		IN.ntib),
-	CI (".(",		dot_paren),
-	CO (".R",		dot_r),
-	CO ("0<>",		zero_not_equals),
-	CO ("0>",		zero_greater),
-	CO ("2>R",		two_to_r),
-	CO ("2R>",		two_r_from),
-	CO ("2R@",		two_r_fetch),
-	CO (":NONAME",		colon_noname),
-	CO ("<>",		not_equals),
-	CS ("?DO",		question_do),
-	CS ("AGAIN",		again),
-	CS ("C\"",		c_quote),
-	CS ("CASE",		case),
-	CO ("COMPILE,",		compile_comma),
-	CO ("CONVERT",		convert),
-	CS ("ENDCASE",		endcase),
-	CS ("ENDOF",		endof),
-	CO ("ERASE",		erase),
-	CO ("EXPECT",		expect),
-	OC ("FALSE",		FALSE),
-	CO ("HEX",		hex),
-	CO ("MARKER",		marker),
-	CO ("NIP",		nip),
-	CS ("OF",		of),
-	CO ("PAD",		pad),
-	CO ("PARSE",		parse),
-	CO ("PICK",		pick),
-	CO ("QUERY",		query),
-	CO ("REFILL",		refill),
-	CO ("RESTORE-INPUT",	restore_input),
-	CO ("ROLL",		roll),
-	CO ("SAVE-INPUT",	save_input),
-	SC ("SOURCE-ID",	IN.srcid),
-	SV ("SPAN",		sys.span),
-	SC ("TIB",		IN.tib),
-	CS ("TO",		to),
-	OC ("TRUE",		TRUE),
-	CO ("TUCK",		tuck),
-	CO ("U.R",		u_dot_r),
-	CO ("U>",		u_greater_than),
-	CO ("UNUSED",		unused),
-	CO ("VALUE",		value),
-	CO ("WITHIN",		within),
-	CI ("[COMPILE]",	bracket_compile),
-	CI ("\\",		backslash)
+  /* core words */
+  CO ("!",		store),
+  CO ("#",		number_sign),
+  CO ("#>",		number_sign_greater),
+  CO ("#S",		number_sign_s),
+  CO ("'",		tick),
+  CI ("(",		paren),
+  CO ("*",		star),
+  CO ("*/",		star_slash),
+  CO ("*/MOD",		star_slash_mod),
+  CO ("+",		plus),
+  CO ("+!",		plus_store),
+  CS ("+LOOP",		plus_loop),
+  CO (",",		comma),
+  CO ("-",		minus),
+  CO (".",		dot),
+  CS (".\"",		dot_quote),
+  CO ("/",		slash),
+  CO ("/MOD",		slash_mod),
+  CO ("0<",		zero_less),
+  CO ("0=",		zero_equal),
+  CO ("1+",		one_plus),
+  CO ("1-",		one_minus),
+  CO ("2!",		two_store),
+  CO ("2*",		two_star),
+  CO ("2/",		two_slash),
+  CO ("2@",		two_fetch),
+  CO ("2DROP",		two_drop),
+  CO ("2DUP",		two_dup),
+  CO ("2OVER",		two_over),
+  CO ("2SWAP",		two_swap),
+  CO (":",		colon),
+  CS (";",		semicolon),
+  CO ("<",		less_than),
+  CO ("<#",		less_number_sign),
+  CO ("=",		equals),
+  CO (">",		greater_than),
+  CO (">BODY",		to_body),
+  SV (">IN",		TO_IN),
+  CO (">NUMBER",	to_number),
+  CO (">R",		to_r),
+  CO ("?DUP",		question_dupe),
+  CO ("@",		fetch),
+  CO ("ABORT",		abort),
+  CS ("ABORT\"",	abort_quote),
+  CO ("ABS",		abs),
+  CO ("ACCEPT",		accept),
+  CO ("ALIGN",		align),
+  CO ("ALIGNED",	aligned),
+  CO ("ALLOT",		allot),
+  CO ("AND",		and),
+  SV ("BASE",		BASE),
+  CS ("BEGIN",		begin),
+  OC ("BL",		' '),
+  CO ("C!",		c_store),
+  CO ("C,",		c_comma),
+  CO ("C@",		c_fetch),
+  CO ("CELL+",		cell_plus),
+  CO ("CELLS",		cells),
+  CO ("CHAR",		char),
+  CO ("CHAR+",		char_plus),
+  CO ("CHARS",		chars),
+  CO ("CONSTANT",	constant),
+  CO ("COUNT",		count),
+  CO ("CR",		cr),
+  CO ("CREATE",		create),
+  CO ("DECIMAL",	decimal),
+  CO ("DEPTH",		depth),
+  CS ("DO",		do),
+  CS ("DOES>",		does),
+  CO ("DROP",		drop),
+  CO ("DUP",		dupe),
+  CS ("ELSE",		else),
+  CO ("EMIT",		emit),
+  CO ("ENVIRONMENT?",	environment_query),
+  CO ("EVALUATE",	evaluate),
+  CO ("EXECUTE",	execute),
+  CS ("EXIT",		exit),
+  CO ("FILL",		fill),
+  CO ("FIND",		find),
+  CO ("FM/MOD",		f_m_slash_mod),
+  CO ("HERE",		here),
+  CO ("HOLD",		hold),
+  CO ("I",		i),
+  CS ("IF",		if),
+  CO ("IMMEDIATE",	immediate),
+  CO ("INVERT",		invert),
+  CO ("J",		j),
+  CO ("KEY",		key),
+  CO ("LEAVE",		leave),
+  CS ("LITERAL",	literal),
+  CS ("LOOP",		loop),
+  CO ("LSHIFT",		l_shift),
+  CO ("M*",		m_star),
+  CO ("MAX",		max),
+  CO ("MIN",		min),
+  CO ("MOD",		mod),
+  CO ("MOVE",		move),
+  CO ("NEGATE",		negate),
+  CO ("OR",		or),
+  CO ("OVER",		over),
+  CS ("POSTPONE",	postpone),
+  CO ("QUIT",		quit),
+  CO ("R>",		r_from),
+  CO ("R@",		r_fetch),
+  CI ("RECURSE",	recurse),
+  CS ("REPEAT",		repeat),
+  CO ("ROT",		rot),
+  CO ("RSHIFT",		r_shift),
+  CS ("S\"",		s_quote),
+  CO ("S>D",		s_to_d),
+  CO ("SIGN",		sign),
+  CO ("SM/REM",		s_m_slash_rem),
+  CO ("SOURCE",		source),
+  CO ("SPACE",		space),
+  CO ("SPACES",		spaces),
+  SV ("STATE",		STATE),
+  CO ("SWAP",		swap),
+  CS ("THEN",		then),
+  CO ("TYPE",		type),
+  CO ("U.",		u_dot),
+  CO ("U<",		u_less_than),
+  CO ("UM*",		u_m_star),
+  CO ("UM/MOD",		u_m_slash_mod),
+  CO ("UNLOOP",		unloop),
+  CS ("UNTIL",		until),
+  CO ("VARIABLE",	variable),
+  CS ("WHILE",		while),
+  CO ("WORD",		word),
+  CO ("XOR",		xor),
+  CI ("[",		left_bracket),
+  CS ("[']",		bracket_tick),
+  CS ("[CHAR]",		bracket_char),
+  CO ("]",		right_bracket),
+  /* core extension words */
+  SV ("#TIB",		NUMBER_TIB),
+  CI (".(",		dot_paren),
+  CO (".R",		dot_r),
+  CO ("0<>",		zero_not_equals),
+  CO ("0>",		zero_greater),
+  CO ("2>R",		two_to_r),
+  CO ("2R>",		two_r_from),
+  CO ("2R@",		two_r_fetch),
+  CO (":NONAME",	colon_noname),
+  CO ("<>",		not_equals),
+  CS ("?DO",		question_do),
+  CS ("AGAIN",		again),
+  CS ("C\"",		c_quote),
+  CS ("CASE",		case),
+  CO ("COMPILE,",	compile_comma),
+  CO ("CONVERT",	convert),
+  CS ("ENDCASE",	endcase),
+  CS ("ENDOF",		endof),
+  CO ("ERASE",		erase),
+  CO ("EXPECT",		expect),
+  OC ("FALSE",		FALSE),
+  CO ("HEX",		hex),
+  CO ("MARKER",		marker),
+  CO ("NIP",		nip),
+  CS ("OF",		of),
+  CO ("PAD",		pad),
+  CO ("PARSE",		parse),
+  CO ("PICK",		pick),
+  CO ("QUERY",		query),
+  CO ("REFILL",		refill),
+  CO ("RESTORE-INPUT",	restore_input),
+  CO ("ROLL",		roll),
+  CO ("SAVE-INPUT",	save_input),
+  SC ("SOURCE-ID",	SOURCE_ID),
+  SV ("SPAN",		SPAN),
+  SC ("TIB",		TIB),
+  CS ("TO",		to),
+  OC ("TRUE",		TRUE),
+  CO ("TUCK",		tuck),
+  CO ("U.R",		u_dot_r),
+  CO ("U>",		u_greater_than),
+  CO ("UNUSED",		unused),
+  CO ("VALUE",		value),
+  CO ("WITHIN",		within),
+  CI ("[COMPILE]",	bracket_compile),
+  CI ("\\",		backslash)
 };
 COUNTWORDS (core, "Core words + extensions");

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -44,7 +44,7 @@
 #include <sys/time.h>		/* i -tho */
 
 
-#ifdef LINUX
+#if defined (LINUX)
 
 /*****************************************************************************/
 /* Linux shared library calls -- KAH 930824				     */
@@ -115,7 +115,7 @@ code (call_c)
 Code (cold)
 {
   close_all_files_();
-  cold ();
+  initialize_system ();
   longjmp (abort_dest, 1);
 }
 
@@ -127,24 +127,24 @@ Code (dot_line)			/* .LINE (line# block# --) */
 
 code (store_csp)		/* !CSP */
 {
-  sys.csp = sp;
+  CSP = sp;
 }
 
 code (question_csp)		/* ?CSP */
 {
-  if (sp != sys.csp)
+  if (sp != CSP)
     throw (THROW_CONTROL_MISMATCH);
 }
 
 code (question_comp)		/* ?COMP */
 {
-  if (!sys.state)
+  if (!STATE)
     throw (THROW_COMPILE_ONLY);
 }
 
 code (question_exec)		/* ?EXEC */
 {
-  if (sys.state)
+  if (STATE)
     throw (THROW_COMPILER_NESTING);
 }
 
@@ -161,7 +161,7 @@ code (question_file)		/* ?FILE */
 
 code (question_loading)		/* ?LOADING */
 {
-  if (sys.in.blk == 0)
+  if (BLK == 0)
     throw (THROW_INVALID_BLOCK);
 }
 
@@ -194,12 +194,12 @@ Code (latest)			/* LATEST */
 
 code (smudge)			/* SMUDGE (modified from FIG definition) */
 {				/* FIG definition toggles the bit! */
-  *sys.last |= SMUDGED;
+  *LAST |= SMUDGED;
 }
 
 code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 {				/* neccessary because SMUDGE modified */
-  *sys.last &= ~SMUDGED;
+  *LAST &= ~SMUDGED;
 }
 
 
@@ -240,7 +240,7 @@ Code (dash_roll)		/* -ROLL */
   sp [i] = h;
 }
 
-Code (r_from_drop)		/* R>DROP	I saw that in CSI-Forth */
+Code (r_from_drop)		/* R>DROP	shortcut I saw in CSI-Forth */
 {
   rp++;
 }
@@ -284,7 +284,7 @@ Code (plus_to)
   int l, n;
   CFA cfa;
 
-  if (sys.state)
+  if (STATE)
     {
       p = word (' ');
       l = *(Byte *)p++;
@@ -406,19 +406,17 @@ Code (u_min)
 
 Code (source_line)		/* SOURCE-LINE (--- n) */
 {
-  switch (SRC)
+  switch (SOURCE_ID)
     {
-    case -1:			/* string from EVALUATE */
-      *--sp = 0;
-      break;
-    case 0:			/* string from QUERY or BLOCK */
-      if (IN.blk)
-	*--sp = IN.in % 64;
+    case 0:
+      if (BLK)
+	*--sp = TO_IN / 64 + 1;	/* source line from BLOCK */
       else
-	*--sp = 0;
+    case -1:			/* string from EVALUATE */
+	*--sp = 0;		/* or from QUERY (0/BLK==0) */
       break;
     default:			/* source line from text file */
-      *--sp = SRCF->n + 1;
+      *--sp = SOURCE_FILE->n + 1;
     }
 }
 
@@ -508,14 +506,16 @@ code (dot_memory)
 	"Stack space:         %7ld cells\n"
 	"Floating stack space:%7ld floats\n"
 	"Return stack space:  %7ld cells\n",
-	(long)memsiz.pfa,
-	(long)((char *)sys.dp - (char *)membot.pfa),
+	(long)memsiz.dict,
+	(long)((char *)DP - (char *)sys.dict),
 	(long)(memsiz.stack / sizeof (Cell)),
 	(long)(memsiz.fstack / sizeof (double)),
 	(long)(memsiz.rstack / sizeof (void *)));
 }
 
 Code (dot_version)	{ outs (version_string); }
+Code (dot_pfe_date)	{ outf ("PFE compiled %s, %s ",
+				compile_date, compile_time); }
 Code (license)		{ outs (license_string); }
 Code (warranty)		{ outs (warranty_string); }
 
@@ -626,7 +626,7 @@ Code (executes_execution)
 }
 Code (executes)
 {
-  if (sys.state)
+  if (STATE)
     {
       compile1 ();
       bracket_compile_();
@@ -647,7 +647,10 @@ COMPILES (executes, executes_execution,
 /* hooks to editors and os services					     */
 /*****************************************************************************/
 
-#define ignore_line_ (pcode)refill /* defining `#!' to support shell scripts */
+Cell _argc, _argv;		/* initialized from main.c */
+
+/* defining `#!' to support pfe scripts executed by the kernel: */
+#define ignore_line_ (pcode)refill
 
 Code (clock)			/* CLOCK ( --- ticks )	return clock() */
 {
@@ -734,12 +737,14 @@ Code (edit_text)
 
 Code (edit_error)
 {
-  switch (sys.err.srcid)
+  switch (sys.input_err.source_id)
     {
     case 0:
-      if (sys.err.blk)
+      if (sys.input_err.blk)
 	{
-	  edit (sys.err.blk, sys.err.in / 64, sys.err.in % 64);
+	  edit (sys.input_err.blk,
+		sys.input_err.to_in / 64,
+		sys.input_err.to_in % 64);
 	  break;
 	}
     case -1:
@@ -747,7 +752,7 @@ Code (edit_error)
       break;
     default:
       {
-	File *f = (File *)sys.err.srcid;
+	File *f = (File *)sys.input_err.source_id;
 	systemf ("%s +%d %s", option.editor, (int)f->n + 1, f->name);
 	break;
       }
@@ -776,7 +781,7 @@ code (system_quote_execution)
 
 Code (system_quote)
 {
-  if (sys.state)
+  if (STATE)
     {
       compile1 ();
       alloc_parsed_string ('"');
@@ -793,38 +798,10 @@ Code (system_quote)
 COMPILES (system_quote, system_quote_execution,
 	  SKIPS_STRING, DEFAULT_STYLE);
 
-Code (save_system)
-{
-  *sp = save_system (((File *)*sp)->f);
-}
-
-Code (reload_system)
-{
-  *sp = load_system (((File *)*sp)->f);
-}
-
-Code (save)
-{
-  char fn [80], *p;
-
-  p = word (' ');
-  store_asciiz (p + 1, *(Byte *)p, fn, sizeof fn);
-  save (fn);
-}
-
-Code (reload)
-{
-  char fn [80], *p;
-
-  p = word (' ');
-  store_asciiz (p + 1, *(Byte *)p, fn, sizeof fn);
-  reload (fn);
-}
-
 
 LISTWORDS (misc) =
 {
-#ifdef LINUX
+#if defined (LINUX)
   /* shared libraries */
   CO ("CALL-C",		call_c),
   CO ("USELIBRARY",	uselibrary),
@@ -837,7 +814,7 @@ LISTWORDS (misc) =
   CO ("COLD",		cold),
   CO ("LIT",		literal_execution),
   CO (".LINE",		dot_line),
-  SV ("CSP",		sys.csp),
+  SV ("CSP",		CSP),
   CO ("!CSP",		store_csp),
   CO ("?CSP",		question_csp),
   CO ("?COMP",		question_comp),
@@ -848,8 +825,8 @@ LISTWORDS (misc) =
   CO ("?STACK",		question_stack),
   CO ("TOGGLE",		toggle),
   CO ("LATEST",		latest),
-  SV ("LAST",		sys.last),
-  SV ("OUT",		sys.out),
+  SD ("LAST",		last),
+  SV ("OUT",		OUT),
   SV ("R0",		sys.r0),
   SV ("S0",		sys.s0),
   CO ("SMUDGE",		smudge),
@@ -880,8 +857,9 @@ LISTWORDS (misc) =
   /* implementation */
   CO ("FLIT",		f_literal_execution),
   SV ("F0",		sys.f0),
-  SV ("LOWER-CASE",	sys.lower_case),
-  SV ("REDEFINED-MSG",	sys.redefined_msg),
+  SV ("LOWER-CASE",	LOWER_CASE),
+  SV ("REDEFINED-MSG",	REDEFINED_MSG),
+  SD ("APPLICATION",	application),
   CO ("SOURCE-LINE",	source_line),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
@@ -899,6 +877,7 @@ LISTWORDS (misc) =
   CO ("CLOSE-ALL-FILES",close_all_files),
   CO (".MEMORY",	dot_memory),
   CO (".VERSION",	dot_version),
+  CO (".PFE-DATE",	dot_pfe_date),
   CO ("LICENSE",	license),
   CO ("WARRANTY",	warranty),
   /* vectorized i/o */
@@ -949,10 +928,12 @@ LISTWORDS (misc) =
   SC ("STDIN",		sys.stdIn),
   SC ("STDOUT",		sys.stdOut),
   SC ("STDERR",		sys.stdErr),
+  SC ("ARGC",		_argc),
+  SC ("ARGV",		_argv),
   CO ("CLOCK",		clock),
   OC ("CLK_TCK",	CLOCKS_PER_SEC),
   CO ("U-SEC",		u_sec),	/* i -tho */
-  SC ("BLOCK-FILE",	BLKF),
+  SC ("BLOCK-FILE",	BLOCK_FILE),
   CO ("EXPAND-FN",	expand_fn),
   CO ("USING",		using),
   CO ("USING-NEW",	using_new),
@@ -961,10 +942,6 @@ LISTWORDS (misc) =
   CO ("EDIT-ERROR",	edit_error),
   CO ("INCLUDE",	include),
   CO ("SYSTEM",		system),
-  CS ("SYSTEM\"",	system_quote),
-  CO ("SAVE-SYSTEM",	save_system),
-  CO ("RELOAD-SYSTEM",	reload_system),
-  CO ("SAVE",		save),
-  CO ("RELOAD",		reload),
+  CS ("SYSTEM\"",	system_quote)
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

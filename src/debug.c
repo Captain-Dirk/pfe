@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -58,7 +58,7 @@ decompile_word (CFA *ip, char *p, Decomp *d)
   *d = s ? s->decomp : default_style;
   if (*xt == literal_execution_)
     {
-      strcpy (p, str_dot (*(Cell *)ip, buf + sizeof buf, sys.base));
+      strcpy (p, str_dot (*(Cell *)ip, buf + sizeof buf, BASE));
       return ++ip;
     }
   if (*xt == locals_bar_execution_)
@@ -106,8 +106,7 @@ decompile_word (CFA *ip, char *p, Decomp *d)
       return ip;
     case SKIPS_DCELL:
       sprintf (p, "%s. ",
-	       str_d_dot_r (*(dCell *)ip,
-			    buf + sizeof buf, 0, sys.base));
+	       str_d_dot_r (*(dCell *)ip, buf + sizeof buf, 0, BASE));
       INC (ip, dCell);
       return ip;
     case SKIPS_FLOAT:
@@ -144,7 +143,7 @@ decompile (CFA *ip)
       s = (Seman2 *)to_semant (*ip);
       ip = decompile_word (ip, buf, &d);
       indent += d.ind_bef;
-      if ((!nl && d.cr_bef) || sys.out + strlen (buf) >= cols)
+      if ((!nl && d.cr_bef) || OUT + strlen (buf) >= cols)
 	{
 	  if (question_cr ())
 	    break;
@@ -175,8 +174,6 @@ decompile (CFA *ip)
 /*****************************************************************************/
 
 static int debugging, level, maxlevel;
-static void debug_colon_runtime (void);
-static void debug_does_defined_runtime (void);
 
 char
 category (pcode p)
@@ -206,7 +203,7 @@ display (CFA *ip)
   for (i = 0; i < depth; i++)
     {
       outf ("%10ld ", (long)sp [i]);
-      if (sys.out + 11 >= cols)
+      if (OUT + 11 >= cols)
 	break;
     }
   cr_();
@@ -223,9 +220,7 @@ interaction (CFA *ip)
     {
       outs ("> ");
       c = getekey ();
-      c = c < ' '
-	? c + '@'
-	: toupper (c);
+      c = c < ' ' ? c + '@' : toupper (c);
       backspace_();
       backspace_();
       switch (c)
@@ -234,7 +229,8 @@ interaction (CFA *ip)
 	  bell ();
 	  continue;
 	case EKEY_kd:
-	case '\r':
+	case 'M':
+	case 'J':
 	case 'X':
 	  return;
 	case EKEY_kr:
@@ -246,6 +242,7 @@ interaction (CFA *ip)
 	  maxlevel--;
 	  return;
 	case 'Q':
+	  debugging = 0;
 	  throw (THROW_QUIT);
 	case 'H':
 	case '?': outf ("\nArrow down, 'X', CR:\texecute word"
@@ -259,10 +256,10 @@ interaction (CFA *ip)
     }
 }
 
-static void
-single_step (void)
+static void			/* modfied inner interpreter for */
+single_step (void)		/* single stepping */
 {
-  spaces (34 - sys.out);
+  spaces (34 - OUT);
   for (;;)
     {
       if (level <= maxlevel)
@@ -288,7 +285,7 @@ single_step (void)
     }
 }
 
-static void
+void
 debug_colon_runtime (void)
 {
   colon_runtime ();
@@ -301,7 +298,7 @@ debug_colon_runtime (void)
     }
 }
 
-static void
+void
 debug_does_defined_runtime (void)
 {
   does_defined_runtime ();
@@ -319,6 +316,9 @@ Code (debug)
   CFA xt;
 
   tick (&xt);
+  if (*xt == debug_colon_runtime ||
+      *xt == debug_does_defined_runtime)
+    return;
   if (*xt == colon_runtime)
     *xt = debug_colon_runtime;
   else if (*xt == does_defined_runtime)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -73,35 +73,41 @@ extern struct sysvar sys;	/* all other FORTH variables */
 
 extern struct options		/* this aggregate communicates command line */
 {				/* options to the rest of the program */
-	int	capson:1,	/* exchange lower and upper case chars */
-		lower:1,	/* make lower case words find upper case */
-		debug:1,	/* enable a few more outputs */
+	int	caps_on:1,	/* exchange lower and upper case chars */
+		lower_case_on:1,/* make lower case words find upper case */
+		lowcfn:1,	/* lower case file names */
+		license:1,	/* show license string at startup */
+		warranty:1,	/* show warranty string at startup */
 		quiet:1,	/* no messages */
 		verbose:1,	/* more messages */
+		stdio:1,	/* standard input isn't-tty: work as filter */
 		noterm:1,	/* controlled by an unknown terminal */
-		stdio:1,	/* standard input is no terminal */
-		lowcfn:1;	/* lower case file names */
+		debug:1;	/* enable a few more outputs */
+	int	cols, rows;	/* size of screen */
 	uCell	total_size;
 	uCell	stack_size;
 	uCell	flt_stack_size;
 	uCell	ret_stack_size;
 	uCell	max_files;
-	char *	binfile;
-	char *	editor;
-	char *	blkfile;
-	char *	incfile;
+	char *	save_dict;	/* dictionary image to build or NULL */
+	char *	load_dict;	/* dictionary image to load or NULL */
+	char *	pferc_file;	/* normally "~/.pferc" */
+	char *	block_file;	/* block file to use initially */
+	char *	include_file;	/* file to include initially */
 	char	incpaths [0x180];
 	char	incext [0x80];
 	char	blkpaths [0x180];
 	char	blkext [0x80];
-	int	cols, rows;
+	char *	editor;		/* preferred ASCII text file editor */
 }
 option;
 
 extern char	version_string [],
 		copyright_string [],
 		license_string [],
-		warranty_string [];
+		warranty_string [],
+		compile_date [],
+		compile_time [];
 
 code (dot_memory);
 

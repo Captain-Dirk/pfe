@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -50,7 +50,7 @@ Code (buffer)
 
 Code (empty_buffers)
 {
-  File *f = BLKF;
+  File *f = BLOCK_FILE;
 
   question_file_open (f);
   ZERO (f->buffer);
@@ -74,7 +74,7 @@ Code (list)
       outf ("%2d: ", i);
       dot_line (*sp, i);
     }
-  sys.scr = *sp++;
+  SCR = *sp++;
 }
 
 Code (load)
@@ -84,7 +84,7 @@ Code (load)
 
 code (save_buffers)
 {
-  File *f = BLKF;
+  File *f = BLOCK_FILE;
   if (f && f->updated)
     {
       read_write (f, f->buffer, f->n, FALSE);
@@ -104,13 +104,13 @@ Code (thru)
 
 code (update)
 {
-  question_file_open (BLKF);
-  BLKF->updated = 1;
+  question_file_open (BLOCK_FILE);
+  BLOCK_FILE->updated = 1;
 }
 
 LISTWORDS (block) =
 {
-  SV ("BLK",		IN.blk),
+  SV ("BLK",		BLK),
   CO ("BLOCK",		block),
   CO ("BUFFER",		buffer),
   CO ("EMPTY-BUFFERS",	empty_buffers),
@@ -118,7 +118,7 @@ LISTWORDS (block) =
   CO ("LIST",		list),
   CO ("LOAD",		load),
   CO ("SAVE-BUFFERS",	save_buffers),
-  SV ("SCR",		sys.scr),
+  SV ("SCR",		SCR),
   CO ("THRU",		thru),
   CO ("UPDATE",		update),
 };

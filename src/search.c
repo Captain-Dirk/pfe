@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * search.c ---		The Optional Search Order Word Set
+ * search.c ---	The Optional Search Order Word Set
  * (duz 09Jul93)
  */
 
@@ -39,26 +39,22 @@
 
 code (definitions)
 {
-  sys.current = sys.context [0];
+  CURRENT = CONTEXT [0];
 }
 
 Code (get_current)
 {
-  *--sp = (Cell)sys.current;
+  *--sp = (Cell)CURRENT;
 }
 
 Code (get_order)
 {
-  Wordl **p, **q;
+  Wordl **p;
   Cell n = 0;
 
-  for (p = sys.context; p < &sys.context [ORDER_LEN]; p++)
-    {
-      if (!*p) continue;
-      for (q = sys.context; *q != *p; q++);
-      if (q == p)
-	*--sp = (Cell)*p, n++;
-    }
+  for (p = &CONTEXT [ORDER_LEN]; --p >= CONTEXT; )
+    if (*p)
+      *--sp = (Cell)*p, n++;
   *--sp = n;
 }
 
@@ -82,21 +78,21 @@ Code (search_wordlist)
 
 Code (set_current)
 {
-  sys.current = (Wordl *)*sp++;
+  CURRENT = (Wordl *)*sp++;
 }
 
 Code (set_order)
 {
   Cell i, n = *sp++;
 
-  if (n == -1)	/* minimum search order */
-    n = 0;	/* equals cleared search order */
+  if (n == -1)			/* minimum search order */
+    n = 0;			/* equals cleared search order */
   if ((uCell)n > ORDER_LEN)
     throw (THROW_SEARCH_OVER);
   for (i = 0; i < n; i++)
-    sys.context [i] = (Wordl *)*sp++;
+    CONTEXT [i] = (Wordl *)*sp++;
   for ( ; i < ORDER_LEN; i++)
-    sys.context [i] = NULL;
+    CONTEXT [i] = NULL;
 }
 
 Code (wordlist)
@@ -110,34 +106,32 @@ code (also)
 {
   int i;
 
-  if (sys.context [ORDER_LEN - 1])
+  if (CONTEXT [ORDER_LEN - 1])
     throw (THROW_SEARCH_OVER);
   for (i = ORDER_LEN; --i > 0; )
-    sys.context [i] = sys.context [i - 1];
+    CONTEXT [i] = CONTEXT [i - 1];
 }
 
 void
 only_runtime (void)
 {
-  ZERO (sys.context);
-  sys.context [0] = sys.current = sys.only;
+  ZERO (CONTEXT);
+  CONTEXT [0] = CURRENT = ONLY;
 }
 
 Code (order)
 {
-  int i, n;
+  int i;
 
   get_order_();
-  n = *sp++;
-  for (i = n; --i >= 0; )
+  for (i = *sp++; --i >= 0; )
     {
-      Wordl *w = (Wordl *)sp [i];
+      Wordl *w = (Wordl *)*sp++;
       dot_name (to_name (BODY_FROM (w)));
     }
   cr_();
-  dot_name (to_name (BODY_FROM (sys.only)));
-  dot_name (to_name (BODY_FROM (sys.current)));
-  sp += n;
+  dot_name (to_name (BODY_FROM (ONLY)));
+  dot_name (to_name (BODY_FROM (CURRENT)));
 }
 
 Code (previous)
@@ -145,10 +139,10 @@ Code (previous)
   int i;
 
   for (i = 0; i < ORDER_LEN - 1; i++)
-    sys.context [i] = sys.context [i + 1];
-  sys.context [i] = NULL;
+    CONTEXT [i] = CONTEXT [i + 1];
+  CONTEXT [i] = NULL;
   for (i = 0; i < ORDER_LEN; i++)
-    if (sys.context [i])
+    if (CONTEXT [i])
       return;
   throw (THROW_SEARCH_UNDER);
 }
@@ -156,7 +150,7 @@ Code (previous)
 LISTWORDS (search) =
 {
   CO ("DEFINITIONS",	definitions),
-  SC ("FORTH-WORDLIST",	sys.forth),
+  SD ("FORTH-WORDLIST",	forth),
   CO ("GET-CURRENT",	get_current),
   CO ("GET-ORDER",	get_order),
   CO ("SEARCH-WORDLIST",search_wordlist),
@@ -167,6 +161,8 @@ LISTWORDS (search) =
   VO ("FORTH",		vocabulary_runtime),
   VO ("ONLY",		only_runtime),
   CO ("ORDER",		order),
-  CO ("PREVIOUS",	previous)
+  CO ("PREVIOUS",	previous),
+  /* a pfe extension: */
+  SV ("RESET-ORDER",	RESET_ORDER)
 };
 COUNTWORDS (search, "Search-order + extensions");

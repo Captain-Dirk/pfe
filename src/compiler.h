@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -129,12 +129,14 @@ void value_runtime (void);
 void two_constant_runtime (void);
 void f_constant_runtime (void);
 void colon_runtime (void);
+void debug_colon_runtime (void);
 void sysvar_runtime (void);
 void sysconst_runtime (void);
 
 void only_runtime (void);
 void vocabulary_runtime (void);
 void does_defined_runtime (void);
+void debug_does_defined_runtime (void);
 void marker_runtime (void);
 
 extern Semant literal_semantics;

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -81,7 +81,7 @@ find_local (char *nm, int l)	/* returns index i to access local variable */
   int i;
 
   store_asciiz (nm, l, name, sizeof name);
-  if (sys.lower_case)
+  if (LOWER_CASE)
     to_upper (name, l);
   for (i = 0; i < *sys.locals; i++)
     if (strcmp (name, sys.local [i]) == 0)
@@ -110,13 +110,13 @@ paren_local (char *nm, int l)
     return;
   if (l > 31)
     throw (THROW_NAME_TOO_LONG);
-  if (sys.lower_case)
+  if (LOWER_CASE)
     to_upper (nm, l);
   if (sys.locals == NULL)
     {
       store_asciiz (nm, l, sys.local [0], 32);
       compile1 ();
-      sys.locals = (Cell *)sys.dp;
+      sys.locals = (Cell *)DP;
       COMMA (1);
     }
   else

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -97,7 +97,7 @@ put_history_string (struct lined *l, char *p)
   HR = HW;
 }
 
-#define NEXT(X)	(X = (X + 1) % HL)
+#define NEXT(X)	(X = (X      + 1) % HL)
 #define PREV(X)	(X = (X + HL - 1) % HL)
 
 static int
@@ -190,13 +190,13 @@ lined (struct lined *l, char *dflt)
     {
       c = getekey ();
       if (l->caps)
-	c = caps_key (c);
+	c = change_case (c);
       switch (c)
 	{
 	case 'P'-'@':
 	  c = getch ();
 	  if (l->caps)
-	    c = caps_key (c);
+	    c = change_case (c);
 	default:
 	  if (c >= 0x100)	/* other function key */
 	    {

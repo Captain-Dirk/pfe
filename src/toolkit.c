@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -130,7 +130,7 @@ Code (dump)
       for (j = 0; j < 16; j++)
 	outf ("%02X ", p [j]);
       for (j = 0; j < 16; j++)
-	outf ("%c", isprint (p [j]) ? p [j] : '.');
+	outf ("%c", printable (p [j]) ? p [j] : '.');
     }
   space_();
 }
@@ -146,53 +146,55 @@ Code (see)
     {
       outs ("VARIABLE ");
       dot_name (nfa);
-    } else
-  if (*xt == constant_runtime)
+    }
+  else if (*xt == constant_runtime)
     {
       DOT (*TO_BODY (xt), buf);
       outs ("CONSTANT ");
       dot_name (nfa);
-    } else
-  if (*xt == value_runtime)
+    }
+  else if (*xt == value_runtime)
     {
       DOT (*TO_BODY (xt), buf);
       outs ("VALUE ");
       dot_name (nfa);
-    } else
-  if (*xt == sysconst_runtime)
+    }
+  else if (*xt == sysconst_runtime)
     {
       DOT (**(Cell **)TO_BODY (xt), buf);
       outs ("CONSTANT ");
       dot_name (nfa);
-    } else
-  if (*xt == two_constant_runtime)
+    }
+  else if (*xt == two_constant_runtime)
     {
       DDOTR (*(dCell *)TO_BODY (xt), 0, buf);
       outs (". 2CONSTANT ");
       dot_name (nfa);
-    } else
-  if (*xt == f_constant_runtime)
+    }
+  else if (*xt == f_constant_runtime)
     {
       outf ("%g FCONSTANT ", *(double *)TO_BODY (xt));
       dot_name (nfa);
-    } else
-  if (*xt == marker_runtime)
+    }
+  else if (*xt == marker_runtime)
     {
       outs ("MARKER ");
       dot_name (nfa);
-    } else
-  if (*xt == vocabulary_runtime)
+    }
+  else if (*xt == vocabulary_runtime)
     {
       outs ("VOCABULARY ");
       dot_name (nfa);
-    } else
-  if (*xt == colon_runtime)
+    }
+  else if (*xt == colon_runtime ||
+	   *xt == debug_colon_runtime)
     {
       outs (": ");
       dot_name (nfa);
       decompile ((CFA *)TO_BODY (xt));
-    } else
-  if (*xt == does_defined_runtime)
+    }
+  else if (*xt == does_defined_runtime ||
+	   *xt == debug_does_defined_runtime)
     {
       outs ("DOES> ");
       decompile (((CFA **)xt) [-1]);
@@ -213,17 +215,18 @@ Code (words)
 
   cr_();
   start_question_cr_();
-  w = sys.context [0] ? *sys.context [0] : *sys.only;
-  for (t = thrwlw (&w); *t; t = thrwlw (&w))
+  w = CONTEXT [0] ? *CONTEXT [0] : *ONLY;
+  for (t = thread_with_latest (&w); *t;
+       t = thread_with_latest (&w))
     {
       l = **t & 0x1F;
-      if (sys.out + 20 - sys.out % 20 + 2 + l > cols)
+      if (OUT + 20 - OUT % 20 + 2 + l > cols)
 	{
 	  if (question_cr ())
 	    break;
 	}
       else
-	if (sys.out)
+	if (OUT)
 	  tab (20);
       s = name_to_link (*t);
       outf ("%c ", category (*link_from (s)));

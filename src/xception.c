@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.1 of 15-Dec-93
+ * This file is version 0.9.1c of 24-Feb-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -37,9 +37,9 @@
 #include <ctype.h>
 
 
-Code (catch)
+Code (cAtch)
 {
-  *--sp = catch ((CFA)*sp++);
+  *--sp = cAtch ((CFA)*sp++);
 }
 
 Code (throw)
@@ -56,7 +56,7 @@ Code (throw)
 
 LISTWORDS (exception) =
 {
-  CO ("CATCH",		catch),
+  CO ("CATCH",		cAtch),
   CO ("THROW",		throw),
 };
 COUNTWORDS (exception, "Exception + extensions");
