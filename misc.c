@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -45,6 +45,11 @@
 /* vectorized I/O							     */
 /*****************************************************************************/
 
+PROVIDE_CFA (paren_emit);
+PROVIDE_CFA (paren_expect);
+PROVIDE_CFA (paren_key);
+PROVIDE_CFA (paren_type);
+
 Code (paren_emit)
 {
 	outc ((char)*sp++);
@@ -69,11 +74,6 @@ Code (paren_type)
 	type ((char *)sp [1], sp [0]);
 	sp += 2;
 }
-
-PROVIDE_CFA (paren_emit);
-PROVIDE_CFA (paren_expect);
-PROVIDE_CFA (paren_key);
-PROVIDE_CFA (paren_type);
 
 code (standard_io)
 {
@@ -524,7 +524,7 @@ Code (system)
 	sp++;
 }
 
-Code (system_quote_execution)
+code (system_quote_execution)
 {
 	char *p = (char *)ip;
 

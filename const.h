@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -49,7 +49,7 @@
 #define	INTR_KEY	''	/* which key should send a SIG_INT */
 #define	QUIT_KEY	''	/* which key should send a SIG_QUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
-#define EDITOR_IS	"emacs"	/* preferred editor for text files */
+#define EDITOR_IS	"emacs -nw"/* preferred editor for text files */
 #define LOWER_CASE	1	/* allow "dup" to find "DUP" */
 
 #define LOGNAME		"you"	/* if your machine has no env-variable */
@@ -58,8 +58,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.1"
-#define DATE		"13-Aug-93"
+#define VERSION		"0.8.2"
+#define DATE		"16-Aug-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -80,9 +80,6 @@
 
 #define MAX_LOCALS	(1<<LD_LOCALS)
 #define THREADS		(1<<LD_THREADS)
-
-#define	HXSTR		"%08X"	/* used by .S and DUMP */
-#define	DCSTR		"%10d"
 
 #if BIG_ENDIAN	/* some magic numbers to assure proper arguments on stack */
 

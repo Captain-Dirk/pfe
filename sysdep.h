@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -54,8 +54,16 @@
  *			allows you to catch SIG_KILL). The program tries to
  *			do a graceful_exit() on arrival.
  *
- * USE_IOCTL		define if your system has no `tcsetattr()'
+ * LACKS_TERMIOS	define if your system has no `tcsetattr()'
  * LACKS_TERMCAP	define if your system has no <termcap.h>
+ * LACKS_ATEXIT		some older system don't have atexit, try to emulate it
+ * LACKS_RENAME		compile in emulation for "safe" rename()
+ * LACKS_AH_TRIG	define if you don't have atanh, acosh and asinh
+ *			(this is first aid only, if you really need these
+ *			you should get them e.g. from GNU lib)
+ * LACKS_MEMMOVE	this will compile implementation of memmove if
+ *			you don't have one and you don't trust your memcpy
+ * LACKS_STRERROR	define this if you dont have strerror()
  */
 
 #ifndef __SYSDEP_H
@@ -74,10 +82,8 @@
 #define SFLOAT_ALIGN	4
 
 #define SIGS_TO_IGNORE	0
-
 #define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
 			SIGALRM, SIGCHLD
-
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGUNUSED, SIGPIPE, \
 			SIGTERM, SIGSTKFLT
 
@@ -93,11 +99,9 @@
 
 #define SIGS_TO_IGNORE	SIGTRAP, SIGTSTP, SIGCHLD, SIGTTIN, SIGTTOU, \
 			SIGMSG, SIGWINCH, SIGPWR
-
 #define SIGS_TO_ABORT	SIGINT, SIGILL, SIGEMT, SIGFPE, SIGBUS, SIGSEGV, \
 			SIGSYS, SIGALRM, SIGXFSZ, SIGUSR1, SIGUSR2, \
 			SIGPROF, SIGVTALRM, SIGPRE
-
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGXCPU, SIGDANGER
 
@@ -115,18 +119,13 @@ extern int errno;
 #define SFLOAT_ALIGN	4
 
 #define SIGS_TO_IGNORE	SIGTRAP, SIGTSTP, SIGCHLD, SIGTTIN, SIGTTOU
-
 #define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, \
 			SIGSYS, SIGALRM, SIGUSR1, SIGUSR2
-
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM
 
 #define _HPUX_SOURCE
 #define LACKS_TERMCAP
-
-double acosh (double n);
-double asinh (double n);
-double atanh (double n);
+#define LACKS_AH_TRIG
 
 /* ========================================================================= */
 #elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */
@@ -138,27 +137,87 @@ double atanh (double n);
 #define DFLOAT_ALIGN	4
 #define SFLOAT_ALIGN	4
 
-#define SIGS_TO_IGNORE	SIGSYS, SIGEMT, SIGCLD
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
 
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM
-
-#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGPIPE, SIGTERM
-
-#define USE_IOCTL
+#define LACKS_TERMIOS
 #define LACKS_TERMCAP
+#define LACKS_ATEXIT
+#define LACKS_RENAME
+#define LACKS_AH_TRIG
+#define LACKS_MEMMOVE
+#define LACKS_STRERROR
 
-extern char *sys_errlist[];
-#define strerror(x) sys_errlist[x]
-extern int rename (const char *, const char *);
 #define remove unlink
 
-double acosh (double n);
-double asinh (double n);
-double atanh (double n);
+#include <sys/types.h>
+typedef unsigned long fpos_t;
 
+/* ========================================================================= */
+#elif defined (XNX386)		/* provided by: mte@cirion.fi, Marko Teiste  */
+/* ========================================================================= */
+
+#define BIG_ENDIAN	0
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
+/*
+ *  Note that some versions have faulty /usr/include/string.h
+ *  If you get message "parse error before ';'" on line that has strerror
+ *  check /usr/include/string.h (or /usr/local/lib/gcc-lib/include/string.h)
+ *  (#define strerror(code) probably has a semicolon at the end of line,
+ *  remove it).
+ *
+ *  Also remove definition of va_list from stdio.h 
+ */
+#include <sys/types.h>
+
+#define remove unlink
+
+#define LACKS_RENAME
+#define LACKS_ATEXIT
+#define LACKS_AH_TRIG
+#define LACKS_TERMIOS
+#define LACKS_TERMCAP
+#define LACKS_MEMMOVE
 
 /* ========================================================================= */
 #endif
 /* ========================================================================= */
+
+#ifdef LACKS_MEMMOVE
+extern void memmove(char *, char *, const unsigned);
+#endif
+
+#ifdef LACKS_AH_TRIG
+extern double acosh (double n);
+extern double asinh (double n);
+extern double atanh (double n);
+#endif
+
+#ifdef LACKS_ATEXIT
+extern void atexit(void (*ex_func)(void));
+extern void trick_exit(int);
+#define exit trick_exit
+#endif
+
+#ifdef LACKS_RENAME
+extern int rename (const char *, const char *);
+#endif
+
+#ifdef LACKS_STRERROR
+extern char *sys_errlist[];
+#define strerror(x) sys_errlist[x]
+#endif
 
 #endif /* __SYSDEP_H */

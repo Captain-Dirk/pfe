@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -1295,11 +1295,11 @@ edit (int n, int r, int c)
 	changescr (n);
 	row = r;
 	col = c;
-	#ifdef _POSIX_JOB_CONTROL
+#ifdef _POSIX_JOB_CONTROL
 	saved_sigtstp_hdl = signal (SIGTSTP, sigtstp_hdl);
 	saved_sigcont_hdl = signal (SIGCONT, sigcont_hdl);
 	setjmp (after_stop);
-	#endif
+#endif
 	displayed_help = NULL;
 	show_all ();
 	for (;;)
@@ -1316,6 +1316,8 @@ edit (int n, int r, int c)
 	}
 	free_bufs ();
 	set_interrupt_key (intkey);
+#ifdef _POSIX_JOB_CONTROL
 	signal (SIGTSTP, saved_sigtstp_hdl);
 	signal (SIGCONT, saved_sigcont_hdl);
+#endif
 }

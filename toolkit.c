@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -40,13 +40,41 @@
 
 Code (dot_s)
 {
-	Cell *p;
+	int i, dd, fd;
 
-	if (sp < memtop.stack)
-		for (p = sp; p < memtop.stack; p++)
-			outf ("\n"DCSTR" ["HXSTR"] ", *p, *p);
+	dd = memtop.stack - sp;
+	fd = memtop.fstack - fp;
+	if (dd == 0)
+		if (fd == 0)
+		{
+			/* both stacks empty */
+			outf ("<stacks empty> ");
+		}
+		else
+		{
+			/* only floating point stack not empty */
+			outf ("\n<stack empty>%23.7G ", fp [0]);
+			for (i = 1; i < fd; i++)
+				outf ("\n%36.7G ", fp [i]);
+		}
 	else
-		outf ("<stack empty> ");
+		if (fd == 0)
+		{
+			/* only data stack not empty */
+			for (i = 0; i < dd; i++)
+				outf ("\n%10d [%08X] ", sp [i], sp [i]);
+		}
+		else
+		{
+			int bd = dd < fd ? dd : fd;
+			for (i = 0; i < bd; i++)
+				outf ("\n%10d [%08X]%15.7G ",
+					sp [i], sp [i], fp [i]);
+			for (; i < dd; i++)
+				outf ("\n%10d [%08X] ", sp [i], sp [i]);
+			for (; i < fd; i++)
+				outf ("\n%36.7G ", fp [i]);
+		}
 }
 
 Code (question)
@@ -72,7 +100,7 @@ Code (dump)
 	{
 		if (question_cr ())
 			break;
-		outf (HXSTR" ", (uCell)p);
+		outf ("%08X ", (uCell)p);
 		for (j = 0; j < 16; j++)
 			outf ("%02X ", p [j]);
 		for (j = 0; j < 16; j++)
@@ -80,6 +108,11 @@ Code (dump)
 	}
 	space_();
 }
+
+code (do_execution);
+code (question_do_execution);
+code (of_execution);
+
 
 Code (see)			/* a quick hack that doesn't work well */
 {
@@ -99,10 +132,26 @@ Code (see)			/* a quick hack that doesn't work well */
 			outf ("%d ", *(Cell *)ip);
 			continue;
 		}
-		else
+		if (*xt == f_literal_execution_)
 		{
-			nfa = to_name (xt);
-			dot_name (nfa);
+			ip++;
+			while (!DFALIGNED (ip))
+				ip++;
+			outf ("%g ", *(double *)ip);
+			ip = (CFA *)((char *)ip
+				     + sizeof (double) - sizeof (Cell));
+			continue;
+		}
+		nfa = to_name (xt);
+		dot_name (nfa);
+		if (	*xt == if_execution_
+		    ||	*xt == else_execution_
+		    ||	*xt == do_execution_
+		    ||	*xt == question_do_execution_
+		    ||	*xt == of_execution_)
+		{
+			ip++;
+			outf ("%08X ", (char *)ip + *(Cell *)ip);
 		}
 	}
 }
@@ -228,8 +277,6 @@ Code (bracket_if)
 		bracket_else_();
 }
 
-Code (bracket_then) {}
-
 LISTWORDS (toolkit) =
 {
 	CO (".S",		dot_s),
@@ -244,6 +291,6 @@ LISTWORDS (toolkit) =
 	CO ("FORGET",		forget),
 	CI ("[ELSE]",		bracket_else),
 	CI ("[IF]",		bracket_if),
-	CI ("[THEN]",		bracket_then),
+	CI ("[THEN]",		noop),
 };
 COUNTWORDS (toolkit, "Programming-Tools + parts of extensions");

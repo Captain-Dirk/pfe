@@ -10,9 +10,9 @@ I was able to fix these errors and do the following improvements:
 	- POSTPONE fixed
 	- BLOCK/BUFFER/UPDATE more stable now
 	- The block editor learned:
-		. how to search (^QF) and replace (^QA)
-		. how to insert (^KV) and delete (^KG) screens
-		. how to display some help - there will be more
+		. how to search (^QF) and replace (^QA),
+		. how to insert (^KV) and delete (^KG) screens,
+		. how to display some help - there will be more.
 	- Compressed the distribution with compress instead of gzip.
 	- Less strong error checking in signal handling.
 	- Runs with AIX 3.x now (BIG_ENDIAN = 1, -DAIX3).
@@ -78,35 +78,44 @@ a)
 
 0.7.5 -- 0.7.6
 
-	- fixed ORDER and VOCS
-	- added HP-UX support
-	- separated file `forth-83.c' from `misc.c'
-	- independent from gcc now, no usage of `long long' any more
+	- Fixed `ORDER' and `VOCS'.
+	- Added HP-UX support.
+	- Separated file `forth-83.c' from `misc.c'.
+	- Independent from gcc now, no usage of `long long' any more.
 
 0.7.6 -- 0.8.0
 
-	- fixed DNEGATE with HP-UX' c89-compiler
-	- fixed floating point alignment problem
-	- modified term.c, supports optionally ioctl() instead of tcsetattr()
-	- cooperates with job control now
-	- connected QUIT to THROW
-	- executable name selectable in the Makefile (changed it to `pfe')
-	- changed EDT to EDIT-TEXT and EDIT to EDIT-BLOCK
-	- after an error during compilation:
+	- Fixed DNEGATE with HP-UX' c89-compiler.
+	- Fixed floating point alignment problem.
+	- Modified term.c, supports optionally ioctl() instead of tcsetattr().
+	- Cooperates with job control now.
+	- Connected QUIT to THROW.
+	- Executable name selectable in the Makefile (changed it to `pfe').
+	- Changed EDT to EDIT-TEXT and EDIT to EDIT-BLOCK.
+	- After an error during compilation:
 		EDIT-ERROR jumps to the source line.
-	- C" can be used outside definitions.
-	- fixed `COMPILE,' and `[IF]' with `LOWER-CASE ON'.
+	- `C"' can be used outside definitions.
+	- Fixed `COMPILE,' and `[IF]' with `LOWER-CASE ON'.
 
 0.8.0 -- 0.8.1
 
 	- `SAVE filename' saves entire dictionary.
 	- `RELOAD filename' reloads such a saved dictionary.
 	- Command line option -d loads a dictionary at startup.
+	- Fixed number input conversion with `LOWER-CASE ON'.
 	- Vectorized I/O:
-		+  `EMIT' does a `*EMIT* @ EXECUTE'
-		+  which by default executes `(EMIT)'
-		+  same applies to KEY, EXPECT and TYPE
-		+  `STANDARD-I/O' restores the defaults
+		. `EMIT' does a `*EMIT* @ EXECUTE'
+		. which by default executes `(EMIT)'
+		. same applies to KEY, EXPECT and TYPE
+		. `STANDARD-I/O' restores the defaults
+
+0.8.1 -- 0.8.2
+
+	- `REPRESENT' fixed.
+	- `.S' prints floating stack too.
+	- Lots of ports done by Marko Teiste.
+	- `fakemake' script by Marko Teiste eases switching
+		to your platform if your make knows no conditionals.
 
 
 If I haven't fixed the bug you've seen, please drop a line to
@@ -114,3 +123,4 @@ If I haven't fixed the bug you've seen, please drop a line to
 	duz@roxi.rz.fht-mannheim.de
 
 Thanks for your patience. -- Dirk Zoller
+

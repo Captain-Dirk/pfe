@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -136,7 +136,7 @@ Code (plus_store)
 	sp += 2;
 }
 
-Code (plus_loop_execution)
+code (plus_loop_execution)
 {
 	Cell i = *sp++;		/* get increment */
 
@@ -175,7 +175,7 @@ code (dot)
 	d_dot_();
 }
 
-Code (dot_quote_execution)
+code (dot_quote_execution)
 {
 	char *p = (char *)ip;
 	type (p + 1, *p);
@@ -288,7 +288,7 @@ Code (colon)
 	sys.locals = NULL;
 }
 
-Code (semicolon_execution)
+code (semicolon_execution)
 {
 	ip = *rp++;
 }
@@ -364,7 +364,7 @@ Code (abort)
 	throw (THROW_ABORT);
 }
 
-Code (abort_quote_execution)
+code (abort_quote_execution)
 {
 	char *p = (char *)ip;
 
@@ -515,7 +515,7 @@ Code (depth)
 	*--sp = n;
 }
 
-Code (do_execution)
+code (do_execution)
 {
 	Cell	lo = *sp++,
 		hi = *sp++;
@@ -541,7 +541,7 @@ does_defined_runtime (void)
 	ip = ((CFA **)w) [-2];
 }
 
-Code (does_execution)
+code (does_execution)
 {
 	CFA p = runtime ();
 
@@ -812,7 +812,7 @@ Code (literal)
 }
 COMPILES (literal, literal_execution);
 
-Code (loop_execution)
+code (loop_execution)
 {
 	if (++*RP == 0)		/* increment top of return stack */
 		rp += 3;	/* if zero: terminate loop */
@@ -1203,7 +1203,7 @@ Code (not_equals)
 	sp++;
 }
 
-Code (question_do_execution)
+code (question_do_execution)
 {
 	if (sp [0] == sp [1])	 /* if limits are equal */
 		sp += 2, BRANCH; /* drop them and branch */
@@ -1227,7 +1227,7 @@ Code (again)
 }
 COMPILES (again, else_execution);
 
-Code (c_quote_execution)
+code (c_quote_execution)
 {
 	*--sp = (Cell)ip;
 	ADD (ip, aligned (*(char *)ip + 1));
@@ -1322,7 +1322,7 @@ Code (nip)
 	sp++;
 }
 
-Code (of_execution)
+code (of_execution)
 {
 	if (sp [0] == sp [1])	 /* tos equals second? */
 		sp += 2, ip++;	 /* yes: drop both, don't branch */
@@ -1382,7 +1382,7 @@ Code (save_input)
 	*--sp = sizeof (Iframe) / sizeof (Cell);
 }
 
-Code (to_execution)
+code (to_execution)
 {
 	*TO_BODY (*ip++) = *sp++;
 }

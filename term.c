@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -42,8 +42,9 @@
 
 #include <unistd.h>
 #include <fcntl.h>
-#ifdef USE_IOCTL
+#ifdef LACKS_TERMIOS
 #include <sys/ioctl.h>
+#include <sys/termio.h>
 #else
 #include <termios.h>
 #endif
@@ -60,7 +61,7 @@
 #include "term.h"
 
 
-#ifdef USE_IOCTL
+#ifdef LACKS_TERMIOS
 
 typedef struct termio tmode;
 #define set_tmode(F,M) ioctl (F, TCSETAW, M)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -235,7 +235,7 @@ Code (f_variable)
 
 Code (represent)
 {
-	char buf [80], *p;
+	char *p, buf [0x80];
 	int u, log, sign;
 	double f;
 
@@ -248,10 +248,18 @@ Code (represent)
 		sign = TRUE, f = -f;
 	else
 		sign = FALSE;
-	log = ceil (log10 (f));
-	f *= pow10 (u - log);
-	sprintf (buf, "%*f", u, f);
-	memcpy (p, buf, u);
+	if (f != 0)
+	{
+		log = floor (log10 (f)) + 1;
+		f *= pow10 (-log);
+		if (f + 0.501 * pow10 (-u) >= 1) /* +.5 fails with Linux */
+			f /= 10, log++;
+	}
+	else
+		log = 0;
+	sprintf (buf, "%0.*f", u, f);
+	memcpy (p, buf + 2, u);
+
 	sp [2] = log;
 	sp [1] = sign;
 	sp [0] = TRUE;

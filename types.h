@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.1 of 13-Aug-93
+ * This file is version 0.8.2 of 16-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -186,11 +186,18 @@ struct sysvar			/* all FORTH system variables */
 	Wordl *	current;	/* points to vocabulary in extension */
 	Wordl *	forth;		/* points to body of FORTH vocabulary */
 
+#ifdef AIX3
+	/* avoid "internal compiler error" from AIX 3.1 compiler */
+	void *	key;		/* executed by KEY */
+	void *	emit;		/* executed by EMIT */
+	void *	expect;		/* executed by EXPECT */
+	void *	type;		/* executed by TYPE */
+#else
 	CFA	key;		/* executed by KEY */
 	CFA	emit;		/* executed by EMIT */
 	CFA	expect;		/* executed by EXPECT */
 	CFA	type;		/* executed by TYPE */
-
+#endif
 	Flag	debug;		/* reserved */
 
 	uCell	more;		/* for a more-like effect */
