@@ -2,7 +2,7 @@
  * version.c ---	This file is touched everytime pfe is compiled.
  * (duz 19Feb94)
  *
- * $Id: version.c,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+ * $Id: version.c,v 1.2 1997/04/13 18:50:38 duz Exp $
  */
 
 #include "support.h"
@@ -15,7 +15,7 @@ char rcs_id [] = "$Id";
 
 char copyright_string [] =
 	"\nWritten by Dirk Uwe Zoller 1993-1995."
-	"\nCopyright Free Software Foundation 1995.";
+	"\nCopyright Free Software Foundation 1996.";
 
 char license_string [] =
 	"\n"

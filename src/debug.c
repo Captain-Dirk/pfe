@@ -2,7 +2,7 @@
  * debug.c ---		Analyze compiled code.
  * (duz 26Aug93)
  *
- * $Id: debug.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: debug.c,v 1.2 1997/04/13 18:50:33 duz Exp $
  */
 
 #include "forth.h"
@@ -150,7 +150,7 @@ decompile_rest (const Xt *ip, int nl, int indent)
       s = (Seman2 *) to_semant (*ip);
       ip = decompile_word (ip, buf, &d);
       indent += d.ind_bef;
-      if ((!nl && d.cr_bef) || OUT + strlen (buf) >= cols)
+      if ((!nl && d.cr_bef) || OUT + (int)strlen (buf) >= cols)
 	{
 	  if (question_cr ())
 	    break;

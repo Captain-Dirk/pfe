@@ -2,7 +2,7 @@
  * dblsub.c ---		Subroutines for double number (64 Bit) arithmetics.
  * (duz 16Jul93)
  *
- * $Id: dblsub.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: dblsub.c,v 1.2 1997/04/13 18:50:33 duz Exp $
  */
 
 #include "forth.h"
@@ -217,8 +217,8 @@ smdiv (dCell num, Cell denom)	/* symmetric divide procedure, mixed prec */
       sq ^= 1;
     }
   shift_subtract ((udCell *) & num, denom);
-  res.quot = sq ? -num.lo : num.lo;
-  res.rem  = sr ? -num.hi : num.hi;
+  res.quot = sq ? -(Cell)num.lo : num.lo;
+  res.rem  = sr ? -      num.hi : num.hi;
   return res;
 }
 

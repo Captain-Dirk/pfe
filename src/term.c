@@ -2,7 +2,7 @@
  * term.c ---		Terminal i/o, system independent parts.
  * (duz 24Feb94)
  *
- * $Id: term.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: term.c,v 1.2 1997/04/13 18:50:37 duz Exp $
  */
 
 #include "forth.h"
@@ -139,11 +139,11 @@ void				/* write character to screen */
 c_putc_printable (int c)	/* ensure visible result */
 {
   if (printable (c))
-    c_putc (c);
+    c_putc ((char) c);
   else
     {
       c_standout_on ();
-      c_putc ((Byte) c < ' ' ? c + '@' : '?');
+      c_putc ((char) ((Byte) c < ' ' ? c + '@' : '?'));
       c_standout_off ();
     }
 }

@@ -2,7 +2,7 @@
  * showhelp.c ---	Access help files using an index created by helpindex.
  * (duz 13Sep94)
  *
- * $Id: showhelp.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: showhelp.c,v 1.2 1997/04/13 18:50:35 duz Exp $
  */
 
 #if defined STANDALONE
@@ -65,12 +65,12 @@ read_help_index (const char *pn, const char *fn)
   file = (Path *) xalloc (sizeof (Path) * hheader.nfiles);
 
   if (fread (file, sizeof *file, hheader.nfiles, index)
-      != hheader.nfiles)
+      != (unsigned)hheader.nfiles)
     file_errorz (fn);
   hrecord = (HRecord *) xalloc (sizeof (HRecord) * hheader.nitems);
 
   if (fread (hrecord, sizeof *hrecord, hheader.nitems, index)
-      != hheader.nitems)
+      != (unsigned)hheader.nitems)
     file_errorz (fn);
   fclose (index);
 }

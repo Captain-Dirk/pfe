@@ -2,7 +2,7 @@
  * 4ed.c ---		Simple FORTH-screenfile editor.
  * (duz 28May93)
  *
- * $Id: 4ed.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: 4ed.c,v 1.2 1997/04/13 18:50:32 duz Exp $
  */
 
 #include "forth.h"
@@ -170,7 +170,7 @@ changescr (int n)
 static int
 getckey (void)
 {
-  char c = getwskey ();
+  int c = getwskey ();
   return c < ' '
     ? c + '@'
     : toupper (c);
@@ -401,7 +401,7 @@ show_status (void)
   else
     {
       setcursor (0, -4);
-      c_putc (scr_changed () ? '*' : ' ');
+      c_putc ((char)(scr_changed () ? '*' : ' '));
     }
 }
 
@@ -662,7 +662,7 @@ deletew (void)
 static void
 inserts (void)
 {
-  int n;
+  unsigned n;
 
   writebuf ();
   for (n = BLOCK_FILE->size; n > SCR; n--)
@@ -679,7 +679,7 @@ inserts (void)
 static int
 deletes (void)
 {
-  int n;
+  unsigned n;
 
   if ((!scr_empty (SCR) || !block_empty (buf[0]))
       && !yesno ("delete screen"))
@@ -860,7 +860,7 @@ pop_line_end (void)
 static int
 search_string (int prompt)
 {
-  int i, n, l;
+  unsigned i, n, l;
   char *b, *p;
 
   l = strlen (search_str);
@@ -1371,7 +1371,7 @@ edit (int n, int r, int c)
       key = getwskey ();
       if (caps)
 	key = change_case (key);
-      if (do_key (key))
+      if (do_key ((char)key))
 	break;
       show_status ();
     }

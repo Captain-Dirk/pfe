@@ -2,7 +2,7 @@
  * main.c ---		Process command line, get memory and start up.
  * (duz 15Jul93)
  *
- * $Id: main.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: main.c,v 1.2 1997/04/13 18:50:35 duz Exp $
  */
 
 #include "forth.h"
@@ -334,7 +334,7 @@ allocate (void *p, uCell size)
   (								\
    memtop.AREA = (TYPE *) ((size_t)q & ~((size_t)(ALIGN) - 1)),	\
    memsiz.AREA = (SIZE) * sizeof (TYPE),			\
-   ADD (q, -(SIZE) * sizeof (TYPE)),				\
+   ADD (q, -(long)((SIZE) * sizeof (TYPE))),				\
    membot.AREA = (TYPE *)q					\
   )
 

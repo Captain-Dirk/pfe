@@ -2,7 +2,7 @@
  * block.c ---		The Optional Block Word Set.
  * (duz 19Jul93)
  *
- * $Id: block.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: block.c,v 1.2 1997/04/13 18:50:32 duz Exp $
  */
 
 #include "forth.h"
@@ -12,6 +12,7 @@
 #include <limits.h>
 
 #include "missing.h"
+
 
 Code (block)
 {

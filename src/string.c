@@ -2,7 +2,7 @@
  * string.c ---		The Optional String Word Set.
  * (duz 08Jul93)
  *
- * $Id: string.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: string.c,v 1.2 1997/04/13 18:50:36 duz Exp $
  */
 
 #include "forth.h"
@@ -23,7 +23,7 @@ Code (dash_trailing)
 Code (slash_string)
 {
   uCell a = *sp++;
-  if (a < sp[0])
+  if (a < (uCell) sp[0])
     {
       sp[0] -= a;
       sp[1] += a;

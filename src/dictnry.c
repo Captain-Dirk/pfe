@@ -2,7 +2,7 @@
  * dictionary.c ---	Implements dictionary and words lists.
  * (duz 06Feb94)
  *
- * $Id: dictnry.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: dictnry.c,v 1.2 1997/04/13 18:50:34 duz Exp $
  */
 
 #include "forth.h"
@@ -782,7 +782,7 @@ save_dictionary (Dict *d1, Dict *d2, const char *fn)
 {
   FILE *f;
   struct saved_header svhd;
-  long len;
+  unsigned long len;
 
   svhd.magic = SAVE_MAGIC;
   svhd.pfe_ver = pfe_version_code ();
@@ -837,7 +837,7 @@ reload_dictionary (const char *fn, Dict *dict)
 {
   FILE *f = fopen (fn, "rb");
   struct saved_header svhd;
-  long len;
+  unsigned long len;
 
   if (f == NULL)
     tHrow (THROW_FILE_NEX);

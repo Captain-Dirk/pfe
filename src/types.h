@@ -2,7 +2,7 @@
  * types.h ---		Data structures for pfe.
  * (duz 09Jul93)
  *
- * $Id: types.h,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+ * $Id: types.h,v 1.2 1997/04/13 18:50:37 duz Exp $
  */
 
 #ifndef __TYPES_H
@@ -231,6 +231,19 @@ enum
 #define TIB		(sys.input.tib)
 #define NUMBER_TIB	(sys.input.number_tib)
 #define TO_IN		(sys.input.to_in)
+
+#undef SPAN		/* Deal with name space pollution. */
+#undef SCR
+#undef OUT
+#undef STATE
+#undef CSP
+#undef BASE
+#undef PRECISION
+#undef LOWER_CASE
+#undef LOWER_CASE_FN
+#undef REDEFINED_MSG
+#undef FLOAT_INPUT
+#undef RESET_ORDER
 
 #define SPAN		(sys.span)
 #define SCR		(sys.scr)

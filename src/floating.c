@@ -2,7 +2,7 @@
  * floating.c ---	The Optional Floating-Point Word Set.
  * (duz 25Jul93)
  *
- * $Id: floating.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: floating.c,v 1.2 1997/04/13 18:50:34 duz Exp $
  */
 
 #include "forth.h"
@@ -580,7 +580,7 @@ Code (set_precision)
 
 Code (s_f_store)
 {
-  *(float *) *sp++ = *fp++;
+  *(float *) *sp++ = (float) *fp++;
 }
 
 Code (s_f_fetch)
