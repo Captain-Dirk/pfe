@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -58,16 +58,26 @@
 
 typedef int		Cell;	/* a single precision number (32 bit) */
 typedef unsigned int	uCell;	/* an unsigned single number (32 bit) */
-typedef struct {Cell hi, lo;}	/* a double precision number (64 bit) */
-			dCell;	/* storing hi-part at low address */
+typedef struct			/* an unsigned double number (64 bit) */
+ { uCell hi, lo; }	udCell;	/* storing high-part at low address */
+typedef struct
+ { Cell hi; uCell lo; }	dCell;	/* a signed double precision number (64 bit) */
 
 typedef Cell		Flag;	/* a flag on stack */
 typedef unsigned short	Word;	/* a 16-bit unsigned number */
 typedef unsigned char	Byte;	/* an 8-bit unsigned number */
 
-typedef struct	{ Cell	quot, rem; } fdiv_t;
-typedef struct	{ uCell	quot, rem; } udiv_t;
-typedef struct	{ dCell	quot, rem; } ddiv_t;
+typedef struct { Cell	quot, rem; } fdiv_t;
+typedef struct { uCell	quot, rem; } udiv_t;
+
+typedef struct			/* "map" of a Cell */
+{
+#if BIG_ENDIAN
+	Word	hi, lo;
+#else
+	Word	lo, hi;
+#endif
+}	Cmap;
 
 /* data structures ======================================================== */
 
@@ -105,8 +115,8 @@ struct File			/* describes a file */
 		len,		/* if stream: length of input line */
 		n,		/* block in buffer or source line */
 		updated;	/* if block file: block updated? */
-	char	buffer [1024],	/* buffer for block or input line */
-		name [128];	/* file name */
+	char	name [128],	/* file name */
+		buffer [1024];	/* buffer for block or input line */
 };
 
 struct Input			/* an input source specification */
@@ -180,8 +190,9 @@ struct sysvar			/* all FORTH system variables */
 	Byte *	fence;		/* can't forget below that PFA */
 	Wordl *	voclk;		/* link to chained word lists */
 	Wordl *	context [ORDER_LEN]; /* dictionary search order */
-	Wordl *	only;		/* always searched */
+	Wordl *	only;		/* ONLY is always searched */
 	Wordl *	current;	/* points to vocabulary in extension */
+	Wordl *	forth;		/* points to body of FORTH vocabulary */
 
 	Flag	debug;
 

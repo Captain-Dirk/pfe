@@ -1,5 +1,5 @@
 \
-\ test.4 ---	a test suite to verify the proper operation
+\ test.4 ---	tests to verify the proper operation
 \		of the portable forth environment
 \ (duz 05Aug93)
 \
@@ -11,28 +11,23 @@ CR
 INCLUDE test/tester.fr
 INCLUDE test/core.fr
 
-CR .( Press any key ...) KEY DROP
+INCLUDE test/defs.4
+
+WAIT
 
 \ display environment
 INCLUDE test/environ.4
 
-CR .( Press any key ...) KEY DROP
+WAIT
 
 CR
 CR .( More tests:)
 CR .( ===========)
 CR
 
-CR .( There must be only zeroes displayed:) CR
-CR .( printing numbers)
-CR .(    )  48 EMIT  SPACE 0 .  SPACE DEPTH .
-
-  INCLUDE test/defs.4
-  INCLUDE test/stack.4
-CR .( Press any key ...) KEY DROP
-  INCLUDE test/compare.4
-  INCLUDE test/arith.4
-CR .( Press any key ...) KEY DROP
-  INCLUDE test/float.4
+  INCLUDE test/stack.4		WAIT
+  INCLUDE test/compare.4	WAIT
+  INCLUDE test/arith.4		WAIT
+  INCLUDE test/float.4		WAIT
 
 CR BYE

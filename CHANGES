@@ -76,6 +76,14 @@ a)
 	- Added some System V Release 2 support. See `sysdep.h/-.c'.
 	- More flexible Makefile
 
+0.7.5 -- 0.7.6
+
+	- fixed ORDER and VOCS
+	- added HP-UX support
+	- separated file `forth-83.c' from `misc.c'
+	- independent from gcc now, no usage of `long long' any more
+
+
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de

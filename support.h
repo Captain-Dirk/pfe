@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -66,6 +66,7 @@ code (save_buffers);
 code (close_all_files);
 code (decimal);
 code (dot);
+code (key_question);
 code (dot_version);
 code (dot_memory);
 
@@ -80,6 +81,7 @@ void constant_runtime (void);
 void colon_runtime (void);
 void sysvar_runtime (void);
 void sysconst_runtime (void);
+void only_runtime (void);
 void vocabulary_runtime (void);
 void does_defined_runtime (void);
 void marker_runtime (void);
@@ -98,12 +100,13 @@ char *search (char *p1, int u1, char *p2, int u2);
 
 /* floored divide and number i/o conversion ================================ */
 
+udiv_t udiv (uCell num, uCell denom);
 fdiv_t fdiv (Cell num, Cell denom);
 
 char num2dig (uCell n);
 void hold (char c);
 int dig2num (Byte c, uCell *n);
-char *to_number (char *p, uCell *n, dCell *d);
+char *to_number (char *p, uCell *n, udCell *d);
 Flag to_float (char *p, Cell n, double *f);
 
 code (less_number_sign);
@@ -200,13 +203,12 @@ char *alloc_string (char *s, int l);
 char *alloc_parsed_string (char del);
 void header (pcode cfa, char flags);
 
+char **name_to_link (char *p);
+char *link_to_name (char **l);
+CFA link_from (char **lnk);
+char **to_link (CFA cfa);
 #define TO_BODY(C)	((Cell *)((CFA)(C) + 1))
 #define BODY_FROM(P)	((CFA)((Cell *)(P) - 1))
-#define	TO_LINK(C)	((char **)((CFA)(C) - 2))
-#define	LINK_FROM(L)	((CFA)((char **)(L) + 2))
-
-char *link_to_name (char **l);
-char **name_to_link (char *p);
 char *to_name (CFA c);
 CFA name_from (char *p);
 CFA runtime (void);

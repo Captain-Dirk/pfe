@@ -14,10 +14,11 @@ CR .( simple colon definitions) CR .(    )
 \ N prints 0 if a clean false-flag is on top of stack
 \ D prints DEPTH
 
-: Y -1 = 0= . ;			-1 Y
-: N . ;				0 N
-: D DEPTH . ;			D
+: Y	-1 = 0= . ;		-1 Y
+: N	. ;			0 N
+: D	DEPTH . ;		D
 
+: WAIT	CR ." press any key..." KEY DROP ;
 
 CR .( constants) CR .(    )
 

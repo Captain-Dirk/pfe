@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -48,6 +48,8 @@
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
+
+#define _INCLUDE_POSIX_SOURCE
 
 #include <unistd.h>
 #include <fcntl.h>
@@ -217,7 +219,7 @@ enum				/* these constants serve as indices */
 	vb
 };
 
-static unsigned char		/* strings for interrogations */
+static char			/* strings for interrogations */
 tccode [][3] =			/* to termcap data base */
 {				/* same oder as enum above!! */
 	"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k0",
@@ -261,7 +263,7 @@ tccode [][3] =			/* to termcap data base */
 static int
 init_termctrl (void)
 {
-	struct termio t;
+	struct termios t;
 	char	*ttype = getenv ("TERM"),
 		tcent [4096],	/* for tcgetent() */
 		*tcbuf,		/* for tgetstr() */
@@ -279,7 +281,7 @@ init_termctrl (void)
 		PC = *pc, tctop = tcbuf;
 	else
 		PC = 0;
-	ioctl (0, TCGETA, &t);
+	tcgetattr (0, &t);
 	ospeed = t.c_cflag & CBAUD;
 
 	xmax = tgetnum ("co");
@@ -371,7 +373,7 @@ static char
 	*keyptr = NULL;
 
 static int
-get_remap_key (unsigned char *tcreplace [])
+get_remap_key (char *tcreplace [])
 {
 	int i, n, m;
 

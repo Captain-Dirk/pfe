@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -77,7 +77,7 @@ static char
 static char
 	search_str [32] = "",	search_history [512],
 	replace_str [32] = "",	replace_history [512],
-	logname [16];		/* for stamp to screen */
+	log_name [16];		/* for stamp to screen */
 
 static struct lined
 search_lined =
@@ -153,11 +153,11 @@ stamp_screen (void)
 
 	time (&t);
 	tm = localtime (&t);
-	n = 64 - 3 - strlen (logname) - 6 - 9;
+	n = 64 - 3 - strlen (log_name) - 6 - 9;
 	sprintf (stamp, "\\ %*.*s %s %02d:%02d %02d/%02d/%02d",
-		 n, n, &buf [0][2], logname, tm->tm_hour, tm->tm_min,
+		 n, n, &buf [0][2], log_name, tm->tm_hour, tm->tm_min,
 		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
-	memcpy (buf [0], stamp, sizeof buf [0]);
+	COPY (buf [0], stamp);
 }
 
 static void
@@ -579,7 +579,7 @@ insertl (int row)
 	int i;
 
 	for (i = 15; i > row; i--)
-		memcpy (buf + i, buf + i - 1, sizeof buf [i]);
+		COPY (buf [i], buf [i - 1]);
 	memset (buf + i, ' ', sizeof buf [15]);
 }
 
@@ -589,7 +589,7 @@ deletel (int row)
 	int i;
 
 	for (i = row; i < 15; i++)
-		memcpy (buf + i, buf + i + 1, sizeof buf [i]);
+		COPY (buf [i], buf [i + 1]);
 	memset (buf + 15, ' ', sizeof buf [15]);
 }
 
@@ -1263,7 +1263,7 @@ edit (int n, int r, int c)
 	char intkey = set_interrupt_key (0);
 
 	logn = getenv ("LOGNAME");
-	strncpy (logname, logn ? logn : LOGNAME, sizeof logname);
+	strncpy (log_name, logn ? logn : LOGNAME, sizeof log_name);
 	switch (sys.file->mode)
 	{
 	case FMODE_RO:

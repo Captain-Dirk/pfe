@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -49,11 +49,6 @@
 code (definitions)
 {
 	sys.current = sys.context [0];
-}
-
-Code (forth_wordlist)
-{
-	*--sp = (Cell)&((Wordl *)membot.pfa) [1];
 }
 
 Code (get_current)
@@ -128,31 +123,25 @@ code (also)
 		sys.context [i] = sys.context [i - 1];
 }
 
-code (forth)
-{
-	sys.context [0] = (Wordl *)membot.pfa + 1;
-}
-
-code (only)
+void
+only_runtime (void)
 {
 	ZERO (sys.context);
-	sys.context [0] = sys.current = sys.only = (Wordl *)membot.pfa;
+	sys.context [0] = sys.current = sys.only;
 }
 
 Code (order)
 {
-	int i;
+	int i, n;
 
 	get_order_();
-	for (i = *sp++; --i >= 0; )
+	n = *sp++;
+	for (i = n; --i >= 0; )
 	{
-		Wordl *w = (Wordl *)*sp++;
-		if (w == (Wordl *)membot.pfa)
-			outs ("ONLY ");		else
-		if (w == (Wordl *)membot.pfa + 1)
-			outs ("FORTH ");	else
+		Wordl *w = (Wordl *)sp [i];
 		dot_name (to_name (BODY_FROM (w)));
 	}
+	sp += n;
 }
 
 Code (previous)
@@ -171,7 +160,7 @@ Code (previous)
 LISTWORDS (search) =
 {
 	CO ("DEFINITIONS",	definitions),
-	CO ("FORTH-WORDLIST",	forth_wordlist),
+	SC ("FORTH-WORDLIST",	sys.forth),
 	CO ("GET-CURRENT",	get_current),
 	CO ("GET-ORDER",	get_order),
 	CO ("SEARCH-WORDLIST",	search_wordlist),
@@ -179,8 +168,8 @@ LISTWORDS (search) =
 	CO ("SET-ORDER",	set_order),
 	CO ("WORDLIST",		wordlist),
 	CO ("ALSO",		also),
-	CO ("FORTH",		forth),
-	CO ("ONLY",		only),
+	VO ("FORTH",		vocabulary_runtime),
+	VO ("ONLY",		only_runtime),
 	CO ("ORDER",		order),
 	CO ("PREVIOUS",		previous)
 };

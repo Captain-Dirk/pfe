@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -121,6 +121,16 @@ search (char *p1, int u1, char *p2, int u2)
 /* number i/o conversion						     */
 /*****************************************************************************/
 
+udiv_t
+udiv (uCell num, uCell denom)	/* unsigned divide procedure, single prec */
+{
+	udiv_t res;
+
+	res.quot = num / denom;
+	res.rem = num % denom;
+	return res;
+}
+
 fdiv_t
 fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
 {
@@ -167,19 +177,24 @@ dig2num (Byte c, uCell *n)	/* return flag: valid digit */
 }
 
 char *
-to_number (char *p, uCell *n, dCell *d)
+to_number (char *p, uCell *n, udCell *d)
 {
-	uCell dig;
+	uCell c;
 	dCell base;
 
 	base.hi = 0;
 	base.lo = sys.base;
 	for (; *n > 0; p++, --*n)
 	{
-		if (!dig2num (*p, &dig))
+		if (!dig2num (*p, &c))
 			break;
-		udmul (d, &base);
-		madd (d, dig);
+		c += D3 (*d) * sys.base;
+		D3 (*d) = W1 (c); c = W0 (c);
+		c += D2 (*d) * sys.base;
+		D2 (*d) = W1 (c); c = W0 (c);
+		c += D1 (*d) * sys.base;
+		D1 (*d) = W1 (c);
+		D0 (*d) = D0 (*d) * sys.base + W0 (c);
 		if (sys.dpl >= 0)
 			sys.dpl++;
 	}
@@ -197,13 +212,13 @@ number_question (char *p, uCell n, dCell *d)
 	else
 		sign = 0;
 	sys.dpl = -1;
-	p = to_number (p, &n, d);
+	p = to_number (p, &n, (udCell *)d);
 	if (n == 0)
 		goto happy;
 	if (*p != '.')
 		return 0;
 	sys.dpl = 0; p++; n--;
-	p = to_number (p, &n, d);
+	p = to_number (p, &n, (udCell *)d);
 	if (n != 0)
 		return 0;
  happy:
@@ -766,7 +781,7 @@ read_write (File *f, char *p, uCell n, Flag readflag)
 /* very traditional block read/write primitive */
 {
 	fpos_t len;
-	
+
 	question_file_open (f);
 	clearerr (f->f);
 	if (n > f->size)
@@ -1229,20 +1244,6 @@ header (pcode cfa, char flags)
 
 /* navigation in the header */
 
-char *
-link_to_name (char **l)
-/* scan backward for count byte preceeding name of definition */
-{
-	char *p = (char *)l;
-	int n;
-
-	while (*--p == '\0');
-	for (n = 0; n < 32; n++, p--)
-		if (*p & 0x80 && (*p & 0x1F) == n)
-			return p;
-	return NULL;
-}
-
 char **
 name_to_link (char *p)
 {
@@ -1251,16 +1252,52 @@ name_to_link (char *p)
 	return (char **)p;
 }
 
+char *
+link_to_name (char **l)
+/* scan backward for count byte preceeding name of definition */
+{
+	char *p = (char *)l;
+	int n;
+
+	for (n = 0; *--p == '\0'; n++)
+		if (n > 3)
+			return NULL;
+	for (n = 0; n < 32; n++, p--)
+	{
+		if (*p & 0x80 && (*p & 0x1F) == n)
+			return p;
+		if (!isprint (*p))
+			return NULL;
+	}
+	return NULL;
+}
+
+CFA
+link_from (char **lnk)
+{
+	return (CFA)((void **)lnk + 2);
+}
+
+char **
+to_link (CFA cfa)
+{
+	return	(char **)cfa
+		- (cfa [0] == does_defined_runtime
+		|| cfa [-1] == illegal_xt
+		|| cfa [-1] == NULL
+			? 2 : 1);
+}
+
 CFA
 name_from (char *p)
 {
-	return LINK_FROM (name_to_link (p));
+	return link_from (name_to_link (p));
 }
 
 char *
 to_name (CFA c)
 {
-	return link_to_name (TO_LINK (c));
+	return link_to_name (to_link (c));
 }
 
 CFA
@@ -1272,18 +1309,15 @@ runtime (void)
 void
 dot_name (char *nfa)
 {
-	char buf [32];
 	int len;
 
-	if (!nfa)
+	if (!nfa || !(*nfa & 0x80))
 	{
-		outs ("<???> ");
+		outs ("<\?\?\?> ");
 		return;
 	}
 	len = *nfa++ & 0x1F;
-	strncpy (buf, nfa, len);
-	buf [len] = '\0';
-	outs (buf);
+	type (nfa, len);
 	space_();
 }
 
@@ -1324,6 +1358,10 @@ load_words (struct words *wl, Wordl *wid)
 			h->comp = constant_runtime;
 			COMMA (w->ptr);
 			break;
+		case VO_def:
+			h->comp = (pcode)w->ptr;
+			word_list ();
+			break;
 		}
 		h->exec = NULL;
 	}
@@ -1340,7 +1378,7 @@ word_list_statistics (Wordl *w, int *n)
 	char *thread [THREADS];
 	int i;
 
-	memcpy (thread, w->thread, sizeof thread);
+	COPY (thread, w->thread);
 	for (i = 0; i < THREADS; i++)
 		for (n [i] = 0; thread [i]; n [i]++)
 			thread [i] = *name_to_link (thread [i]);
@@ -1357,26 +1395,37 @@ dictionary_preload (void)
 		floating_words,		locals_words,
 		memory_words,		toolkit_words,
 		search_words,		string_words,
-		misc_words;
+		forth_83_words,		misc_words;
 	static struct words *set [] =
 	{
-		&misc_words,		&string_words,
-		&toolkit_words,		&memory_words,
-		&locals_words,		&floating_words,
-		&file_words,		&facility_words,
-		&exception_words,	&double_words,
-		&block_words,		&core_words
+		&core_words,		&block_words,
+		&double_words,		&exception_words,
+		&facility_words,	&file_words,
+		&floating_words,	&locals_words,
+		&memory_words,		&toolkit_words,
+		/*&search_words,*/	&string_words,
+		&forth_83_words,	&misc_words,
 	};
-	Wordl *forth, *only;
+	Wordl only;		/* scratch ONLY word list */
+	char *nfa;		/* to find the real ONLY and FORTH */
 	int i, sum;
-	
+
 	memset (membot.pfa, 0, memsiz.pfa);
 	sys.dp = membot.pfa;
-	only = word_list ();
-	forth = word_list ();
-	sum = load_words (&search_words, only);
-	for (i = 0; i < DIM (set); i++)
-		sum += load_words (set [i], forth);
+
+	ZERO (only);
+	sum = load_words (&search_words, &only);
+
+	/* copy scratch ONLY to real ONLY: */
+	nfa = search_wordlist ("ONLY", 4, &only);
+	sys.only = (Wordl *)TO_BODY (name_from (nfa));
+	COPY (sys.only->thread, only.thread);
+	nfa = search_wordlist ("FORTH", 5, &only);
+	sys.forth = (Wordl *)TO_BODY (name_from (nfa));
+
+	for (i = DIM (set); --i >= 0; )
+		sum += load_words (set [i], sys.forth);
+
 	if (option.debug)
 	{
 		outf ("preloaded %3d words total.\n", sum);
@@ -1384,11 +1433,11 @@ dictionary_preload (void)
 	{
 		int stat [THREADS];
 		printf ("Words per thread:\nFORTH: ");
-		word_list_statistics (forth, stat);
+		word_list_statistics (sys.forth, stat);
 		for (i = 0; i < THREADS; i++)
 			printf ("%3d ", stat [i]);
 		printf ("\nONLY:  ");
-		word_list_statistics (only, stat);
+		word_list_statistics (sys.only, stat);
 		for (i = 0; i < THREADS; i++)
 			printf ("%3d ", stat [i]);
 		printf ("\n\n");
@@ -1594,8 +1643,8 @@ do_abort (void)
 	sp = sys.s0;
 	fp = sys.f0;
 	lp = NULL;
-	only_();
-	forth_();
+	only_runtime ();
+	sys.context [0] = sys.forth;
 	also_();
 	definitions_();
 	decimal_();
@@ -1609,7 +1658,7 @@ abortq (char *fmt, ...)
 	va_list p;
 	int r;
 
-	va_start (p, s);
+	va_start (p, fmt);
 	r = vsprintf (buf, fmt, p);
 	va_end (p);
 	outf ("\nError: \"%.*s\" %s\n", *sys.dp, sys.dp + 1, buf);

@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -50,31 +50,26 @@
 #define DIM(X)		(sizeof (X) / sizeof *(X))
 /* wipe any given variable */
 #define ZERO(X)		(memset (&(X), 0, sizeof (X)))
-/* allocates N items of arbitrary type and assigns the pointer to them to P */
+/* copy to any given variable */
+#define COPY(X,Y)	(memcpy (&(X), &(Y), sizeof (X)))
+/* allocate N items of arbitrary type and assign the pointer to them to P */
 #define NEW(P,N)	((P) = malloc (sizeof *(P) * (N)))
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
-#ifdef PEDANTIC
 
-#define INC(P,T)	((T *)((P) = (void *)((T *)(P) + 1)))
-#define DEC(P,T)	((T *)((P) = (void *)((T *)(P) - 1)))
-#define ADD(P,N)	((P) = (void *)((char *)(P) + (N)))
-
-#define POP(T,P,X)	((X) = *(T *)(P), INC (P, T))
-#define PUSH(T,X,P)	(DEC (P, T), *(T *)(P) = (X))
-
-#else
-
-#define INC(P,T)	(((T *)(P))++)
-#define DEC(P,T)	(--((T *)(P)))
-#define ADD(P,N)	((char *)(P) += (N))
+#define INC(P,T)	((*(T **)&(P))++)
+#define DEC(P,T)	(--(*(T **)&(P)))
+#define ADD(P,N)	(*(char **)&(P) += (N))
 
 #define POP(T,P,X)	((X) = *INC (P, T))
 #define PUSH(T,X,P)	(*DEC (P, T) = (X))
 
-#endif
-
 /* useful shortcuts */
+
+#define BITSOF(X)	(sizeof (X) * CHAR_BIT)
+#define CELLBITS	BITSOF (Cell)
+#define WORDBITS	BITSOF (Word)
+#define HIGHBIT(X)	((X) >> (BITSOF (X) - 1))
 
 #define RP		((Cell *)rp)
 #define RPUSH(X)	PUSH (Cell, X, rp)
@@ -92,5 +87,17 @@
 
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 #define SRC		((File *)sys.srcid)
+
+/* Given a Cell or dCell these macros access the 16 bit components: */
+
+#define	W0(X)		(((Cmap *)&(X))->hi)
+#define	W1(X)		(((Cmap *)&(X))->lo)
+
+#define	D0(X)		W0((X).hi)
+#define	D1(X)		W1((X).hi)
+#define	D2(X)		W0((X).lo)
+#define	D3(X)		W1((X).lo)
+
+#define CELL(W0,W1)	((W0) << CELLBITS / 2 | (W1))
 
 #endif /* __EFMACROS_H */

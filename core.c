@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -63,14 +63,22 @@ Code (store)
 
 Code (number_sign)
 {
-	dCell base;
-	ddiv_t res;
+	dCell *n = (dCell *)sp;
+	dCell m = *n;
+	udiv_t h;
 
-	base.lo = sys.base;
-	base.hi = 0;
-	res = uddiv (*(dCell *)sp, base);
-	*(dCell *)sp = res.quot;
-	hold (num2dig (res.rem.lo));
+	h = udiv (D0 (m), sys.base);
+	D0 (*n) = h.quot;
+	D0 (m) = h.rem;
+	h = udiv (m.hi, sys.base);
+	D1 (*n) = h.quot;
+	D1 (m) = h.rem;
+	h = udiv (CELL (D1 (m), D2 (m)), sys.base);
+	D2 (*n) = h.quot;
+	D2 (m) = h.rem;
+	h = udiv (m.lo, sys.base);
+	D3 (*n) = h.quot;
+	hold (num2dig (h.rem));
 }
 
 code (number_sign_greater)
@@ -344,7 +352,7 @@ Code (to_body)
 Code (to_number)
 {
 	sp [1] = (Cell)to_number
-		((char *)sp [1], (uCell *)&sp [0], (dCell *)&sp [2]);
+		((char *)sp [1], (uCell *)&sp [0], (udCell *)&sp [2]);
 }
 
 Code (to_r)
@@ -997,7 +1005,7 @@ Code (sign)
 Code (s_m_slash_rem)
 {
 	Cell denom = *sp++;
-	*(fdiv_t *)sp = smrem (*(dCell *)sp, denom);
+	*(fdiv_t *)sp = smdiv (*(dCell *)sp, denom);
 }
 
 Code (source)
@@ -1049,13 +1057,13 @@ Code (u_less_than)
 
 Code (u_m_star)
 {
-	*(dCell *)sp = ummul ((uCell)sp [0], (uCell)sp [1]);
+	*(udCell *)sp = ummul ((uCell)sp [0], (uCell)sp [1]);
 }
 
 Code (u_m_slash_mod)
 {
 	uCell denom = (uCell)*sp++;
-	*(udiv_t *)sp = umdiv (*(dCell *)sp, denom);
+	*(udiv_t *)sp = umdiv (*(udCell *)sp, denom);
 }
 
 Code (unloop)
@@ -1262,7 +1270,7 @@ Code (compile_comma)
 Code (convert)
 {
 	uCell n = UINT_MAX;
-	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (dCell *)&sp [2]);
+	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [2]);
 }
 
 Code (endcase)

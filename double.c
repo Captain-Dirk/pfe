@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -46,7 +46,8 @@
 #include "support.h"
 
 
-#define DP ((dCell *)sp)
+#define DP	((dCell *)sp)
+#define UDP	((udCell *)sp)
 
 void
 two_constant_runtime (void)
@@ -192,7 +193,7 @@ Code (d_negate)
 
 Code (m_star_slash)
 {
-	dCell lo, hi;
+	udCell lo, hi;
 	Cell p, q;
 	udiv_t r1, r2;
 	int sign = 0;
@@ -205,7 +206,7 @@ Code (m_star_slash)
 		dnegate (&DP [0]), sign ^= 1;
 	hi = ummul (sp [0], p);
 	lo = ummul (sp [1], p);
-	madd (&hi, lo.hi);
+	madd ((dCell *)&hi, lo.hi);
 	r1 = umdiv (hi, q);
 	lo.hi = r1.rem;
 	r2 = umdiv (lo, q);
@@ -237,7 +238,7 @@ Code (two_rot)
 
 Code (d_u_less)
 {
-	sp [3] = FLAG (duless (&DP [1], &DP [0]));
+	sp [3] = FLAG (duless (&UDP [1], &UDP [0]));
 	sp += 3;
 }
 

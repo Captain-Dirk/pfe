@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -48,23 +48,22 @@
 #include "sysdep.h"
 #endif
 
-#include "efconst.h"
+#ifndef __EFTYPES_H
 #include "eftypes.h"
+#endif
 
-void madd (dCell *a, Cell b);
-void dnegate (dCell *a);
 void dasl (dCell *a, int n);
 void dasr (dCell *a, int n);
+void dnegate (dCell *a);
+void madd (dCell *a, Cell b);
 void dadd (dCell *a, dCell *b);
 void dsub (dCell *a, dCell *b);
 int dless (dCell *a, dCell *b);
-int duless (dCell *a, dCell *b);
-void udmul (dCell *a, dCell *b);
-dCell ummul (uCell a, uCell b);
+int duless (udCell *a, udCell *b);
+udCell ummul (uCell a, uCell b);
 dCell mmul (Cell a, Cell b);
-ddiv_t uddiv (dCell num, dCell denom);
-udiv_t umdiv (dCell num, uCell denom);
+udiv_t umdiv (udCell num, uCell denom);
+fdiv_t smdiv (dCell num, Cell denom);
 fdiv_t fmdiv (dCell num, Cell denom);
-fdiv_t smrem (dCell num, Cell denom);
 
 #endif

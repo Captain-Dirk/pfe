@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -36,8 +36,6 @@
 /*****************************************************************************/
 /*
  * dblsub.c ---	Subroutines for double number (64 Bit) arithmetics.
- *		This file depends on GNU-C version 2.3.3 or higher!!
- *
  * (duz 16Jul93)
  */
 
@@ -45,191 +43,228 @@
 #include "sysdep.h"
 
 #include "efconst.h"
+#include "efmacros.h"
 #include "dblsub.h"
 
-typedef union
-{
-#if BIG_ENDIAN
-	struct { Cell hi, lo; }	c;
-#else
-	struct { Cell lo, hi; }	c;
-#endif
-	long long		n;
-	unsigned long long	u;
-}
-dcast;
-
-void
-madd (dCell *a, Cell b)		/* add b to a */
-{
-	dcast c;
-
-	c.c.lo = a->lo;	c.c.hi = a->hi;
-	c.n += b;
-	a->lo = c.c.lo;	a->hi = c.c.hi;
-}
-
-void
-dnegate (dCell *a)		/* negate *a */
-{
-	dcast b;
-	b.c.hi = a->hi; b.c.lo = a->lo;
-	b.n = -b.n;
-	a->hi = b.c.hi;	a->lo = b.c.lo;
-}
 
 void
 dasl (dCell *a, int n)		/* left shift of *a by n positions */
 {
-	dcast b;
-	b.c.hi = a->hi; b.c.lo = a->lo;
-	b.n <<= n;
-	a->hi = b.c.hi;	a->lo = b.c.lo;
+	while (--n >= 0)
+	{
+		a->hi <<= 1;
+		a->hi += HIGHBIT (a->lo);
+		a->lo <<= 1;
+	}
 }
 
 void
 dasr (dCell *a, int n)		/* arithm. right shift of *a by n positions */
 {
-	dcast b;
-	b.c.hi = a->hi; b.c.lo = a->lo;
-	b.n >>= n;
-	a->hi = b.c.hi;	a->lo = b.c.lo;
+	while (--n >= 0)
+	{
+		a->lo >>= 1;
+		a->lo += a->hi << (CELLBITS - 1);
+		a->hi >>= 1;
+	}
+}
+
+void
+madd (dCell *a, Cell b)		/* add b to a */
+{
+	uCell c = 0;		/* carry */
+
+	D3 (*a) = c += D3 (*a) + W1 (b); c >>= WORDBITS;
+	D2 (*a) = c += D2 (*a) + W0 (b); c >>= WORDBITS;
+	D1 (*a) = c += D1 (*a);		 c >>= WORDBITS;
+	D0 (*a) = c += D0 (*a);
 }
 
 void
 dadd (dCell *a, dCell *b)	/* add b to a */
 {
-	dcast c, d;
+	uCell c;		/* carry */
 
-	c.c.hi = a->hi;	c.c.lo = a->lo;
-	d.c.hi = b->hi;	d.c.lo = b->lo;
-	c.n += d.n;
-	a->hi = c.c.hi;	a->lo = c.c.lo;
+	D3 (*a) = c  = D3 (*a) + D3 (*b); c >>= WORDBITS;
+	D2 (*a) = c += D2 (*a) + D2 (*b); c >>= WORDBITS;
+	D1 (*a) = c += D1 (*a) + D1 (*b); c >>= WORDBITS;
+	D0 (*a) = c +  D0 (*a) + D0 (*b);
 }
 
 void
-dsub (dCell *a, dCell *b)	/* sub b from a */
+dsub (dCell *a, dCell *b)	/* subtract b from a */
 {
-	dcast c, d;
+	Cell c;
 
-	c.c.hi = a->hi;	c.c.lo = a->lo;
-	d.c.hi = b->hi;	d.c.lo = b->lo;
-	c.n -= d.n;
-	a->hi = c.c.hi;	a->lo = c.c.lo;
+	D3 (*a) = c  = D3 (*a) - D3 (*b); c >>= WORDBITS;
+	D2 (*a) = c += D2 (*a) - D2 (*b); c >>= WORDBITS;
+	D1 (*a) = c += D1 (*a) - D1 (*b); c >>= WORDBITS;
+	D0 (*a) = c +  D0 (*a) - D0 (*b);
+}
+
+void
+dnegate (dCell *a)		/* negate a */
+{
+	Cell c;
+
+	D3 (*a) = c = -D3 (*a); c >>= WORDBITS;
+	D2 (*a) = c -= D2 (*a); c >>= WORDBITS;
+	D1 (*a) = c -= D1 (*a); c >>= WORDBITS;
+	D0 (*a) = c -  D0 (*a);
 }
 
 int
 dless (dCell *a, dCell *b)	/* result: a < b */
 {
-	dcast c, d;
-
-	c.c.hi = a->hi;	c.c.lo = a->lo;
-	d.c.hi = b->hi;	d.c.lo = b->lo;
-	return c.n < d.n;
+	return	a->hi != b->hi
+		? a->hi < b->hi
+		: a->lo < b->lo;
 }
 
 int
-duless (dCell *a, dCell *b)
+duless (udCell *a, udCell *b)
 {
-	dcast c, d;
-
-	c.c.hi = a->hi;	c.c.lo = a->lo;
-	d.c.hi = b->hi;	d.c.lo = b->lo;
-	return c.u < d.u;
+	return	a->hi != b->hi
+		? a->hi < b->hi
+		: a->lo < b->lo;
 }
 
-void
-udmul (dCell *a, dCell *b)	/* unsigned multiply, double precision */
-{
-	dcast c, d;
-
-	c.c.lo = a->lo;	c.c.hi = a->hi;
-	d.c.lo = b->lo;	d.c.hi = b->hi;
-	c.u *= d.u;
-	a->hi = c.c.hi;	a->lo = c.c.lo;
-}
-
-dCell
+udCell
 ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 {
-	dcast prod;
-	dCell res;
+	udCell res;
+	uCell c;
 
-	prod.u = (unsigned long long)a * b;
-	res.hi = prod.c.hi;
-	res.lo = prod.c.lo;
+	res.lo = W1 (a) * W1 (b);
+	if (W0 (a))
+	{
+		uCell p = W0 (a) * W1 (b);
+		if (W0 (b))
+		{
+			uCell q = W1 (a) * W0 (b);
+			res.hi  = W0 (a) * W0 (b);
+			D2 (res) = c = D2 (res) + W1 (p) + W1 (q);
+			c >>= WORDBITS;
+			D1 (res) = c += D1 (res) + W0 (p) + W0 (q);
+			D0 (res) += c >> WORDBITS;
+		}
+		else
+		{
+			D2 (res) = c = D2 (res) + W1 (p);
+			D1 (res) = W0 (p) + (c >> WORDBITS);
+			D0 (res) = 0;
+		}
+	}
+	else
+		if (W0 (b))
+		{
+			uCell p = W1 (a) * W0 (b);
+			D2 (res) = c = D2 (res) + W1 (p);
+			D1 (res) = W0 (p) + (c >> WORDBITS);
+			D0 (res) = 0;
+		}
+		else
+			res.hi = 0;
 	return res;
 }
 
 dCell
 mmul (Cell a, Cell b)		/* signed multiply, mixed precision */
 {
-	dcast prod;
 	dCell res;
+	int s = 0;
 
-	prod.n = (long long)a * b;
-	res.hi = prod.c.hi;
-	res.lo = prod.c.lo;
+	if (a < 0) a = -a, s ^= 1;
+	if (b < 0) b = -b, s ^= 1;
+	*(udCell *)&res = ummul (a, b);
+	if (s) dnegate (&res);
 	return res;
 }
 
-ddiv_t
-uddiv (dCell num, dCell denom)	/* unsigned divide procedure, double prec */
+static void
+shift_subtract (udCell *u, uCell v)
+/* Divide unsigned 64 by 32 bits using shifts and subtracts.
+   Return quotient in u->lo, remainder in u->hi. */
 {
-	dcast c, d, q, r;
-	ddiv_t res;
+	int i = 32, c = 0;
+	uCell q = 0, h = u->hi, l = u->lo;
 
-	c.c.hi = num.hi;
-	c.c.lo = num.lo;
-	d.c.hi = denom.hi;
-	d.c.lo = denom.lo;
-	q.n = c.u / d.u;
-	r.n = c.u % d.u;
-	res.quot.lo = q.c.lo;
-	res.quot.hi = q.c.hi;
-	res.rem.lo = r.c.lo;
-	res.rem.hi = r.c.hi;
-	return res;
+	for (;;)
+	{
+		if (c || h >= v)
+		{
+			q++;
+			h -= v;
+		}
+		if (--i < 0)
+			break;
+		c = HIGHBIT (h);
+		h <<= 1;
+		h += HIGHBIT (l);
+		l <<= 1;
+		q <<= 1;
+	}
+	u->hi = h;
+	u->lo = q;
 }
 
 udiv_t
-umdiv (dCell num, uCell denom)	/* unsigned divide procedure, mixed prec */
+umdiv (udCell num, uCell denom)	/* unsigned divide procedure, mixed prec */
 {
-	dcast d;
 	udiv_t res;
 
-	d.c.hi = num.hi;
-	d.c.lo = num.lo;
-	res.quot = d.u / denom;
-	res.rem = d.u % denom;
+	if (num.hi == 0)
+	{
+		res.quot = num.lo / denom;
+		res.rem  = num.lo % denom;
+	}
+	else
+	{
+		shift_subtract (&num, denom);
+		res.quot = num.lo;
+		res.rem  = num.hi;
+	}
+	return res;
+}
+
+fdiv_t
+smdiv (dCell num, Cell denom)	/* symmetric divide procedure, mixed prec */
+{
+	fdiv_t res;
+	int sq = 0, sr = 0;
+
+	if (num.hi < 0)
+	{
+		if (num.hi == -1 && (Cell)num.lo < 0)
+			goto simple;
+		dnegate (&num);
+		sq ^= 1;
+		sr ^= 1;
+	}
+	else
+		if (num.hi == 0 && (Cell)num.lo > 0)
+		{
+		simple:	res.quot = (Cell)num.lo / denom;
+			res.rem  = (Cell)num.lo % denom;
+			return res;
+		}
+	if (denom < 0)
+	{
+		denom = -denom;
+		sq ^= 1;
+	}
+	shift_subtract ((udCell *)&num, denom);
+	res.quot = sq ? -num.lo : num.lo;
+	res.rem  = sr ? -num.hi : num.hi;
 	return res;
 }
 
 fdiv_t
 fmdiv (dCell num, Cell denom)	/* floored divide procedure, mixed prec */
 {
-	dcast d;
-	fdiv_t res;
-
-	d.c.hi = num.hi;
-	d.c.lo = num.lo;
-	res.quot = d.n / denom;
-	res.rem = d.n % denom;
+	fdiv_t res = smdiv (num, denom);
 	if (res.rem && (num.hi ^ denom) < 0)
 		res.quot--,
 		res.rem += denom;
-	return res;
-}
-
-fdiv_t
-smrem (dCell num, Cell denom)	/* floored divide procedure, mixed prec */
-{
-	dcast d;
-	fdiv_t res;
-
-	d.c.hi = num.hi;
-	d.c.lo = num.lo;
-	res.quot = d.n / denom;
-	res.rem = d.n % denom;
 	return res;
 }

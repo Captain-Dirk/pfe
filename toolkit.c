@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -101,7 +101,20 @@ Code (see)			/* a quick hack that doesn't work well */
 		throw (THROW_ARG_TYPE);
 	start_question_cr_();
 	for (ip = (CFA *)TO_BODY (xt); !question_cr (); ip++)
-		dot_name (to_name (*ip));
+	{
+		xt = *ip;
+		if (*xt == literal_execution_)
+		{
+			ip++;
+			outf ("%d ", *(Cell *)ip);
+			continue;
+		}
+		else
+		{
+			nfa = to_name (xt);
+			dot_name (nfa);
+		}
+	}
 }
 
 Code (words)
@@ -126,7 +139,7 @@ Code (words)
 			if (sys.out)
 				tab (20);
 		s = name_to_link (*t);
-		p = *LINK_FROM (s);
+		p = *link_from (s);
 		if (p == colon_runtime)
 			id = ':';
 		else if (p == create_runtime)

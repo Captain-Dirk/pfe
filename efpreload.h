@@ -1,10 +1,9 @@
-/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
-/* This is a preliminary version. It's provided for evaluation and comment   */
-/* only. It's updated weekly!						     */
+/*  This is a preliminary version. It's provided for evaluation and comment  */
+/*  only. It's updated weekly!						     */
 /*****************************************************************************/
 /*									     */
-/*  This file belongs to portable Forth-Environment, written in C.	     */
+/*  This file belongs to the portable Forth-Environment written in C.	     */
 /*  It is copyright Dirk Uwe Zoller 1993.				     */
 /*									     */
 /*  You are welcome to use and modify it and to copy and share it with	     */
@@ -26,6 +25,7 @@
 /*									     */
 /*		duz@roxi.rz.fht-mannheim.de				     */
 /*									     */
+/*  This file is version 0.7.6 of 09-Aug-93.				     */
 /*  Check for the latest version of this package via anonymous ftp at	     */
 /*									     */
 /*		roxi.rz.fht-mannheim.de					     */
@@ -63,9 +63,9 @@ struct words			/* describes the set of words */
 };
 
 #define COMPILES(C,E)\
-	static struct comp_exec_pair C##_pair = { E##_, C##_ }
+	struct comp_exec_pair C##_pair = { E##_, C##_ }
 #define LISTWORDS(SET)\
-	static struct word SET##_word []
+	struct word SET##_word []
 #define COUNTWORDS(SET,NAME)\
 	struct words SET##_words = { DIM (SET##_word), SET##_word, NAME }
 
@@ -76,7 +76,8 @@ enum				/* codes encoding the kind of definition */
 	CS_def,			/*  immediate with execution semantics */
 	SV_def,			/*  system variable */
 	SC_def,			/*  system constant */
-	OC_def			/*  ordinary constant */
+	OC_def,			/*  ordinary constant */
+	VO_def			/*  vocabulary */
 };
 
 /* macros to build the entries in the wordlists: */
@@ -86,3 +87,4 @@ enum				/* codes encoding the kind of definition */
 #define	SV(NM,VAR)		{ "\103"NM, &(VAR) }
 #define	SC(NM,VAR)		{ "\104"NM, &(VAR) }
 #define	OC(NM,VAL)		{ "\105"NM, (void *)(VAL) }
+#define	VO(NM,RUNTM)		{ "\106"NM, RUNTM }
