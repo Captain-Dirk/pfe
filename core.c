@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -603,8 +603,8 @@ Code (environment_query)
 		{ "CORE-EXT",		TRUE },
 		{ "FLOORED",		TRUE },
 		{ "MAX-CHAR",		UCHAR_MAX },
-		{ "MAX-N",		INT_MAX },
-		{ "MAX-U",		UINT_MAX },
+		{ "MAX-N",		CELL_MAX },
+		{ "MAX-U",		UCELL_MAX },
 		{ "MAX-D",		0 },
 		{ "MAX-UD",		0 },
 		{ "STACK-CELLS",	0 },
@@ -996,8 +996,13 @@ Code (s_m_slash_rem)
 
 Code (source)
 {
+	char *p;
+	int in;
+
+	source (&p, &in);
 	sp -= 2;
-	source ((char **)&sp [1], (Cell *)&sp [0]);
+	sp [1] = (Cell)p;
+	sp [0] = in;
 }
 
 code (space)

@@ -148,6 +148,15 @@ a)
 		: DIR SYSTEM" ls -l" ;  K1 EXECUTES DIR
 	  then press F1!
 
+0.8.5 -- 0.8.6
+
+	- Simple debugger: Say `DEBUG XYZ' and further executions
+	  of `XYZ' will be done single stepping. Works with Colon-
+	  definitions and `DOES>'-defined words.
+	  Type '?' or 'H' at the debugger prompt to see available keys.
+	- Added file `lpf83.c' and put some compatibility to
+	  Laxen&Perry's F83 there.
+
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de
@@ -159,6 +168,10 @@ Known Problems
 There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
-	- saving and reloading the dictionary will not work on every machine.
+	- Saving and reloading the dictionary will not work on every machine.
+	- Debugger lacks advanced features.
+	- Block editor dies on HP9000/730 and maybe on other machines too.
+	  There seems to be something wrong with malloc(), but I didn't find
+	  the reason yet.
 
 Thanks for your patience. -- Dirk Zoller

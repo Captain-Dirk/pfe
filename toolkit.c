@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -39,6 +39,18 @@
 #include "compiler.h"
 
 
+#define DECWIDTH (sizeof (Cell) * 5 / 2 + 1)
+#define HEXWIDTH (sizeof (Cell) * 2)
+
+
+static void
+printCell (Cell n)
+{
+	outf ("%*ld [%0*lX] ",
+	      DECWIDTH, (long)n,
+	      HEXWIDTH, (unsigned long)n);
+}
+
 Code (dot_s)
 {
 	int i, dd, fd;
@@ -54,27 +66,39 @@ Code (dot_s)
 		else
 		{
 			/* only floating point stack not empty */
-			outf ("\n<stack empty>%23.7G ", fp [0]);
+			outf ("\n<stack empty>%*.7G ",
+			      (DECWIDTH + HEXWIDTH + 4 - 13) + 15, fp [0]);
 			for (i = 1; i < fd; i++)
-				outf ("\n%36.7G ", fp [i]);
+				outf ("\n%*.7G ",
+				      (DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
 		}
 	else
 		if (fd == 0)
 		{
 			/* only data stack not empty */
 			for (i = 0; i < dd; i++)
-				outf ("\n%10d [%08X] ", sp [i], sp [i]);
+			{
+				cr_();
+				printCell (sp [i]);
+			}
 		}
 		else
 		{
 			int bd = dd < fd ? dd : fd;
 			for (i = 0; i < bd; i++)
-				outf ("\n%10d [%08X]%15.7G ",
-					sp [i], sp [i], fp [i]);
+			{
+				cr_();
+				printCell (sp [i]);
+				outf ("%15.7G ", fp [i]);
+			}
 			for (; i < dd; i++)
-				outf ("\n%10d [%08X] ", sp [i], sp [i]);
+			{
+				cr_();
+				printCell (sp [i]);
+			}
 			for (; i < fd; i++)
-				outf ("\n%36.7G ", fp [i]);
+				outf ("\n%*.7G ",
+				      (DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
 		}
 }
 
@@ -92,7 +116,7 @@ Code (dump)
 	POP (Byte *, sp, p);
 	cr_();
 	start_question_cr_();
-	outf ("%*s ", sizeof (Cell) * 2, "");
+	outf ("%*s ", HEXWIDTH, "");
 	for (j = 0; j < 16; j++)
 		outf ("%02X ", (uCell)(p + j) & 0x0F);
 	for (j = 0; j < 16; j++)
@@ -101,7 +125,7 @@ Code (dump)
 	{
 		if (question_cr ())
 			break;
-		outf ("%08X ", (uCell)p);
+		outf ("%0*lX ", HEXWIDTH, (unsigned long)(uCell)p);
 		for (j = 0; j < 16; j++)
 			outf ("%02X ", p [j]);
 		for (j = 0; j < 16; j++)
@@ -182,9 +206,7 @@ Code (see)
 Code (words)
 {
 	Wordl w;
-	char **t, **s;
-	char l, id;
-	pcode p;
+	char **t, **s, l;
 
 	cr_();
 	start_question_cr_();
@@ -201,26 +223,7 @@ Code (words)
 			if (sys.out)
 				tab (20);
 		s = name_to_link (*t);
-		p = *link_from (s);
-		if (p == colon_runtime)
-			id = ':';
-		else if (p == create_runtime)
-			id = 'v';
-		else if (p == constant_runtime)
-			id = 'c';
-		else if (p == sysvar_runtime)
-			id = 's';
-		else if (p == sysconst_runtime)
-			id = 'c';
-		else if (p == vocabulary_runtime)
-			id = 'v';
-		else if (p == does_defined_runtime)
-			id = 'd';
-		else if (p == marker_runtime)
-			id = 'm';
-		else /* must be primitive */
-			id = 'p';
-		outf ("%c ", id);
+		outf ("%c ", category (*link_from (s)));
 		dot_name (*t);
 		*t = *s;
 	}

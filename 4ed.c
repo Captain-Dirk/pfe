@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -383,7 +383,7 @@ show_all_lines (int from)
 static void
 show_screen (void)
 {
-	setcursor (0, -11); cprintf ("%4d", sys.scr);
+	setcursor (0, -11); cprintf ("%4u", (unsigned)sys.scr);
 	show_all_lines (0);
 }
 
@@ -869,6 +869,7 @@ search_string (int prompt)
 	{
 		char buf [65];
 		word_from_cursor (buf, sizeof buf);
+		search_lined.overtype = overtype;
 		l = prompt_for ("Search: ", &search_lined, buf);
 		show_snr ();
 	}
@@ -908,6 +909,7 @@ replace_string (int prompt)
 	lr = strlen (replace_str);
 	if (prompt || lr == 0)
 	{
+		replace_lined.overtype = overtype;
 		lr = prompt_for ("Replace: ", &replace_lined, NULL);
 		show_snr ();
 	}

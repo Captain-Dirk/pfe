@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -53,7 +53,7 @@ additional_initializations (void)
 }
 
 /* ========================================================================= */
-#elif defined (AIX12)
+#elif defined (HPUX)
 /* ========================================================================= */
 
 void
@@ -62,7 +62,16 @@ additional_initializations (void)
 }
 
 /* ========================================================================= */
-#elif defined (HPUX)
+#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
+/* ========================================================================= */
+
+void
+additional_initializations (void)
+{
+}
+
+/* ========================================================================= */
+#elif defined (ALPHA_OSF1)
 /* ========================================================================= */
 
 void
@@ -75,6 +84,15 @@ additional_initializations (void)
 /* ========================================================================= */
 
 #include <stdio.h>
+
+void
+additional_initializations (void)
+{
+}
+
+/* ========================================================================= */
+#elif defined (AIX12)
+/* ========================================================================= */
 
 void
 additional_initializations (void)
@@ -96,21 +114,11 @@ additional_initializations (void)
 }
 
 /* ========================================================================= */
-#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
 #endif
 #ifdef LACKS_TERMCAP
 /* ========================================================================= */
 
-char PC, *UP, *BC;		/* now use -lcurses instead of -ltermcap */
-short ospeed;
+char *UP, *BC;			/* now use -lcurses instead of -ltermcap */
 
 /* ========================================================================= */
 #endif

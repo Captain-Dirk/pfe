@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -152,26 +152,31 @@ tccode [][3] =			/* to termcap data base */
 static int
 query_termcap (void)
 {
-	tmode	t;
 	char	*ttype = getenv ("TERM"),
 		tcent [4096],	/* for tcgetent() */
 		*tcbuf,		/* for tgetstr() */
-		*tctop,
-		*pc;		/* to inquire the "PC" character  */
+		*tctop;
 	int	i;
 
 	if (ttype == NULL || tgetent (tcent, ttype) <= 0)
 		return 0;
 	tctop = tcbuf = malloc (strlen (tcent));
 
-	/* inquire the "padding character" */
-	pc = tgetstr ("pc", &tctop);
+#ifndef LACKS_TERMCAP
+{
+	/* Let's assume this little neurotic stuff is needed only with true */
+	/* termcap! Inquire the "padding character": */
+	tmode t;
+	char *pc = tgetstr ("pc", &tctop);
+
 	if (pc != NULL)
 		PC = *pc, tctop = tcbuf;
 	else
 		PC = 0;
 	get_tmode (0, &t);
 	ospeed = t.c_cflag & CBAUD;
+}
+#endif
 
 	xmax = tgetnum ("co");
 	ymax = tgetnum ("li");

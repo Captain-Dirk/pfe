@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -35,7 +35,7 @@
 #include <string.h>
 #include <setjmp.h>
 #include <errno.h>
-#include <sys/time.h>			/* i -tho */
+#include <sys/time.h>		/* i -tho */
 
 #include "term.h"
 #include "forth.h"
@@ -142,13 +142,6 @@ code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 /* some well known words with no clear pedigree				     */
 /*****************************************************************************/
 
-Code (number_question)		/* NUMBER? */
-{				/* addr --- d flag */
-	char *p = (char *)*sp;
-	sp -= 2;
-	sp [0] = number_question (p + 1, *(Byte *)p, (dCell *)&sp [1]);
-}
-
 Code (u_d_dot_r)		/* UD.R */
 {
 	Cell w = *sp++;
@@ -171,14 +164,6 @@ Code (dot_name)			/* .NAME */
 	dot_name ((char *)*sp++);
 }
 
-Code (dash_rot)			/* -ROT */
-{
-	Cell h = sp [2];
-	sp [2] = sp [0];
-	sp [0] = sp [1];
-	sp [1] = h;
-}
-
 Code (dash_roll)		/* -ROLL */
 {
 	Cell n = *sp++;
@@ -188,23 +173,6 @@ Code (dash_roll)		/* -ROLL */
 	for (i = 0; i < n; i++)
 		sp [i] = sp [i + 1];
 	sp [i] = h;
-}
-
-Code (bounds)			/* BOUNDS */
-{
-	Cell h = sp [1];
-	sp [1] += sp [0];
-	sp [0] = h;
-}
-
-Code (off)			/* OFF */
-{
-	*(Cell *)*sp++ = FALSE;
-}
-
-Code (on)			/* ON */
-{
-	*(Cell *)*sp++ = TRUE;
 }
 
 Code (r_from_drop)		/* R>DROP */
@@ -218,7 +186,7 @@ Code (dup_to_r)			/* DUP>R */
 }
 
 Code (random)			/* RANDOM ( n1 --- n2 ) */
-{
+{				/* returns random number within [0,n1) */
 	if (*sp == 0)
 		*sp = rand ();
 	else
@@ -228,17 +196,6 @@ Code (random)			/* RANDOM ( n1 --- n2 ) */
 Code (srand)			/* SRAND ( n --- ) */
 {
 	srand (*sp++);
-}
-
-Code (vocs)			/* VOCS */
-{
-	Wordl *wl = sys.voclk;
-
-	while (wl != NULL)
-	{
-		dot_name (to_name (BODY_FROM (wl)));
-		wl = wl->prev;
-	}
 }
 
 
@@ -298,11 +255,6 @@ Code (u_min)
 /*****************************************************************************/
 /* implementation							     */
 /*****************************************************************************/
-
-Code (r_p_fetch)		/* RP@ (--- addr) */
-{				/* returns return stack pointer */
-	*--sp = (Cell)rp;
-}
 
 code (pocket)			/* POCKET (--- addr u) */
 {				/* returns string from last interactive S" */
@@ -448,8 +400,12 @@ code (standard_io)
 
 Code (question_xy)		/* ?XY (-- x y) */
 {				/* returns cursor position on screen */
+	int x, y;
+
+	wherexy (&x, &y);
 	sp -= 2;
-	wherexy (&sp [1], &sp [0]);
+	sp [1] = x;
+	sp [0] = y;
 }
 
 /* these are defined in the driver term.c. */
@@ -595,7 +551,7 @@ Code (edit_error)
 	default:
 	{
 		File *f = (File *)sys.err.srcid;
-		systemf ("%s +%d %s", option.editor, f->n + 1, f->name);
+		systemf ("%s +%d %s", option.editor, (int)f->n + 1, f->name);
 		break;
 	}}
 }
@@ -689,24 +645,20 @@ LISTWORDS (misc) =
 	CO ("?STACK",		question_stack),
 	CO ("TOGGLE",		toggle),
 	CO ("LATEST",		latest),
+	SV ("OUT",		sys.out),
+	SV ("R0",		sys.r0),
+	SV ("S0",		sys.s0),
 	CO ("SMUDGE",		smudge),
 	CO ("UNSMUDGE",		unsmudge),
 /* words without pedigree */
-	CO ("NOOP",		noop),
-	CO ("NUMBER?",		number_question),
 	CO ("UD.R",		u_d_dot_r),
 	CO ("UD.",		u_d_dot),
 	CO (".NAME",		dot_name),
-	CO ("-ROT",		dash_rot),
 	CO ("-ROLL",		dash_roll),
-	CO ("BOUNDS",		bounds),
-	CO ("OFF",		off),
-	CO ("ON",		on),
 	CO ("R>DROP",		r_from_drop),
 	CO ("DUP>R",		dup_to_r),
 	CO ("RANDOM",		random),
 	CO ("SRAND",		srand),
-	CO ("VOCS",		vocs),
 /* more comparision */
 	CO ("0<=",		zero_less_equal),
 	CO ("0>=",		zero_greater_equal),
@@ -718,11 +670,7 @@ LISTWORDS (misc) =
 	CO ("UMAX",		u_max),
 /* implementation */
 	CO ("FLIT",		f_literal_execution),
-	SV ("S0",		sys.s0),
-	SV ("R0",		sys.r0),
 	SV ("F0",		sys.f0),
-	CO ("RP@",		r_p_fetch),
-	SV ("OUT",		sys.out),
 	SV ("LOWER-CASE",	sys.lower_case),
 	CO ("POCKET",		pocket),
 	OC ("WSIZE",		sizeof (Cell)),

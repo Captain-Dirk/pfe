@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -89,6 +89,8 @@ void compile2 (void);		/* at system runtime */
 #define COMPILE2(X)		COMMA (&X##_semantics.exec [1])
 
 Semant *to_semant (CFA cfa);
+char category (pcode p);
+CFA *decompile_word (CFA *ip, char *p, Decomp *d);
 void decompile (CFA *ip);
 
 code (noop);
@@ -105,19 +107,20 @@ code (unsmudge);
 
 /* Local variables: */
 
-code (literal_execution);
-code (two_literal_execution);
-code (f_literal_execution);
+int find_local (char *nm, int l);
+int compile_local (char *name, int len);
+
+/* Runtimes to identify words by them: */
 
 code (locals_bar_execution);
 code (locals_exit_execution);
 code (local_execution);
 code (to_local_execution);
 
-int find_local (char *nm, int l);
-int compile_local (char *name, int len);
-
-/* Runtimes to identify words by them: */
+code (semicolon_execution);
+code (literal_execution);
+code (two_literal_execution);
+code (f_literal_execution);
 
 void create_runtime (void);
 void constant_runtime (void);
@@ -136,7 +139,5 @@ extern Semant literal_semantics;
 extern Semant two_literal_semantics;
 extern Seman2 f_literal_semantics;
 extern Seman2 semicolon_semantics;
-
-CFA *show_compiled_word (CFA *ip);
 
 #endif

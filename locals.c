@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -41,11 +41,11 @@
 code (locals_bar_execution)	/* establish local variables on return stack */
 {
 	Cell *p, *q;
-	int n;
+	Cell n;
 
 	p = sp;
 	q = RP;
-	for (n = (int)*ip++; --n >= 0; )
+	for (n = (Cell)*ip++; --n >= 0; )
 		*--q = *p++;
 	sp = p;
 	*--q = (Cell)lp;
@@ -63,12 +63,12 @@ code (locals_exit_execution)	/* alternative EXIT */
 
 code (local_execution)		/* retrieve current value of local variable */
 {
-	*--sp = lp [(int)*ip++];
+	*--sp = lp [(Cell)*ip++];
 }
 
 code (to_local_execution)	/* set current value of local variable */
 {
-	lp [(int)*ip++] = *sp++;
+	lp [(Cell)*ip++] = *sp++;
 }
 
 

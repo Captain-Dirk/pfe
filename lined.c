@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -33,6 +33,7 @@
 #include "sysdep.h"
 #endif
 
+#include <string.h>
 #include <ctype.h>
 
 #include "term.h"
@@ -220,7 +221,7 @@ lined (struct lined *l, char *dflt)
 			if (l->complete)
 			{
 				char cpl [0x100];
-				
+
 				store_asciiz (P, C, cpl, sizeof cpl);
 				c = l->complete (cpl, cpl);
 				if (c == 0)

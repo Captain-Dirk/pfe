@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -38,10 +38,10 @@
 
 /* determines the dimension of any given vector */
 #define DIM(X)		(sizeof (X) / sizeof *(X))
-/* wipe any given variable */
-#define ZERO(X)		(memset (&(X), 0, sizeof (X)))
-/* copy to any given variable */
-#define COPY(X,Y)	(memcpy (&(X), &(Y), sizeof (X)))
+/* wipe any given vector X */
+#define ZERO(X)		(memset ((X), 0, sizeof (X)))
+/* copy any given vector Y to X */
+#define COPY(X,Y)	(memcpy ((X), (Y), sizeof (X)))
 /* allocate N items of arbitrary type and assign the pointer to them to P */
 #define NEW(P,N)	((P) = malloc (sizeof *(P) * (N)))
 /* move from exec[] do beginning of structure: */
@@ -63,6 +63,9 @@
 #define HALFCELL	(BITSOF (Cell) >> 1)
 #define WORDBITS	BITSOF (Word)
 #define HIGHBIT(X)	((X) >> (BITSOF (X) - 1))
+
+#define CELL_MAX	((Cell)((uCell)-1 >> 1))
+#define UCELL_MAX	((uCell)-1)
 
 #define RP		((Cell *)rp)
 #define RPUSH(X)	PUSH (Cell, X, rp)
@@ -102,6 +105,6 @@
 #define	D2(X)		W0((X).lo)
 #define	D3(X)		W1((X).lo)
 
-#define CELL(W0,W1)	((W0) << CELLBITS / 2 | (W1))
+#define CELL(W0,W1)	((Cell)(W0) << HALFCELL | (W1))
 
 #endif /* __MACROS_H */

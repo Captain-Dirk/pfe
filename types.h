@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -161,7 +161,12 @@ struct sysvar			/* all FORTH system variables */
 {
 	Cell *	s0;		/* base of stack pointer */
 	double *f0;		/* base of floating point stack pointer */
-	CFA **	r0;		/* base of return stack pointer */
+#if defined(AIX3) && !defined(__GNUC__)
+				/* Workaround for xlc compiler bug */
+	void ** r0;		/* base of return stack pointer */
+#else
+	CFA **  r0;		/* base of return stack pointer */
+#endif
 	Input	in;		/* active input source, full specification */
 	Input	err;		/* input specification when error occurred */
 	Flag	lower_case;	/* do toupper() before dictionary search */
@@ -186,7 +191,7 @@ struct sysvar			/* all FORTH system variables */
 	Wordl *	current;	/* points to vocabulary in extension */
 	Wordl *	forth;		/* points to body of FORTH vocabulary */
 
-#ifdef AIX3
+#if defined(AIX3) && !defined(__GNUC__)
 	/* avoid "internal compiler error" from AIX 3.2 cc compiler */
 	void *	key;		/* executed by KEY */
 	void *	emit;		/* executed by EMIT */
@@ -198,8 +203,6 @@ struct sysvar			/* all FORTH system variables */
 	CFA	expect;		/* executed by EXPECT */
 	CFA	type;		/* executed by TYPE */
 #endif
-	Flag	debug;		/* reserved */
-
 	uCell	more;		/* for a more-like effect */
 	uCell	lines;
 };

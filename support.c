@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -76,7 +76,7 @@ compile1 (void)			/* of a state smart word */
 }
 
 void				/* compiles the alternative exec.sem. */
-compile2 (void)			/* of an even smarter word (see: TO) */
+compile2 (void)			/* of an even smarter word (e.g. TO) */
 {
 	question_comp_();
 	COMMA (&((Seman2 **)w) [-2]->exec [1]);
@@ -547,7 +547,7 @@ free_file_slot (void)
 	for (f = membot.files; f < memtop.files; f++)
 		if (f->f == NULL)
 		{
-			ZERO (*f);
+			memset (f, 0, sizeof *f);
 			return f;
 		}
 	return NULL;
@@ -844,7 +844,9 @@ code (query)
 	IN.blk = 0;
 	IN.in = 0;
 	IN.tib = membot.tib;
-	IN.ntib = (option.noterm ? expect : accept) (IN.tib, TIB_SIZE);
+	IN.ntib = option.noterm
+		? expect (IN.tib, TIB_SIZE)
+		: accept (IN.tib, TIB_SIZE);
 	sys.span = IN.ntib;
 }
 
@@ -1115,7 +1117,7 @@ wl_hash (char *s, int l)
 	int n = *s++ - '@';
 
 	while (--l > 0)
-		n = n * 37 + *s++ - ' ';
+		n = n * 37 + *s++ - '@';
 	return n & (THREADS - 1);
 }
 
@@ -1304,7 +1306,7 @@ link_to_name (char **l)
 Semant *
 to_semant (CFA cfa)
 {
-	#define	TO_SEMANT(CFA,N) \
+#	define	TO_SEMANT(CFA,N) \
 		((Semant *)((char *)CFA - OFFSET_OF (Semant, exec [N])))
 	Semant *s;
 
@@ -1315,7 +1317,7 @@ to_semant (CFA cfa)
 	if (s->magic == SEMANT_MAGIC)
 		return s;
 	return NULL;
-	#undef TO_SEMANT
+#	undef TO_SEMANT
 }
 
 CFA
@@ -1391,7 +1393,7 @@ static int
 complete_word (char *in, int len, char *out)
 {
 	Wordl	w, **p, **q;
-	char	*s, *t;
+	char	*s, *t;		/* no, s and m are NOT used uninitialized */
 	int	n, m, cnt = 0;
 
 	for (p = sys.context; p <= &sys.only; p++)
@@ -1517,7 +1519,8 @@ dictionary_preload (void)
 		floating_words,		locals_words,
 		memory_words,		toolkit_words,
 		search_words,		string_words,
-		forth_83_words,		misc_words;
+		forth_83_words,		lpf83_words,
+		misc_words,		debug_words;
 	static struct words *set [] =
 	{
 		&core_words,		&block_words,
@@ -1526,7 +1529,8 @@ dictionary_preload (void)
 		&floating_words,	&locals_words,
 		&memory_words,		&toolkit_words,
 		/*&search_words,*/	&string_words,
-		&forth_83_words,	&misc_words,
+		&forth_83_words,	&lpf83_words,
+		&misc_words,		&debug_words
 	};
 	Wordl only;		/* scratch ONLY word list */
 	char *nfa;		/* to find the real ONLY and FORTH */
@@ -1536,10 +1540,10 @@ dictionary_preload (void)
 	memset (membot.pfa, 0, memsiz.pfa);
 	sys.dp = membot.pfa;
 
-	ZERO (only);
+	memset (&only, 0, sizeof only);
 	sum = load_words (&search_words, &only);
 
-	/* copy scratch ONLY to real ONLY: */
+	/* copy scratch ONLY and FORTH to real ONLY and FORTH: */
 	nfa = search_wordlist ("ONLY", 4, &only);
 	sys.only = (Wordl *)TO_BODY (name_from (nfa));
 	COPY (sys.only->thread, only.thread);
@@ -1552,7 +1556,7 @@ dictionary_preload (void)
 	if (option.debug)
 	{
 		outf ("preloaded %3d words total.\n", sum);
-#if DEBUG
+#	if DEBUG
 	{
 		int stat [THREADS];
 		printf ("Words per thread:\nFORTH: ");
@@ -1565,7 +1569,7 @@ dictionary_preload (void)
 			printf ("%3d ", stat [i]);
 		printf ("\n\n");
 	}
-#endif
+#	endif
 	}
 }
 
@@ -1659,10 +1663,10 @@ code (interpret)
 			}
 			if (sys.base == 10 && to_float (p, len, &f))
 			{
-				#if DFLOAT_ALIGN > CELL_ALIGN
+#				if DFLOAT_ALIGN > CELL_ALIGN
 				if (DFALIGNED (sys.dp))
 					COMPILE2 (f_literal);
-				#endif
+#				endif
 				COMPILE1 (f_literal);
 				FCOMMA (f);
 				continue;
@@ -1815,7 +1819,8 @@ abortq (char *fmt, ...)
 	case 0:
 		if (IN.blk && BLKF && !ferror (BLKF->f))
 		{
-			
+			outf ("Block %lu line %d:\n",
+				(unsigned long)IN.blk, (int)IN.in / 64);
 			dot_line (IN.blk, IN.in / 64);
 			n = IN.in % 64;
 			break;
@@ -1825,7 +1830,8 @@ abortq (char *fmt, ...)
 		n = IN.in;
 		break;
 	default:
-		outf ("File %s line %d\n", SRCF->name, SRCF->n);
+		outf ("File %s line %ul:\n",
+			SRCF->name, (unsigned long)SRCF->n);
 		type (IN.tib, IN.ntib);
 		n = IN.in;
 	}
@@ -2076,7 +2082,7 @@ reload (char *fn)
 void
 cold (void)
 {
-	ZERO (sys);
+	memset (&sys, 0, sizeof sys);
 	mem_to_sys ();
 	sys.base = 10;
 	sys.dpl = -1;

@@ -3,11 +3,13 @@ How to install the portable Forth environment
 =============================================
 
 This is a preliminary version. I haven't had the time yet to provide
-serious documentation.
+sufficient documentation.
 
 I tried to make porting as easy as possible by using ANSI-C features
 whereever possible.
-Currently the system is tested under Linux, AIX 3.x and HP-UX.
+Currently the system is tested by myself under Linux, AIX 3.2 and HP-UX.
+Others ran it successfully on SGI running IRIX, DEC Alpha running OSF/1,
+Xenix 386 and Intel based System V systems.
 
 Please check the following files:
 
@@ -22,7 +24,7 @@ If you make a port, please try to gather the necessary changes in
 Makefile, sysdep.h and sysdep.c and send them to me. I'll include
 them in the distribution.
 
-Most of the configurable options in efconst.h can be overridden by
+Some of the configurable options in efconst.h can be overridden by
 command-line options. You should however set convenient defaults at
 least for
 
@@ -32,5 +34,16 @@ least for
 The system might crash if the default system size or the size for the
 stacks is too small. You'll need a stack-size of at least 1024 items.
 
+After the program compiled without errors you can test it with the
+program `test.4' by either typing
+
+	make testit
+or
+	pfe test.4
+
+at the shell prompt. If it passes those tests it should be pretty much
+ok!
 
 THIS IS AN EARLY "BETA"-RELEASE. PLEASE CHECK FOR THE LATEST VERSION.
+
+Hope you like it!

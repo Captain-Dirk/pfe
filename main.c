@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.5a of 01-Sep-93
+ * This file is version 0.8.6 of 08-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -99,7 +99,7 @@ init_accept_lined (void)
 		accept_executes_xt,
 	};
 
-	ZERO (accept_lined);
+	memset (&accept_lined, 0, sizeof accept_lined);
 	accept_lined.history = membot.history;
 	accept_lined.history_max = memsiz.history;
 	accept_lined.complete = complete_dictionary;
@@ -123,7 +123,7 @@ allocate (void *p, uCell size)
 /* verteilt den gegebenen Speicher an die einzelnen Speicherbereiche */
 {
 	void *q = (char *)p + size;
-	#define ALLOC(AREA,SIZE) ( \
+#	define ALLOC(AREA,SIZE) ( \
 		memtop.AREA = q, memsiz.AREA = SIZE, ADD (q, -(SIZE)), \
 		membot.AREA = q)
 
@@ -134,7 +134,7 @@ allocate (void *p, uCell size)
 	ALLOC (rstack, option.ret_stack_size * sizeof (Cell));
 	ALLOC (fstack, option.flt_stack_size * sizeof (double));
 	ALLOC (stack, option.stack_size * sizeof (Cell));
-	#undef ALLOC
+#	undef ALLOC
 
 	if ((char *)q < (char *)p + MIN_PAD + MIN_HOLD + 0x4000)
 		fatal ("impossible memory map");
@@ -152,21 +152,21 @@ howto (void)
 		"  -bFILE"	"\tuse FILE as block device\n"
 		"  -dFILE"	"\treload dictionary from FILE\n"
 		"  -eNAME"	"\tNAME of preferred editor [%s]\n"
-		"  -fN\t"	"\tmaximum N simultaneously open files [%d]\n"
+		"  -fN\t"	"\tmaximum N simultaneously open files [%lu]\n"
 		"  -h\t"	"\tdisplay this message and exit\n"
-		"  -kSIZE"	"\tSIZE of system in KBytes [%dK]\n"
+		"  -kSIZE"	"\tSIZE of system in KBytes [%luK]\n"
 		"  -l\t"	"\tallow input of lower case words [%s]\n"
-		"  -rSIZE"	"\tSIZE of return stack in cells [%d]\n"
-		"  -sSIZE"	"\tSIZE of stack in cells [%d]\n"
+		"  -rSIZE"	"\tSIZE of return stack in cells [%lu]\n"
+		"  -sSIZE"	"\tSIZE of stack in cells [%lu]\n"
 		"  -v\t"	"\tverbose\n"
 		"the given file is loaded initially\n\n",
 		argv0,
 		option.editor,
-		option.max_files,
-		option.total_size >> 10,
+		(unsigned long)option.max_files,
+		(unsigned long)option.total_size >> 10,
 		option.lower ? "ON" : "OFF",
-		option.ret_stack_size,
-		option.stack_size);
+		(unsigned long)option.ret_stack_size,
+		(unsigned long)option.stack_size);
 	exit (1);
 }
 
@@ -180,18 +180,18 @@ abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
 	{
 	default:	s = sigmsg (sig);
 			throw (-2, s, strlen (s));
-	#ifdef SIGSEGV
+#ifdef SIGSEGV
 	case SIGSEGV:	throw (THROW_INVALID_MEMORY);
-	#endif
-	#ifdef SIGBUS
+#endif
+#ifdef SIGBUS
 	case SIGBUS:	throw (THROW_ADDRESS_ALIGNMENT);
-	#endif
-	#ifdef SIGINT
+#endif
+#ifdef SIGINT
 	case SIGINT:	throw (THROW_USER_INTERRUPT);
-	#endif
-	#ifdef SIGFPE
+#endif
+#ifdef SIGFPE
 	case SIGFPE:	throw (THROW_FLOATING_POINT);
-	#endif
+#endif
 	}
 }
 
@@ -227,10 +227,10 @@ install_signal_handlers (void)
 		signal (sigs_to_abort [i], abort_on_sig);
 	for (i = 0; i < DIM (sigs_to_quit); i++)
 		signal (sigs_to_quit [i], graceful_exit);
-	#ifdef _POSIX_JOB_CONTROL
+#ifdef _POSIX_JOB_CONTROL
 	signal (SIGCONT, sigcont_hdl);
 	signal (SIGTSTP, sigtstp_hdl);
-	#endif
+#endif
 }
 
 void

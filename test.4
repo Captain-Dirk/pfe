@@ -32,4 +32,24 @@ INCLUDE test/arith.4		WAIT
 INCLUDE test/float.4		WAIT
 INCLUDE test/exception.4	WAIT
 
+
+CR
+CR .( Finally some benchmarks:)
+CR .( ========================)
+CR
+
+USING benchmark.blk  1 LOAD	WAIT
+
+CR
+CR .( This should be nicely formatted FORTH-source:)
+CR .( =============================================)
+CR
+
+SEE DO-PRIME			WAIT
+
+CR
+CR .( System survived so far?)
+CR .( Fine!)
+CR
+
 CR BYE
