@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -31,11 +31,15 @@
  * (duz 13Sep94)
  */
 
-#if STANDALONE
-#define outs(S) fputs (S, stdout)
+#if defined STANDALONE
+# include "config.h"
+# include "const.h"
+# include "options.h"
+# define OUTS(S) fputs (S, stdout)
 #else
-#include "forth.h"
-#include "support.h"
+# include "forth.h"
+# include "support.h"
+# define OUTS(S) outs (S)
 #endif
 
 #include <stdio.h>
@@ -44,8 +48,12 @@
 
 #include "help.h"
 
+
+typedef char Path [PATH_LENGTH];
+static Path path;		/* common path name to all help files */
+static Path *file;		/* file names of help files */
+
 static HHeader hheader;
-static char (*file) [PATH_LENGTH];
 static HRecord *hrecord = NULL;
 
 
@@ -54,24 +62,40 @@ static HRecord *hrecord = NULL;
  */
 
 void
-read_help_index (const char *fn)
+read_help_index (const char *pn, const char *fn)
+/*
+ * Read an index from a file. The file name is concatenated from pn and fn.
+ * pn is preserved and used to access files referred to in the header of
+ * the index.
+ */
 {
-  FILE *index = fopen (fn, "rb");
+  Path  buf;
+  FILE *index;
+
+  strcpy (buf, strcpy (path, pn));
+  strcat (buf, fn);
+  index = fopen (buf, "rb");
 
   if (index == NULL)
-    file_error (fn);
+    {
+#if defined STANDALONE
+      file_errorz (fn);
+#else
+      return;
+#endif
+    }
   if (fread (&hheader, sizeof hheader, 1, index) != 1)
-    file_error (fn);
+    file_errorz (fn);
   if (strncmp (hheader.magic, "HELP", 4) != 0)
     fatal ("%s is no help index file", fn);
-  NEW (file, hheader.nfiles);
+  file = (Path *)xalloc (sizeof (Path) * hheader.nfiles);
   if (fread (file, sizeof *file, hheader.nfiles, index)
       != hheader.nfiles)
-    file_error (fn);
-  NEW (hrecord, hheader.nitems);
+    file_errorz (fn);
+  hrecord = (HRecord *)xalloc (sizeof (HRecord) * hheader.nitems);
   if (fread (hrecord, sizeof *hrecord, hheader.nitems, index)
       != hheader.nitems)
-    file_error (fn);
+    file_errorz (fn);
   fclose (index);
 }
 
@@ -107,7 +131,7 @@ print_help (const char *name)
 {
   HRecord *p;
 
-#if !STANDALONE
+#if !defined STANDALONE
   if (hrecord == NULL)
     abortq ("no help strings loaded");
 #endif
@@ -116,15 +140,16 @@ print_help (const char *name)
     printf ("No help for %s available.\n", name);
   else
     {
-      char *fn = file [p->fidx];
-      FILE *f = fopen (fn, "r");
+      Path fn;
+      FILE *f = fopen (strcat (strcpy (fn, path), file [p->fidx]),
+		       "r");
       char line [0x80];
       int empty;
 
       if (f == NULL)
-	file_error (fn);
+	file_errorz (fn);
       if (fseek (f, p->pos, SEEK_SET) != 0)
-	file_error (fn);
+	file_errorz (fn);
 
       fgets (line, sizeof line, f);
       fputs (line + 2, stdout);
@@ -134,7 +159,7 @@ print_help (const char *name)
 	{
 	  if (!fgets (line, sizeof line, f))
 	    if (ferror (f))
-	      file_error (fn);
+	      file_errorz (fn);
 	    else
 	      return;
 	  if (line [0] == '\n' || line [0] == '#')
@@ -146,10 +171,36 @@ print_help (const char *name)
     }
 }
 
-#if STANDALONE
+#if defined STANDALONE
 /*
  * Main program, process command line.
  */
+
+static char *
+pathname (char *pn, const char *name)
+{
+  char *p = strrchr (name, DIR_DELIMITER);
+  if (p)
+    {
+      int l = ++p - name;
+      memcpy (pn, name, l);
+      pn [l] = '\0';
+    }
+  else
+    *pn = '\0';
+  return pn;
+}
+
+static char *
+filename (char *fn, const char *name)
+{
+  char *p = strrchr (name, DIR_DELIMITER);
+  if (p)
+    strcpy (fn, ++p);
+  else
+    *fn = '\0';
+  return fn;
+}
 
 static void
 usage (void)
@@ -160,6 +211,7 @@ usage (void)
 int
 main (int argc, char *argv [])
 {
+  Path pn, fn;
   int i;
 
   /*
@@ -176,7 +228,9 @@ main (int argc, char *argv [])
   /*
    * process
    */
-  read_help_index (argv [1]);
+  pathname (pn, argv [1]);
+  filename (fn, argv [1]);
+  read_help_index (pn, fn);
   for (i = 2; i < argc; i++)
     print_help (argv [i]);
   return 0;

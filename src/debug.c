@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -39,10 +39,12 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "missing.h"
 
-/*****************************************************************************/
-/* decompiler								     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* decompiler								*/
+/************************************************************************/
 
 #ifdef WRONG_SPRINTF		/* provision for buggy sprintf (SunOS) */
 # define SPRFIX(X) strlen(X)
@@ -52,31 +54,31 @@
 
 static int debugging, level, maxlevel;
 static long opcounter;
-static short locals [10];
+static short locals[10];
 
 static Xt *
-decompile_word (Xt *ip, char *p, Decomp *d)
+decompile_word (Xt * ip, char *p, Decomp * d)
 {
-  static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0, 0 };
+  static Decomp default_style = {SKIPS_NOTHING, 0, 0, 0, 0, 0};
   Xt xt = *ip++;
   Semant *s;
-  char *nfa, buf [80];
+  char *nfa, buf[80];
 
   s = to_semant (xt);
   *d = s ? s->decomp : default_style;
   if (*xt == literal_execution_)
     {
-      strcpy (p, str_dot (*(Cell *)ip, buf + sizeof buf, BASE));
+      strcpy (p, str_dot (*(Cell *) ip, buf + sizeof buf, BASE));
       return ++ip;
     }
   if (*xt == locals_bar_execution_)
     {
       int i;
 
-      locals [level] = *(Cell *)ip;
+      locals[level] = *(Cell *) ip;
       p += SPRFIX (sprintf (p, "LOCALS| "));
-      for (i = locals [level]; --i >= 0; )
-	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals [level] - i));
+      for (i = locals[level]; --i >= 0;)
+	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals[level] - i));
       p += SPRFIX (sprintf (p, "| "));
       return ++ip;
     }
@@ -96,17 +98,17 @@ decompile_word (Xt *ip, char *p, Decomp *d)
     }
   if (*xt == local_execution_)
     {
-      sprintf (p, "<%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
+      sprintf (p, "<%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
       return ++ip;
     }
   if (*xt == to_local_execution_)
     {
-      sprintf (p, "TO <%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
+      sprintf (p, "TO <%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
       return ++ip;
     }
   if (*xt == plus_to_local_execution_)
     {
-      sprintf (p, "+TO <%c> ", 'A' + 1 + locals [level] - *(Cell *)ip);
+      sprintf (p, "+TO <%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
       return ++ip;
     }
   if (s == NULL)
@@ -128,30 +130,30 @@ decompile_word (Xt *ip, char *p, Decomp *d)
       return ip;
     case SKIPS_DCELL:
       sprintf (p, "%s. ",
-	       str_d_dot_r (*(dCell *)ip, buf + sizeof buf, 0, BASE));
+	       str_d_dot_r (*(dCell *) ip, buf + sizeof buf, 0, BASE));
       INC (ip, dCell);
       return ip;
     case SKIPS_FLOAT:
-#if FLOAT_ALIGN > CELL_ALIGN
+#if DFLOAT_ALIGN > CELL_ALIGN
       if (!DFALIGNED (ip))
 	ip++;
 #endif
-      sprintf (p, "%g ", *(double *)ip);
+      sprintf (p, "%g ", *(double *) ip);
       INC (ip, double);
       return ip;
     case SKIPS_STRING:
       sprintf (p, "%.*s %.*s\" ",
 	       *nfa & 0x1F, nfa + 1,
-	       (int)*(Byte *)ip, (Byte *)ip + 1);
+	       (int) *(Byte *) ip, (Byte *) ip + 1);
       SKIP_STRING;
       return ip;
     case SKIPS_2STRINGS:
       {
-	Byte *s1 = (Byte *)ip;
+	Byte *s1 = (Byte *) ip;
 	SKIP_STRING;
 	sprintf (p, "%.*s %.*s %.*s ",
-		 *nfa & 0x1F, nfa + 1, (int)*s1, s1 + 1,
-		 (int)*(Byte *)ip, (Byte *)ip + 1);
+		 *nfa & 0x1F, nfa + 1, (int) *s1, s1 + 1,
+		 (int) *(Byte *) ip, (Byte *) ip + 1);
 	SKIP_STRING;
 	return ip;
       }
@@ -159,16 +161,16 @@ decompile_word (Xt *ip, char *p, Decomp *d)
 }
 
 static void
-decompile_rest (Xt *ip, int nl, int indent)
+decompile_rest (Xt * ip, int nl, int indent)
 {
-  char buf [0x80];
+  char buf[0x80];
   Seman2 *s;
   Decomp d;
 
-  start_question_cr_();
+  start_question_cr_ ();
   for (;;)
     {
-      s = (Seman2 *)to_semant (*ip);
+      s = (Seman2 *) to_semant (*ip);
       ip = decompile_word (ip, buf, &d);
       indent += d.ind_bef;
       if ((!nl && d.cr_bef) || OUT + strlen (buf) >= cols)
@@ -199,9 +201,9 @@ decompile_rest (Xt *ip, int nl, int indent)
 void
 decompile (char *nfa, Xt xt)
 {
-  char buf [80];
+  char buf[80];
 
-  cr_();
+  cr_ ();
   if (*xt == create_runtime ||
       *xt == sysvar_runtime)
     {
@@ -222,19 +224,24 @@ decompile (char *nfa, Xt xt)
     }
   else if (*xt == sysconst_runtime)
     {
-      DOT (**(Cell **)TO_BODY (xt), buf);
+      DOT (**(Cell **) TO_BODY (xt), buf);
       outs ("CONSTANT ");
       dot_name (nfa);
     }
   else if (*xt == two_constant_runtime)
     {
-      DDOTR (*(dCell *)TO_BODY (xt), 0, buf);
+      DDOTR (*(dCell *) TO_BODY (xt), 0, buf);
       outs (". 2CONSTANT ");
       dot_name (nfa);
     }
   else if (*xt == f_constant_runtime)
     {
-      outf ("%g FCONSTANT ", *(double *)TO_BODY (xt));
+      outf ("%g FCONSTANT ", *(double *) dfaligned ((Cell) TO_BODY (xt)));
+      dot_name (nfa);
+    }
+  else if (*xt == f_variable_runtime)
+    {
+      outf ("%g FVARIABLE ", *(double *) dfaligned ((Cell) TO_BODY (xt)));
       dot_name (nfa);
     }
   else if (*xt == marker_runtime)
@@ -252,14 +259,14 @@ decompile (char *nfa, Xt xt)
     {
       outs (": ");
       dot_name (nfa);
-      cr_();
-      decompile_rest ((Xt *)TO_BODY (xt), 1, 4);
+      cr_ ();
+      decompile_rest ((Xt *) TO_BODY (xt), 1, 4);
     }
   else if (*xt == does_defined_runtime ||
 	   *xt == debug_does_defined_runtime)
     {
       outs ("DOES> ");
-      decompile_rest (((Xt **)xt) [-1], 0, 4);
+      decompile_rest (((Xt **) xt)[-1], 0, 4);
     }
   else
     {
@@ -269,26 +276,34 @@ decompile (char *nfa, Xt xt)
   if (*nfa & IMMEDIATE)
     outs ("IMMEDIATE ");
 }
+
 
-
-/*****************************************************************************/
-/* debugger								     */
-/*****************************************************************************/
+/************************************************************************/
+/* debugger								*/
+/************************************************************************/
 
 char
 category (pCode p)
 {
   if (p == colon_runtime
-   || p == debug_colon_runtime)		return ':';
-  if (p == create_runtime)		return 'v';
-  if (p == constant_runtime)		return 'c';
-  if (p == sysvar_runtime)		return 's';
-  if (p == sysconst_runtime)		return 'c';
-  if (p == vocabulary_runtime)		return 'w';
+      || p == debug_colon_runtime)
+    return ':';
+  if (p == create_runtime)
+    return 'v';
+  if (p == constant_runtime)
+    return 'c';
+  if (p == sysvar_runtime)
+    return 's';
+  if (p == sysconst_runtime)
+    return 'c';
+  if (p == vocabulary_runtime)
+    return 'w';
   if (p == does_defined_runtime
-   || p == debug_does_defined_runtime)	return 'd';
-  if (p == marker_runtime)		return 'm';
-  /* must be primitive */		return 'p';
+      || p == debug_does_defined_runtime)
+    return 'd';
+  if (p == marker_runtime)
+    return 'm';
+  /* must be primitive */ return 'p';
 }
 
 static void
@@ -298,27 +313,27 @@ prompt_col (void)
 }
 
 static void
-display (Xt *ip)
+display (Xt * ip)
 {
   Decomp style;
-  char buf [80];
+  char buf[80];
   int indent = maxlevel * 2;
   int depth = sys.s0 - sp, i;
 
   prompt_col ();
   for (i = 0; i < depth; i++)
     {
-      outf ("%10ld ", (long)sp [i]);
+      outf ("%10ld ", (long) sp[i]);
       if (OUT + 11 >= cols)
 	break;
     }
-  cr_();
+  cr_ ();
   decompile_word (ip, buf, &style);
   outf ("%*s%c %s", indent, "", category (**ip), buf);
 }
 
 static void
-interaction (Xt *ip)
+interaction (Xt * ip)
 {
   int c;
 
@@ -329,14 +344,15 @@ interaction (Xt *ip)
       prompt_col ();
       outs ("> ");
       c = getekey ();
-      backspace_();
-      backspace_();
-      if (isalpha (c)) c = tolower (c);
+      backspace_ ();
+      backspace_ ();
+      if (isalpha (c))
+	c = tolower (c);
 
       switch (c)
 	{
 	default:
-	  bing ();
+	  c_bell ();
 	  continue;
 	case EKEY_kr:
 	case 'd':
@@ -365,15 +381,15 @@ interaction (Xt *ip)
 	      decompile (to_name (*ip), *ip);
 	      break;
 	    case ':':
-	      cr_();
-	      decompile_rest ((Xt *)TO_BODY (*ip), 1, 4);
+	      cr_ ();
+	      decompile_rest ((Xt *) TO_BODY (*ip), 1, 4);
 	      break;
 	    case 'd':
 	      outs ("\nDOES>");
-	      decompile_rest ((Xt *)(*ip) [-1], 0, 4);
+	      decompile_rest ((Xt *) (*ip)[-1], 0, 4);
 	      break;
 	    }
-	  cr_();
+	  cr_ ();
 	  continue;
 	case 'r':
 	  opcounter = 0;
@@ -385,13 +401,13 @@ interaction (Xt *ip)
 	case 'h':
 	case '?':
 	  outf ("\nDown,  'x', 'k', CR\t""execute word"
-		"\nRight, 'd', 'l'\t\t"	"single step word"
-		"\nLeft,  's', 'j'\t\t"	"finish word w/o single stepping"
-		"\nSpace\t\t\t"		"SEE word to be executed"
-		"\n'C'\t\t\t"		"display operation counter"
-		"\n'R'\t\t\t"		"reset operation counter"
-		"\n'Q'\t\t\t"		"QUIT"
-		"\n'?', 'H'\t\t"	"this message"
+		"\nRight, 'd', 'l'\t\t"	 "single step word"
+		"\nLeft,  's', 'j'\t\t"	 "finish word w/o single stepping"
+		"\nSpace\t\t\t"		 "SEE word to be executed"
+		"\n'C'\t\t\t"		 "display operation counter"
+		"\n'R'\t\t\t"		 "reset operation counter"
+		"\n'Q'\t\t\t"		 "QUIT"
+		"\n'?', 'H'\t\t"	 "this message"
 		"\n");
 	  continue;
 	}
@@ -399,7 +415,7 @@ interaction (Xt *ip)
 }
 
 static void
-debug_execute (Xt xt)
+adjust_level (Xt xt)
 {
   if (*xt == colon_runtime ||
       *xt == debug_colon_runtime ||
@@ -409,7 +425,12 @@ debug_execute (Xt xt)
   else if (*xt == semicolon_execution_ ||
 	   *xt == locals_exit_execution_)
     level--;
-  opcounter++;
+}
+
+static void
+debug_execute (Xt xt)
+{
+  adjust_level (xt);
   normal_execute (xt);
 }
 
@@ -440,7 +461,17 @@ single_step (void)		/* single stepping */
 	  maxlevel = level;
 	  interaction (ip);
 	}
-      debug_execute (*ip++);
+      adjust_level (*ip);
+      opcounter++;
+      {
+#ifdef W
+	Xt w = *ip++;		/* ip is register but W isn't */
+	(*w) ();
+#else
+	W = *ip++;		/* ip and W are same: register or not */
+	(*W) ();
+#endif
+      }
     }
 }
 
@@ -499,7 +530,8 @@ Code (no_debug)
 
 LISTWORDS (debug) =
 {
-  CO ("DEBUG",		debug),
-  CO ("NO-DEBUG",	no_debug)
+  CO ("DEBUG", debug),
+  CO ("NO-DEBUG", no_debug)
 };
+
 COUNTWORDS (debug, "Debugger words");

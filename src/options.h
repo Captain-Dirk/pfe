@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -39,12 +39,16 @@
  * System location on disk and file name conventions:
  */
 
-#if defined EMX			/* MS-DOS like file and path names */
+#if defined DOS_FILENAMES	/* MS-DOS like file and path names */
 
-# define HELPDIR		"C:\\PFE\\HELP\\"
+# ifndef PREFIX			/* see makefile */
+#   define PREFIX		"C:"
+# endif
+
+# define HELPDIR		PREFIX"\\PFE\\LIB\\HELP\\"
 # define PATH_DELIMITER		';'
 # define DIR_DELIMITER		'\\'
-# define INC_PATHS		";\\PFE\\INCLUDE\\"
+# define INC_PATHS		";"PREFIX"\\PFE\\INCLUDE\\"
 # define INC_EXTENSIONS		";.PFE;.FS;.4TH;.FTH"
 # define BLK_PATHS		INC_PATHS
 # define BLK_EXTENSIONS		";.BLK;.SCR"
@@ -53,12 +57,16 @@
 # define LLCMD			"DIR"
 # define LSCMD			"DIR /W"
 
-#else				/* assume UNIX-like file and path names */
+#elif defined UNIX_FILENAMES	/* UNIX-like file and path names */
 
-# define HELPDIR		"/usr/local/lib/pfe/help/"
+# ifndef PREFIX			/* see makefile */
+#   define PREFIX		"/usr/local"
+# endif
+
+# define HELPDIR		PREFIX"/lib/pfe/help/"
 # define PATH_DELIMITER		':'
 # define DIR_DELIMITER		'/'
-# define INC_PATHS		":/usr/local/lib/pfe/:~/.pfe/"
+# define INC_PATHS		":"PREFIX"/lib/pfe/:~/.pfe/"
 # define INC_EXTENSIONS		":.pfe:.fs:.4th:.fth:.forth"
 # define BLK_PATHS		INC_PATHS
 # define BLK_EXTENSIONS		":.blk:.scr"
@@ -66,6 +74,10 @@
 # define DEFAULT_BLKFILE	"pfe.blk"
 # define LLCMD			"ls -alF"
 # define LSCMD			"ls -C"
+
+#else
+
+#error "Don't know what kind of file names your system uses, check config.h"
 
 #endif
 
@@ -100,7 +112,7 @@
  */
 
 #define	ORDER_LEN	16	/* maximum word lists in search order */
-#define	LD_THREADS	5	/* 2^n is number of threads in words list */
+#define	LD_THREADS	5	/* 2^n is number of threads in a words list */
 #define	LD_LOCALS	5	/* 2^n is number of local variables allowed */
 
 
@@ -129,6 +141,15 @@
 #define	LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define	ED_TABW		4	/* width of tab steps in block editor */
+
+
+/*
+ * Special keys, effective when using termcap terminal driver:
+ */
+
+#define	INTR_KEY	'\025'	/* (^U) key to send a SIGINT */
+#define	QUIT_KEY	'\034'	/* (^\) key to send a SIGQUIT */
+#define	SUSP_KEY	'\032'	/* (^Z) key to send a SIGTSTP */
 
 
 #endif /* ndef __OPTIONS_H */

@@ -1,0 +1,23 @@
+#
+# default/basics.mk ---	Part of makefile for pfe, some basic variables.
+#
+
+c	= .c
+i	= .i
+s	= .s
+o	= .o
+e	= 
+
+nothing	= 
+eo	= -o $(nothing)
+oo	= -o $(nothing)
+d	= -D
+x	= /
+
+RM	= rm -f
+CP	= cp -p
+MV	= mv
+
+TRASH	= core *.core a.out *.bak *~ '\#'*'\#'
+
+

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -43,40 +43,39 @@
  * cr after print, changed indentation for second cr.
  */
 
-#define	DEFAULT_STYLE	0, 0,  0, 0,  0
-#define	LOCALS_STYLE	0, 0,  0, 1,  0
-#define	SEMICOLON_STYLE	0, 0, -4, 0,  0
-#define	DOES_STYLE	0, 1, -4, 0,  4
+#define	DEFAULT_STYLE	0, 0,  0,  0,  0
+#define	LOCALS_STYLE	0, 0,  0,  1,  0
+#define	SEMICOLON_STYLE	0, 0, -4,  0,  0
+#define	DOES_STYLE	0, 1, -4,  0,  4
 
-#define	IF_STYLE	1, 1,  0, 0,  4
-#define	ELSE_STYLE	1, 1, -4, 1,  4
-#define	THEN_STYLE	1, 1, -4, 1,  0
+#define	IF_STYLE	1, 1,  0,  0,  4
+#define	ELSE_STYLE	1, 1, -4,  1,  4
+#define	THEN_STYLE	1, 1, -4,  1,  0
 
-#define	BEGIN_STYLE	1, 1,  0, 0,  4
-#define	WHILE_STYLE	1, 1, -4, 0,  4
-#define	REPEAT_STYLE	1, 1, -4, 1,  0
-#define	UNTIL_STYLE	1, 1, -4, 1,  0
-#define	AGAIN_STYLE	1, 1, -4, 1,  0
+#define	BEGIN_STYLE	1, 1,  0,  0,  4
+#define	WHILE_STYLE	1, 1, -4,  0,  4
+#define	REPEAT_STYLE	1, 1, -4,  1,  0
+#define	UNTIL_STYLE	1, 1, -4,  1,  0
+#define	AGAIN_STYLE	1, 1, -4,  1,  0
 
-#define	DO_STYLE	1, 1,  0, 0,  4
-#define	LOOP_STYLE	1, 1, -4, 1,  0
+#define	DO_STYLE	1, 1,  0,  0,  4
+#define	LOOP_STYLE	1, 1, -4,  1,  0
 
-#define	CASE_STYLE	1, 1,  0, 0,  4
-#define	OF_STYLE	1, 1,  0, 0,  4
-#define	ENDOF_STYLE	0, 0,  0, 1, -4
-#define	ENDCASE_STYLE	0, 1, -4, 1,  0
+#define	CASE_STYLE	1, 1,  0,  0,  4
+#define	OF_STYLE	1, 1,  0,  0,  4
+#define	ENDOF_STYLE	0, 0,  0,  1, -4
+#define	ENDCASE_STYLE	0, 1, -4,  1,  0
 
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.8"
-#define	DATE		"11-Oct-94"
-
-#undef TRUE
-#define	TRUE		((Cell)-1)
+#define	VERSION		"0.9.11"
+#define	DATE		"13-Apr-95"
 
 #undef FALSE
+#undef TRUE
 #define	FALSE		((Cell)0)
+#define	TRUE		(~FALSE)
 
 #define	SMUDGED		0x20	/* these bits are flags in */
 #define	IMMEDIATE	0x40	/* the count byte of a definition */
@@ -89,21 +88,20 @@
 
 #ifndef PATH_LENGTH		/* suggested by Andrew Houghton */
 
-# ifdef _POSIX_PATH_MAX
+# if defined _POSIX_PATH_MAX
 #   define PATH_LENGTH _POSIX_PATH_MAX
+# elif defined MAXPATHLEN
+#   define PATH_LENGTH MAXPATHLEN
+# elif defined MAXNAMLEN
+#   define PATH_LENGTH MAXNAMLEN
+# elif defined PATH_MAX
+#   define PATH_LENGTH PATH_MAX
 # else
-#   ifdef MAXPATHLEN
-#     define PATH_LENGTH MAXPATHLEN
-#   else
-#     ifdef PATH_MAX
-#	define PATH_LENGTH PATH_MAX
-#     else
-#	define PATH_LENGTH 256
-#     endif
-#   endif
+#   define PATH_LENGTH 256
 # endif
 
 #endif
+
 
 /* Readable macros for magic numbers suggested by spc@pineal.math.fau.edu */
 

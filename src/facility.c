@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -37,21 +37,23 @@
 
 #include <time.h>
 
+#include "missing.h"
+
 
 Code (at_x_y)
 {
-  gotoxy (sp [1], sp [0]);
+  c_gotoxy (sp [1], sp [0]);
   sp += 2;
 }
 
 code (key_question)
 {
-  *--sp = FLAG (keypressed ());
+  *--sp = FLAG (c_keypressed ());
 }
 
 Code (page)
 {
-  clrscr ();
+  c_clrscr ();
 }
 
 /* Facility Extension Words */

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -41,71 +41,107 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <math.h>
 #include <limits.h>
 #include <errno.h>
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
 
+#ifdef HAVE_UNISTD_H
+#include <unistd.h>		/* access() if available */
+#endif
+
+#include "missing.h"
+
 
 Cell
-aligned (Cell n)
+aligned (Cell n)		/* return Cell-aligned address */
 {
-  while (!ALIGNED (n)) n++;
+  while (!ALIGNED (n))
+    n++;
   return n;
 }
 
-/*****************************************************************************/
-/* miscellaneous execution semantics and runtimes			     */
-/*****************************************************************************/
+Cell
+dfaligned (Cell n)		/* return double float-aligned address */
+{
+  while (!DFALIGNED (n))
+    n++;
+  return n;
+}
+
+void *
+getmem (size_t size)		/* allocate memory, die when failed */
+{
+  void *p = malloc (size);
+  if (p == NULL)
+    fatal ("out of memory");
+  return p;
+}
+
+void *
+xalloc (size_t size)		/* allocate memory, throw when failed */
+{
+  void *p = malloc (size);
+  if (p == NULL)
+    tHrow (THROW_OUT_OF_MEMORY);
+  return p;
+}
+
+
+
+/************************************************************************/
+/* miscellaneous execution semantics and runtimes			*/
+/************************************************************************/
 
 void
 sysvar_runtime (void)
 {
-  *--sp = PFA [0];
+  *--sp = PFA[0];
 }
 
 void
 sysconst_runtime (void)
 {
-  *--sp = *(Cell *)PFA [0];
+  *--sp = *(Cell *) PFA[0];
 }
 
 void
 dictvar_runtime (void)
 {
-  *--sp = (Cell)((char *)sys.dict + PFA [0]);
+  *--sp = (Cell) ((char *) sys.dict + PFA[0]);
 }
 
 void
 dictconst_runtime (void)
 {
-  *--sp = *(Cell *)((char *)sys.dict + PFA [0]);
+  *--sp = *(Cell *) ((char *) sys.dict + PFA[0]);
 }
 
 void				/* compiles the execution semantics */
 compile1 (void)			/* of a state smart word */
 {
-  question_comp_();
-  COMMA (&((Semant **)W) [-1]->exec [0]);
+  question_comp_ ();
+  COMMA (&((Semant **) W)[-1]->exec[0]);
 }
 
 void				/* compiles the alternative exec.sem. */
 compile2 (void)			/* of an even smarter word (e.g. TO) */
 {
-  question_comp_();
-  COMMA (&((Seman2 **)W) [-1]->exec [1]);
+  question_comp_ ();
+  COMMA (&((Seman2 **)W)[-1]->exec[1]);
 }
 
-
-/*****************************************************************************/
-/* strings								     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* strings								*/
+/************************************************************************/
 
 char *
 pocket (void)
 {
-  char *p = membot.pocket [sys.pocket];
+  char *p = membot.pocket[sys.pocket];
   sys.pocket = (sys.pocket + 1) % option.pockets;
   return p;
 }
@@ -113,7 +149,8 @@ pocket (void)
 int
 dash_trailing (char *s, int n)
 {
-  while (n > 0 && isspace (s [n - 1])) n--;
+  while (n > 0 && isspace (s[n - 1]))
+    n--;
   return n;
 }
 
@@ -137,7 +174,7 @@ store_c_string (const char *src, int n, char *dst, int max)
   if (n >= max)
     n = max - 1;
   memcpy (dst, src, n);
-  dst [n] = '\0';
+  dst[n] = '\0';
   return dst;
 }
 
@@ -147,116 +184,33 @@ store_filename (const char *src, int n, char *dst, int max)
   if (n >= max)
     n = max - 1;
   memcpy (dst, src, n);
-  dst [n] = '\0';
+  dst[n] = '\0';
   if (LOWER_CASE_FN)
     lower (dst, n);
   return dst;
 }
 
-
-/*****************************************************************************/
-/* expanding file names with paths and extensions			     */
-/*****************************************************************************/
-
-static const char *
-get_token (const char *toks, char del, char *s)
-/*
- * Sort of strtok() which is useless here since it isn't reentrant and
- * can't handle empty tokens.
- * Isolates a string delimited by del from toks, copies it to s.
- * Returns a pointer to just after the delimiter inside toks
- * or to the delimiting '\0' of toks if the token was the last one.
- */
-{
-  while (*toks != del)
-    {
-      if (*toks == '\0')
-	{
-	  *s = '\0';
-	  return toks;
-	}
-      *s++ = *toks++;
-    }
-  toks++;
-  *s = '\0';
-  return toks;
-}
-
-static int
-try_extensions (char *nm, const char *ext)
-/*
- * Append all extensions from ext to nm.
- * Check if file exists, if so return true, else false.
- */
-{
-  char *z = nm + strlen (nm);
-
-  while (*ext)
-    {
-      ext = get_token (ext, PATH_DELIMITER, z);
-      if (file_access (nm) >= 0)
-	return 1;
-    }
-  return 0;
-}
-
-#define stpcpy(D,S) (strcpy (D, S) + strlen (S))
+
+/************************************************************************/
+/* string comparision and pattern matching				*/
+/************************************************************************/
 
 char *
-expand_filename (const char *nm, const char *paths,
-		 const char *exts, char *fn)
-/*
- * nm	file name input, short
- * path	search path for files
- * ext	default file extensions
- * fn	full file name, output
- */
-{
-  char buf [PATH_LENGTH], *p;
-  char *home = getenv ("HOME");
-
-  if (*nm == '~' && home)
-    {
-      p = buf;
-      p = stpcpy (p, home);
-      p = stpcpy (p, ++nm);
-      if (try_extensions (buf, exts))
-	return strcpy (fn, buf);
-    }
-  else
-    {
-      while (*paths)
-	{
-	  p = buf;
-	  if (*paths == '~' && home)
-	    {
-	      paths++;
-	      p = stpcpy (p, home);
-	    }
-	  paths = get_token (paths, PATH_DELIMITER, p);
-	  strcat (buf, nm);
-	  if (try_extensions (buf, exts))
-	    return strcpy (fn, buf);
-	}
-    }
-  return strcpy (fn, nm);
-}
-
-char *
-search (char *p1, int u1, const char *p2, int u2)
+search (const char *p1, int u1, const char *p2, int u2)
+/* search for substring p2/u2 in string p1/u1 */
 {
   if (u2 == 0)
-    return p1;
+    return (char *) p1;
   if (u2 > u1)
     return NULL;
   u1 -= u2;
   for (;;)
     {
-      char *p = (char *)memchr (p1, *(Byte *)p2, u1 + 1);
+      char *p = (char *) memchr (p1, *p2, u1 + 1);
       if (p == NULL)
 	return NULL;
       if (memcmp (p, p2, u2) == 0)
-	return p;
+	return (char *) p;
       u1 -= p - p1;
       if (u1 == 0)
 	return NULL;
@@ -298,31 +252,133 @@ match (const char *pattern, const char *string)
  * Pattern knows wildcards `*' and `?' and `\' to escape a wildcard.
  */
 {
-  short buf [0x80], *p = buf;
+  short buf[0x100], *p = buf;
 
   /* preprocess pattern, remove `\' */
   for (;;)
     {
-      int c = *(unsigned char *)pattern;
+      int c = *(unsigned char *) pattern;
       pattern++;
       switch (c)
 	{
-	default:   *p++ = c;		continue;
-	case '\0': *p   = 0;		break;
-	case '\\': *p++ = *pattern++;	continue;
-	case '?':  *p++ = -'?';		continue;
-	case '*':  *p++ = -'*';		continue;
+	default:
+	  *p++ = c;
+	  continue;
+	case '\0':
+	  *p = 0;
+	  break;
+	case '?':
+	  *p++ = -'?';
+	  continue;
+	case '*':
+	  *p++ = -'*';
+	  continue;
+	case '\\':
+	  if (*pattern)
+	    *p++ = *pattern++;
+	  else
+	    *p++ = c;
+	  continue;
 	}
       break;
     }
   /* match with preprocessed pattern */
   return do_match (buf, string);
 }
+
 
+/************************************************************************/
+/* expanding file names with paths and extensions			*/
+/************************************************************************/
 
-/*****************************************************************************/
-/* unsigned and floored divide and number i/o conversion		     */
-/*****************************************************************************/
+static const char *
+get_token (const char *toks, char del, char *s)
+/*
+ * Sort of strtok() which is useless here since it isn't reentrant and
+ * can't handle empty tokens.
+ * Isolates a string delimited by del from toks, copies it to s.
+ * Returns a pointer to just after the delimiter inside toks
+ * or to the delimiting '\0' of toks if the token was the last one.
+ */
+{
+  while (*toks != del)
+    {
+      if (*toks == '\0')
+	{
+	  *s = '\0';
+	  return toks;
+	}
+      *s++ = *toks++;
+    }
+  toks++;
+  *s = '\0';
+  return toks;
+}
+
+static int
+try_extensions (char *nm, const char *ext)
+/*
+ * Append all extensions from ext to nm.
+ * Check if file exists, if so return true, else false.
+ */
+{
+  char *z = nm + strlen (nm);
+
+  while (*ext)
+    {
+      ext = get_token (ext, PATH_DELIMITER, z);
+      if (access (nm, F_OK) == 0)
+	return 1;
+    }
+  return 0;
+}
+
+#define stpcpy(D,S) (strcpy (D, S) + strlen (S))
+
+char *
+expand_filename (const char *nm, const char *paths,
+		 const char *exts, char *fn)
+/*
+ * nm	file name input, short
+ * path	search path for files
+ * ext	default file extensions
+ * fn	full file name, output
+ */
+{
+  char buf[PATH_LENGTH], *p;
+  char *home = getenv ("HOME");
+
+  if (*nm == '~' && home)
+    {
+      p = buf;
+      p = stpcpy (p, home);
+      p = stpcpy (p, ++nm);
+      if (try_extensions (buf, exts))
+	return strcpy (fn, buf);
+    }
+  else
+    {
+      while (*paths)
+	{
+	  p = buf;
+	  if (*paths == '~' && home)
+	    {
+	      paths++;
+	      p = stpcpy (p, home);
+	    }
+	  paths = get_token (paths, PATH_DELIMITER, p);
+	  strcat (buf, nm);
+	  if (try_extensions (buf, exts))
+	    return strcpy (fn, buf);
+	}
+    }
+  return strcpy (fn, nm);
+}
+
+
+/************************************************************************/
+/* unsigned and floored divide and number i/o conversion		*/
+/************************************************************************/
 
 udiv_t
 udiv (uCell num, uCell denom)	/* unsigned divide procedure, single prec */
@@ -342,15 +398,19 @@ fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
   res.quot = num / denom;
   res.rem = num % denom;
   if (res.rem && (num ^ denom) < 0)
-    res.quot--,
-    res.rem += denom;
+    {
+      res.quot--;
+      res.rem += denom;
+    }
   return res;
 }
 
 uCell
-u_d_div (udCell *ud, uCell denom)
-/* Divides *ud by denom, leaves result in *ud, returns remainder. */
-/* For number output conversion: dividing by BASE. */
+u_d_div (udCell * ud, uCell denom)
+/*
+ * Divides *ud by denom, leaves result in *ud, returns remainder.
+ * For number output conversion: dividing by BASE.
+ */
 {
   udCell nom = *ud;
   udiv_t h;
@@ -370,20 +430,24 @@ u_d_div (udCell *ud, uCell denom)
 }
 
 void
-u_d_mul (udCell *ud, uCell w, uCell c)
-/* Computes *ud * w + c, where w is actually only half of a Cell in size. */
-/* Leaves result in *ud. */
-/* For number input conversion: multiply by BASE and add digit. */
+u_d_mul (udCell * ud, uCell w, uCell c)
+/*
+ * Computes *ud * w + c, where w is actually only half of a Cell in size.
+ * Leaves result in *ud.
+ * For number input conversion: multiply by BASE and add digit.
+ */
 {
-  c += D3 (*ud) * w; D3 (*ud) = W1 (c); c >>= HALFCELL;
-  c += D2 (*ud) * w; D2 (*ud) = W1 (c); c >>= HALFCELL;
-  c += D1 (*ud) * w; D1 (*ud) = W1 (c); c >>= HALFCELL;
+  c += D3 (*ud) * w, D3 (*ud) = W1 (c), c >>= HALFCELL;
+  c += D2 (*ud) * w, D2 (*ud) = W1 (c), c >>= HALFCELL;
+  c += D1 (*ud) * w, D1 (*ud) = W1 (c), c >>= HALFCELL;
   D0 (*ud) = D0 (*ud) * w + c;
 }
 
 int
-dig2num (Byte c, uCell *n, uCell base)
-/* get value of digit c into *n, return flag: valid digit */
+dig2num (Byte c, uCell * n, uCell base)
+/*
+ * Get value of digit c into *n, return flag: valid digit.
+ */
 {
   if (c < '0')
     return FALSE;
@@ -422,17 +486,17 @@ num2dig (uCell n)		/* make digit */
 }
 
 void
-hold (char c)			/* insert into pictured numeric output string*/
-{
-  if (HLD <= (char *)DP)
+hold (char c)			/* insert into pictured numeric */
+{				/* output string */
+  if (HLD <= (char *) DP)
     tHrow (THROW_PICNUM_OVER);
   *--HLD = c;
 }
 
 const char *
-to_number (const char *p, uCell *n, udCell *d, uCell base)
+to_number (const char *p, uCell * n, udCell * d, uCell base)
 {
-  for ( ; *n > 0; p++, --*n)
+  for (; *n > 0; p++, --*n)
     {
       uCell c;
       if (!dig2num (*p, &c, base))
@@ -445,30 +509,33 @@ to_number (const char *p, uCell *n, udCell *d, uCell base)
 }
 
 int
-number_question (const char *p, uCell n, dCell *d)
+number_question (const char *p, uCell n, dCell * d)
 {
   uCell base = 0;
   int sign = 0;
 
-  for ( ; n; p++, n--)
+  for (; n; p++, n--)
     {
       switch (*p)
 	{
 	default:
 	  break;
 	case '-':
-	  if (sign) return 0;
+	  if (sign)
+	    return 0;
 	  sign = 1;
 	  continue;
 #if PREFIX_HEX
 	case PREFIX_HEX:
-	  if (base) return 0;
+	  if (base)
+	    return 0;
 	  base = 16;
 	  continue;
 #endif
 #if PREFIX_BINARY
 	case PREFIX_BINARY:
-	  if (base) return 0;
+	  if (base)
+	    return 0;
 	  base = 2;
 	  continue;
 #endif
@@ -479,29 +546,37 @@ number_question (const char *p, uCell n, dCell *d)
     base = BASE;
   d->lo = d->hi = 0;
   DPL = -1;
-  p = to_number (p, &n, (udCell *)d, base);
-  if (n == 0) goto happy;
-  if (*p != '.') return 0;
-  DPL = 0; p++; n--;
-  p = to_number (p, &n, (udCell *)d, base);
-  if (n != 0) return 0;
- happy:
-  if (sign) dnegate (d);
+  p = to_number (p, &n, (udCell *) d, base);
+  if (n == 0)
+    goto happy;
+  if (*p != '.')
+    return 0;
+  DPL = 0;
+  p++;
+  n--;
+  p = to_number (p, &n, (udCell *) d, base);
+  if (n != 0)
+    return 0;
+happy:
+  if (sign)
+    dnegate (d);
   return 1;
 }
 
-int
-to_float (char *p, Cell n, double *f)
+#if defined USE_STRTOD		/* most systems have good strtod */
+
+static int
+to_float (char *p, Cell n, double *r)
 {
-  char buf [80], *q;
+  char buf[80], *q;
 
   store_c_string (p, n, buf, sizeof buf);
-  if (tolower (buf [n - 1]) == 'e')
+  if (tolower (buf[n - 1]) == 'e')
     {
-      buf [n++] = '0';
-      buf [n] = '\0';
+      buf[n++] = '0';
+      buf[n] = '\0';
     }
-  *f = strtod (buf, &q);
+  *r = strtod (buf, &q);
   if (q == NULL)
     return 1;
   while (isspace (*q))
@@ -509,8 +584,140 @@ to_float (char *p, Cell n, double *f)
   return *q == '\0';
 }
 
-/* These are for internal use only (SEE and debugger), */
-/* The real `UD.R' etc. words use HOLD and the memory area below PAD */
+#else				/* but some haven't */
+
+static int
+to_float (char *p, Cell n, double *r)
+{
+  enum				/* states of the state machine */
+    {
+      bpn,			/* before point, maybe sign */
+      bp,			/* before point, no more sign (had one) */
+      ap,			/* after point */
+      exn,			/* exponent, maybe sign */
+      ex			/* exponent, no more sign */
+    } state = bpn;
+  int sign = 1;			/* sign of mantissa */
+  long double mant = 0;		/* the mantissa */
+  int esign = 1;		/* sign of exponent */
+  int exp = 0;			/* the exponent */
+  int scale = 0;		/* number of digits after point */
+
+  while (--n >= 0)
+    {
+      char c = *p++;
+      switch (state)
+	{
+	case bpn:
+	  switch (c)
+	    {
+	    case '-':
+	      sign = -1;
+	    case '+':
+	      state = bp;
+	      continue;
+	    case '.':
+	      state = ap;
+	      continue;
+	    default:
+	      if (isspace (c))
+		continue;
+	      if (isdigit (c))
+		{
+		  mant = c - '0';
+		  state = bp;
+		  continue;
+		}
+	    }
+	  return 0;
+	case bp:
+	  switch (c)
+	    {
+	    case '.':
+	      state = ap;
+	      continue;
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    case 'e':
+	      if (!LOWER_CASE)
+		return 0;
+	    case 'E':
+	      state = exn;
+	      continue;
+	    default:
+	      if (isdigit (c))
+		{
+		  mant *= 10;
+		  mant += c - '0';
+		  continue;
+		}
+	    }
+	  return 0;
+	case ap:
+	  switch (c)
+	    {
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    case 'e':
+	      if (!LOWER_CASE)
+		return 0;
+	    case 'E':
+	      state = exn;
+	      continue;
+	    default:
+	      if (isdigit (c))
+		{
+		  mant *= 10;
+		  mant += c - '0';
+		  scale--;
+		  continue;
+		}
+	    }
+	  return 0;
+	case exn:
+	  switch (c)
+	    {
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    default:
+	      if (isdigit (c))
+		{
+		  exp = c - '0';
+		  state = ex;
+		  continue;
+		}
+	    }
+	  return 0;
+	case ex:
+	  if (isdigit (c))
+	    {
+	      exp *= 10;
+	      exp += c - '0';
+	      continue;
+	    }
+	  return 0;
+	}
+    }
+  *r = sign * mant * pow10 (scale + esign * exp);
+  return 1;
+}
+
+#endif
+
+
+/*
+ * These are for internal use only (SEE and debugger),
+ * The real `UD.R' etc. words use HOLD and the memory area below PAD
+ */
 
 char *
 str_ud_dot_r (udCell ud, char *p, int w, int base)
@@ -537,7 +744,7 @@ str_d_dot_r (dCell d, char *p, int w, int base)
   *--p = '\0';
   do
     {
-      *--p = num2dig (u_d_div ((udCell *)&d, base));
+      *--p = num2dig (u_d_div ((udCell *) & d, base));
       w--;
     }
   while (d.lo || d.hi);
@@ -562,11 +769,11 @@ str_dot (Cell n, char *p, int base)
   *bl = ' ';
   return p;
 }
+
 
-
-/*****************************************************************************/
-/* console i/o								     */
-/*****************************************************************************/
+/************************************************************************/
+/* console i/o								*/
+/************************************************************************/
 
 /* output adjusting the OUT variable */
 
@@ -575,8 +782,8 @@ outc (char c)			/* emit single character */
 {
   int x, y;
 
-  cputc (c);
-  wherexy (&x, &y);
+  c_putc (c);
+  c_wherexy (&x, &y);
   OUT = x;
 }
 
@@ -585,15 +792,15 @@ outs (const char *s)		/* type a string */
 {
   int x, y;
 
-  cputs (s);
-  wherexy (&x, &y);
+  c_puts (s);
+  c_wherexy (&x, &y);
   OUT = x;
 }
 
 int
-outf (const char *s, ...)	/* type a string with formatting */
+outf (const char *s,...)	/* type a string with formatting */
 {
-  char buf [0x200];
+  char buf[0x200];
   va_list p;
   int r;
 
@@ -610,17 +817,17 @@ type (const char *s, Cell n)	/* TYPE counted string to terminal */
   int x, y;
 
   while (--n >= 0)
-    cputc_noflush (*s++);
-  wherexy (&x, &y);
+    c_putc_noflush (*s++);
+  c_wherexy (&x, &y);
   OUT = x;
-  cflush ();
+  c_flush ();
 }
 
 void
 type_on_line (const char *s, Cell n)
 {
   if (OUT + n >= cols)
-    cr_();
+    cr_ ();
   type (s, n);
 }
 
@@ -630,9 +837,9 @@ spaces (int n)
   int x, y;
 
   while (--n >= 0)
-    cputc (' ');
+    c_putc_noflush (' ');
   fflush (stdout);
-  wherexy (&x, &y);
+  c_wherexy (&x, &y);
   OUT = x;
 }
 
@@ -643,9 +850,9 @@ tab (int n)
 }
 
 void
-dot_line (Cell n, Cell l)
+dot_line (File *fid, Cell n, Cell l)
 {
-  char *p = block (n) + l * 64;
+  char *p = block (fid, n) + l * 64;
   type (p, dash_trailing (p, 64));
 }
 
@@ -655,14 +862,15 @@ dot_line (Cell n, Cell l)
 static int
 get_line (char *p, Cell n)
 {
-  char *q, buf [0x100];
+  char *q, buf[0x100];
   extern code (bye);
 
   q = fgets (buf, n, stdin);
   if (q == NULL)
-    bye_();
+    bye_ ();
   q = strrchr (q, '\n');
-  if (q) *q = '\0';
+  if (q)
+    *q = '\0';
   strcpy (p, buf);
   return strlen (p);
 }
@@ -675,44 +883,44 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 
   if (option.canonical)
     return get_line (p, n);
-  for (i = 0; i < n; )
+  for (i = 0; i < n;)
     {
-      switch (c = getkey ())
+      switch (c = c_getkey ())
 	{
 	default:
-	  p [i++] = c;
+	  p[i++] = c;
 	  outc (c);
 	  continue;
 	case 27:
-	  for ( ; i > 0; i--)
-	    backspace_();
+	  for (; i > 0; i--)
+	    backspace_ ();
 	  continue;
 	case '\t':
 	  while (i < n)
 	    {
-	      p [i++] = ' ';
-	      space_();
+	      p[i++] = ' ';
+	      space_ ();
 	      if (OUT % 8 == 0)
 		break;
 	    }
 	  continue;
 	case '\r':
 	case '\n':
-	  space_();
+	  space_ ();
 	  goto fin;
 	case 127:
 	case '\b':
 	  if (i <= 0)
 	    {
-	      bing ();
+	      c_bell ();
 	      continue;
 	    }
 	  i--;
-	  backspace_();
+	  backspace_ ();
 	  continue;
 	}
     }
- fin: p [i] = 0;
+fin:p[i] = 0;
   SPAN = i;
   return i;
 }
@@ -727,7 +935,7 @@ aCcept (char *p, int n)		/* better input facility using lined() */
   accept_lined.string = p;
   accept_lined.max_length = n;
   lined (&accept_lined, NULL);
-  space_();
+  space_ ();
   return accept_lined.length;
 }
 
@@ -736,9 +944,9 @@ question_stop (void)		/* check for 'q' pressed */
 {
   if (ekeypressed ())
     {
-      if (tolower (getkey ()) == 'q')
+      if (tolower (c_getkey ()) == 'q')
 	return 1;
-      if (tolower (getkey ()) == 'q')
+      if (tolower (c_getkey ()) == 'q')
 	return 1;
     }
   return 0;
@@ -751,10 +959,10 @@ question_cr (void)
  * Improved by aph@oclc.org (Andrew Houghton)
  */
 {
-  static char more [] = "more? ";
-  static char help [] = "\r[next line=<return>, next page=<space>, quit=q] ";
+  static char more[] = "more? ";
+  static char help[] = "\r[next line=<return>, next page=<space>, quit=q] ";
 
-  cr_();
+  cr_ ();
   if (option.canonical)
     return 0;
   if (sys.lines < sys.more)
@@ -763,52 +971,51 @@ question_cr (void)
   for (;;)
     {
       outs (more);
-      switch (tolower (getkey ()))
-        {
+      switch (tolower (c_getkey ()))
+	{
 	case 'n':		/* no more */
 	case 'q':		/* quit    */
 	  return 1;
 	case 'y':		/* more    */
 	case ' ':		/* page    */
-	  while (OUT) backspace_();
+	  while (OUT)
+	    backspace_ ();
 	  sys.more = rows - 1;
 	  return 0;
 	case '\r':		/* line    */
 	case '\n':		/* line    */
-	  while (OUT) backspace_();
+	  while (OUT)
+	    backspace_ ();
 	  sys.more = 1;
 	  return 0;
 	default:		/* unknown */
-	  bing ();
+	  c_bell ();
 	  /* ... */
 	case '?':		/* help    */
 	case 'h':		/* help    */
 	  outs (help);
 	  break;
-        }
+	}
     }
 }
+
 
-
-/*****************************************************************************/
-/* files								     */
-/*****************************************************************************/
-
-/* These might be undefined (SunOS 4.1.3 acc. to aph@oclc.org): */
-#ifndef SEEK_SET
-#define SEEK_SET 0		/* Set file pointer to "offset" */
-#endif
-#ifndef SEEK_CUR
-#define SEEK_CUR 1		/* Set file pointer to current plus "offset" */
-#endif
-#ifndef SEEK_END
-#define SEEK_END 2		/* Set file pointer to EOF plus "offset" */
-#endif
+/************************************************************************/
+/* files								*/
+/************************************************************************/
 
 void
-file_error (const char *fn)
+file_errorz (const char *fn)
 {
   tHrow (-256 - errno, fn);
+}
+
+void
+file_error (const char *fn, int len)
+{
+  char buf[PATH_LENGTH];
+  store_filename (fn, len, buf, sizeof buf);
+  file_errorz (buf);
 }
 
 static File *
@@ -824,101 +1031,94 @@ free_file_slot (void)
   return NULL;
 }
 
-File *
-create_file (const char *name, int len, int mode)
+int
+file_access (const char *fn, int len)
+/*
+ * Return best possible access method,
+ * 0 if no access but file exists, -1 if file doesn't exist.
+ */
 {
-  static char open_mode [][4] =	/* mode strings for fopen() */
-    {
-      "r",  "w",  "w+",		/* R/O W/O R/W */
-      "rb", "wb", "w+b",	/* after application of BIN */
-    };
-  File *f;
+  char buf[PATH_LENGTH];
 
-  f = free_file_slot ();
-  if (f == NULL) return NULL;
-  store_filename (name, len, f->name, sizeof f->name);
-  f->mode = mode;
-  f->last_op = 0;
-  switch (mode)			/* force file existence if R/O */
-    {
-    case FMODE_RO:
-      fclose (fopen (f->name, "w"));
-      break;
-    case FMODE_ROB:
-      fclose (fopen (f->name, "wb"));
-      break;
-    }
-  strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
-  if ((f->f = fopen (f->name, f->mdstr)) == NULL)
-    return NULL;
-  f->size = 0;
-  f->n = (unsigned)-1;
-  return f;
+  store_filename (fn, len, buf, sizeof buf);
+  if (access (buf, F_OK) != 0)
+    return -1;
+  if (access (buf, R_OK | W_OK) == 0)
+    return FMODE_RW;
+  if (access (buf, R_OK) == 0)
+    return FMODE_RO;
+  if (access (buf, W_OK) == 0)
+    return FMODE_WO;
+  return 0;
 }
+
+static char open_mode[][4] =	/* mode strings for fopen() */
+{
+  "r",  "r+",  "r+",		/* R/O W/O R/W */
+  "rb", "r+b", "r+b",		/* after application of BIN */
+};
 
 File *
 open_file (const char *name, int len, int mode)
 {
-  static char open_mode [][4] =	/* mode strings for fopen() */
-    {
-      "r",  "r+",  "r+",	/* R/O W/O R/W */
-      "rb", "r+b", "r+b",	/* after application of BIN */
-    };
-  File *f;
+  File *fid;
 
-  f = free_file_slot ();
-  if (f == NULL) return NULL;
-  store_filename (name, len, f->name, sizeof f->name);
-  f->mode = mode;
-  f->last_op = 0;
-  strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
-  if ((f->f = fopen (f->name, f->mdstr)) == NULL)
+  fid = free_file_slot ();
+  if (fid == NULL)
     return NULL;
-  f->size = fsize (f->f) / BPBUF;
-  f->n = (unsigned)-1;
-  return f;
+  store_filename (name, len, fid->name, sizeof fid->name);
+  fid->mode = mode;
+  fid->last_op = 0;
+  strcpy (fid->mdstr, open_mode[mode - FMODE_RO]);
+  if ((fid->f = fopen (fid->name, fid->mdstr)) == NULL)
+    return NULL;
+  fid->size = (uCell)(fsize (fid->f) / BPBUF);
+  fid->n = (unsigned)-1;
+  return fid;
+}
+
+File *
+create_file (const char *name, int len, int mode)
+{
+  char fn [PATH_LENGTH];
+  File *fid;
+
+  store_filename (name, len, fn, sizeof fn);
+  fclose (fopen (fn, "wb"));
+  fid = open_file (name, len, mode);
+  if (fid)
+    {
+      return fid;
+    }
+  else
+    {
+      remove (fn);
+      return NULL;
+    }
 }
 
 int
-close_file (File *f)
+close_file (File *fid)
 {
   int res = 0;
 
-  if (f->f)
+  if (fid->f)
     {
-      res = fclose (f->f);
-      f->f = NULL;
-      f->mode = f->last_op = 0;
+      res = fclose (fid->f);
+      memset (fid, 0, sizeof *fid);
     }
   return res;
 }
 
-fpos_t
-fsize (FILE *f)			/* Result: file length, -1 if error */
-{
-  fpos_t pos, len;
-
-  clearerr (f);
-  pos = ftell (f);
-  if (pos == -1)
-    return -1;
-  if (fseek (f, 0, SEEK_END) != 0)
-    return -1;
-  len = ftell (f);
-  if (fseek (f, pos, SEEK_SET) != 0)
-    return -1;
-  return len;
-}
-
 int
-reposition_file (File *fid, fpos_t pos)
+reposition_file (File * fid, fpos_t pos)
 {
   fid->last_op = 0;
   return fseek (fid->f, pos, SEEK_SET) ? errno : 0;
 }
 
 static int
-can_read (File *fid)
+can_read (File * fid)
 /*
  * Called before trying to read from a file.
  * Checks if you may, maybe fseeks() so you can.
@@ -930,14 +1130,14 @@ can_read (File *fid)
     case FMODE_WOB:
       return 0;
     }
-  if (!fid->last_op < 0)		/* last operation was write? */
-    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
+  if (!fid->last_op < 0)	/* last operation was write? */
+    fseek (fid->f, 0, SEEK_CUR);/* then seek to this position */
   fid->last_op = 1;
   return 1;
 }
 
 static int
-can_write (File *fid)
+can_write (File * fid)
 /*
  * Called before trying to write to a file.
  * Checks if you may, maybe fseeks() so you can.
@@ -949,14 +1149,14 @@ can_write (File *fid)
     case FMODE_ROB:
       return 0;
     }
-  if (!fid->last_op > 0)		/* last operation was read? */
-    fseek (fid->f, 0, SEEK_CUR);	/* then seek to this position */
+  if (!fid->last_op > 0)	/* last operation was read? */
+    fseek (fid->f, 0, SEEK_CUR);/* then seek to this position */
   fid->last_op = -1;
   return 1;
 }
 
 int
-read_file (void *p, uCell *n, File *fid)
+read_file (void *p, uCell * n, File * fid)
 {
   int m;
 
@@ -983,6 +1183,27 @@ write_file (void *p, uCell n, File *fid)
 }
 
 int
+resize_file (File *fid, fpos_t size)
+{
+  fpos_t pos;
+  int r;
+
+  if (fid == NULL || fid->f == NULL)
+    tHrow (THROW_FILE_NEX);
+
+  pos = ftell (fid->f);
+  if (pos == (fpos_t)-1)
+    return -1;
+
+  fclose (fid->f);
+  r = resize (fid->name, size);
+  fid->f = fopen (fid->name, fid->mdstr);
+
+  fseek (fid->f, pos <= size ? pos : size, SEEK_SET);
+  return r;
+}
+
+int
 read_line (char *p, uCell *u, File *fid, Cell *ior)
 {
   int c, n;
@@ -995,6 +1216,7 @@ read_line (char *p, uCell *u, File *fid, Cell *ior)
       *ior = 0;
       return FALSE;
     }
+  fid->pos = ftell (fid->f);
   for (n = 0; n < *u; n++)
     switch (c = getc (fid->f))
       {
@@ -1013,110 +1235,17 @@ read_line (char *p, uCell *u, File *fid, Cell *ior)
       default:
 	*p++ = c;
       }
- happy:	*u = n;
+happy:
+  *u = n;
   *ior = 0;
   fid->n++;
   return TRUE;
 }
 
-fpos_t
-file_copy (const char *src, const char *dst, fpos_t limit)
-/*
- * Copies file, but maximum limit characters.
- * Returns destination file length if successful, -1 otherwise.
- */
-{
-  FILE *f, *g;
-  char buf [BUFSIZ];
-  fpos_t n, m;
-
-  if ((f = fopen (src, "rb")) == NULL)
-    return 0;
-  if ((g = fopen (dst, "wb")) == NULL)
-    {
-      fclose (f);
-      return 0;
-    }
-  for (m = limit; m; m -= n)
-    {
-      n = BUFSIZ < m ? BUFSIZ : m;
-      n = fread (buf, 1, n, f);
-      if (n == 0 || n != fwrite (buf, 1, n, g))
-	break;
-    }
-  n = ferror (f) || ferror (g);
-  fclose (f);
-  fclose (g);
-  return n ? (fpos_t)-1 : limit - m;
-}
-
 int
-file_move (const char *src, const char *dst)
+systemf (const char *s,...)	/* issue a system() call after formatting */
 {
-  return rename (src, dst) == 0 ? 1
-    : file_copy (src, dst, LONG_MAX) != (fpos_t)-1 &&
-      remove (src) == 0;
-}
-
-static int
-extend_file (const char *fn, fpos_t n)
-{
-  FILE *f = fopen (fn, "ab");
-
-  if (f == NULL)
-    return 0;
-  while (n--)
-    if (putc (' ', f) == EOF)
-      {
-	fclose (f);
-	return 0;
-      }
-  fclose (f);
-  return 1;
-}
-
-int
-resize (const char *fn, fpos_t size)
-/* returns 1 if successful, 0 otherwise */
-{
-  char tfn [L_tmpnam];
-  fpos_t old, len;
-  FILE *f;
-
-  f = fopen (fn, "rb");
-  if (f == NULL)
-    return 0;
-  old = fsize (f);
-  fclose (f);
-  if (old == (fpos_t)-1)
-    return 0;
-  if (old <= size)
-    return extend_file (fn, size - old);
-  tmpnam (tfn);
-  len = file_copy (fn, tfn, size);
-  if (len == size && remove (fn) == 0)
-    return file_move (tfn, fn);
-  remove (tfn);
-  return 0;
-}
-
-int
-resize_file (File *fid, fpos_t size)
-{
-  int r;
-
-  if (fid == NULL || fid->f == NULL)
-    tHrow (THROW_FILE_NEX);
-  fclose (fid->f);
-  r = resize (fid->name, size);
-  fid->f = fopen (fid->name, fid->mdstr);
-  return r;
-}
-
-int
-systemf (const char *s, ...)	/* issue a system() call after formatting */
-{
-  char buf [0x100];
+  char buf[0x100];
   va_list p;
   int r;
 
@@ -1128,14 +1257,14 @@ systemf (const char *s, ...)	/* issue a system() call after formatting */
   r = system (buf);
   swap_signals ();
   interactive_terminal ();
-  normal ();
+  c_normal ();
   return r;
 }
 
-
-/*****************************************************************************/
-/* source input								     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* source input								*/
+/************************************************************************/
 
 /* 1. read from terminal */
 
@@ -1155,12 +1284,16 @@ int
 next_line (void)
 {
   Cell ior;
+  uCell len;
 
-  SOURCE_FILE->len = sizeof SOURCE_FILE->buffer;
-  if (!read_line (SOURCE_FILE->buffer, &SOURCE_FILE->len, SOURCE_FILE, &ior))
-    return 0;
+  len = sizeof SOURCE_FILE->buffer;
+  if (!read_line (SOURCE_FILE->buffer, &len, SOURCE_FILE, &ior))
+    {
+      SOURCE_FILE->len = len;
+      return 0;
+    }
   TIB = SOURCE_FILE->buffer;
-  NUMBER_TIB = SOURCE_FILE->len;
+  NUMBER_TIB = SOURCE_FILE->len = len;
   BLK = 0;
   TO_IN = 0;
   return 1;
@@ -1168,24 +1301,31 @@ next_line (void)
 
 /* 3. read from block-file */
 
-int
-use_block_file (const char *name, int len)
+File *
+open_block_file (const char *name, int len)
 {
-  char nm [PATH_LENGTH], fn [PATH_LENGTH];
+  char nm[PATH_LENGTH], fn[PATH_LENGTH];
   int mode;
-  File *fid;
 
   store_filename (name, len, nm, sizeof nm);
   expand_filename (nm, option.blkpaths, option.blkext, fn);
-  mode = file_access (fn);
-  if (mode == -1)
-    return FALSE;
-  fid = open_file (fn, strlen (fn), mode + FMODE_BIN);
+  mode = file_access (fn, strlen (fn));
+  if (mode <= 0)
+    return NULL;
+  return open_file (fn, strlen (fn), mode + FMODE_BIN);
+}
+
+int
+use_block_file (const char *name, int len)
+{
+  File *fid;
+
+  fid = open_block_file (name, len);
   if (fid == NULL)
     return FALSE;
   if (BLOCK_FILE)
     {
-      save_buffers_();
+      save_buffers_ ();
       close_file (BLOCK_FILE);
     }
   BLOCK_FILE = fid;
@@ -1196,7 +1336,7 @@ void
 read_write (File *fid, char *p, uCell n, int readflag)
 /* very traditional block read/write primitive */
 {
-  fpos_t len;
+  size_t len;
 
   question_file_open (fid);
   clearerr (fid->f);
@@ -1208,14 +1348,14 @@ read_write (File *fid, char *p, uCell n, int readflag)
       return;
     }
   if (fseek (fid->f, n * BPBUF, SEEK_SET) != 0)
-    file_error (fid->name);
+    file_errorz (fid->name);
   if (readflag)
     {
       if (!can_read (fid))
 	tHrow (THROW_BLOCK_READ);
       len = fread (p, 1, BPBUF, fid->f);
       if (ferror (fid->f))
-	file_error (fid->name);
+	file_errorz (fid->name);
       memset (p + len, ' ', BPBUF - len);
     }
   else
@@ -1224,7 +1364,7 @@ read_write (File *fid, char *p, uCell n, int readflag)
 	tHrow (THROW_BLOCK_WRITE);
       len = fwrite (p, 1, BPBUF, fid->f);
       if (len < BPBUF || ferror (fid->f))
-	file_error (fid->name);
+	file_errorz (fid->name);
       if (n == fid->size)
 	fid->size++;
     }
@@ -1232,9 +1372,8 @@ read_write (File *fid, char *p, uCell n, int readflag)
 }
 
 char *
-buffer (uCell n, int *reload)
+buffer (File *fid, uCell n, int *reload)
 {
-  File *fid = BLOCK_FILE;
   question_file_open (fid);
   if (fid->n != n)
     {
@@ -1249,15 +1388,59 @@ buffer (uCell n, int *reload)
 }
 
 char *
-block (uCell n)
+block (File *fid, uCell n)
 {
   char *p;
   int reload;
 
-  p = buffer (n, &reload);
+  p = buffer (fid, n, &reload);
   if (reload)
-    read_write (BLOCK_FILE, p, n, TRUE);
+    read_write (fid, p, n, TRUE);
   return p;
+}
+
+void
+empty_buffers (File *fid)
+{
+  question_file_open (fid);
+  ZERO (fid->buffer);
+  fid->n = UINT_MAX;
+  fid->updated = 0;
+}
+
+void
+save_buffers (File *fid)
+{
+  if (fid && fid->updated)
+    {
+      read_write (fid, fid->buffer, fid->n, FALSE);
+      fflush (fid->f);
+      fid->updated = 0;
+    }
+}
+
+void
+update (File *fid)
+{
+  question_file_open (fid);
+  if ((int)fid->n < 0)
+    tHrow (THROW_INVALID_BLOCK);
+  fid->updated = 1;
+}
+
+void
+list (File *fid, int n)
+{
+  int i;
+
+  for (i = 0; i < 16; i++)
+    {
+      cr_ ();
+      outf ("%2d: ", i);
+      dot_line (fid, *sp, i);
+    }
+  space_ ();
+  SCR = *sp++;
 }
 
 /* dispatch input source */
@@ -1274,7 +1457,7 @@ source (char **p, int *n)
     case 0:			/* string from QUERY or BLOCK */
       if (BLK)
 	{
-	  *p = block (BLK);
+	  *p = block (BLOCK_FILE, BLK);
 	  *n = BPBUF;
 	}
       else
@@ -1292,22 +1475,30 @@ source (char **p, int *n)
 void *
 save_input (void *p)
 {
-  DEC (p, Iframe);
-  ((Iframe *)p)->magic = INPUT_MAGIC;
-  ((Iframe *)p)->input = sys.input;
-  ((Iframe *)p)->prev = sys.saved_input;
-  sys.saved_input = (Iframe *)p;
+  Iframe *iframe = (Iframe *)p;
+
+  --iframe;
+  iframe->magic = INPUT_MAGIC;
+  iframe->input = sys.input;
+  iframe->prev = sys.saved_input;
+  sys.saved_input = iframe;
+
+  p = (void *)iframe;
   return p;
 }
 
 void *
 restore_input (void *p)
 {
-  if (((Iframe *)p)->magic != INPUT_MAGIC)
+  Iframe *iframe = (Iframe *)p;
+
+  if (iframe->magic != INPUT_MAGIC)
     tHrow (THROW_ARG_TYPE);
-  sys.input = ((Iframe *)p)->input;
-  sys.saved_input = ((Iframe *)p)->prev;
-  INC (p, Iframe);
+  sys.input = iframe->input;
+  sys.saved_input = iframe->prev;
+  ++iframe;
+
+  p = (void *)iframe;
   return p;
 }
 
@@ -1325,7 +1516,7 @@ refill (void)
 	  TO_IN = 0;
 	}
       else
-	query_();
+	query_ ();
       return 1;
     default:
       return next_line ();
@@ -1353,7 +1544,7 @@ skip_del (char del, char **p, int *l)
 }
 
 int
-parse (char del, char **p, uCell *l, int skip)
+parse (char del, char **p, uCell * l, int skip)
 {
   char *q;
   int i, n;
@@ -1364,9 +1555,9 @@ parse (char del, char **p, uCell *l, int skip)
   if (skip)
     TO_IN += skip_del (del, &q, &n);
   if (del == ' ')
-    for (i = 0; i < n && !(isascii (q [i]) && isspace (q [i])); i++);
+    for (i = 0; i < n && !(isascii (q[i]) && isspace (q[i])); i++);
   else
-    for (i = 0; i < n && q [i] != del; i++);
+    for (i = 0; i < n && q[i] != del; i++);
   *p = q;
   *l = i;
   TO_IN += i;
@@ -1386,7 +1577,7 @@ word (char del)			/* action of WORD callable from C functions */
   q += TO_IN;
   n -= TO_IN;
   TO_IN += skip_del (del, &q, &n);
-  p = (char *)DP + 1;
+  p = (char *) DP + 1;
   if (del == ' ')
     for (i = 0; i < n && !(isascii (*q) && isspace (*q)); i++)
       *p++ = *q++;
@@ -1398,13 +1589,13 @@ word (char del)			/* action of WORD callable from C functions */
   if (i > 255)
     tHrow (THROW_PARSE_OVER);
   *DP = i;
-  return (char *)DP;
+  return (char *) DP;
 }
 
-
-/*****************************************************************************/
-/* inner and outer interpreter						     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* inner and outer interpreter						*/
+/************************************************************************/
 
 typedef struct			/* jumpbuf is a jmp_buf enhanced by */
 {				/* space to preserve global variables */
@@ -1421,11 +1612,13 @@ typedef struct			/* jumpbuf is a jmp_buf enhanced by */
 #ifdef REGFP
   double *fp;
 #endif
-} jumpbuf;
+}
+
+jumpbuf;
 
 Code (jump)			/* longjmp via (jumpbuf*) following inline */
 {				/* purpose: stop the inner interpreter */
-  jumpbuf *buf = *(jumpbuf **)ip;
+  jumpbuf *buf = (jumpbuf *) * ip;
 #ifdef REGRP
   buf->rp = rp;
 #endif
@@ -1441,23 +1634,19 @@ Code (jump)			/* longjmp via (jumpbuf*) following inline */
   longjmp (buf->jmp, 1);
 }
 
-static pCode jump_p = jump_;
-
 void
 run_forth (Xt xt)		/* Run a forth word from within C-code. */
 {				/* This is the inner interpreter. */
+  static pCode jump_p = jump_;
   jumpbuf stop;
-  Xt *saved_ip;
-  Xt list [3];
+  Xt list[3];
 
-  list [0] = xt;
-  list [1] = &jump_p;
-  list [2] = (Xt)&stop;
-  saved_ip = ip;
+  list[0] = xt;
+  list[1] = &jump_p;
+  list[2] = (Xt) & stop;
   ip = list;
   if (setjmp (stop.jmp))
     {
-      ip = saved_ip;
 #ifdef REGRP
       rp = stop.rp;
 #endif
@@ -1475,7 +1664,8 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
   for (;;)
     {
 #ifdef W
-      (**ip++) ();		/* ip is register but W isn't */
+      Xt w = *ip++;		/* ip is register but W isn't */
+      (*w) ();
 #else
       W = *ip++;		/* ip and W are same: register or not */
       (*W) ();
@@ -1484,10 +1674,29 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
 }
 
 void
+call_forth (Xt xt)
+{
+#ifdef SunOS
+  void *saved_ip;
+
+  saved_ip = ip;
+  printf ("%X/%X\n", ip, saved_ip);
+  run_forth (xt);
+  printf ("%X/%X\n", ip, saved_ip);
+  ip = saved_ip;
+  printf ("%X/%X\n\n", ip, saved_ip);
+#else
+  Xt *saved_ip = ip;
+  run_forth (xt);
+  ip = saved_ip;
+#endif
+}
+
+void
 normal_execute (Xt xt)		/* i.e. w/o debugging */
 {
 #ifdef W
-  run_forth (xt);
+  call_forth (xt);
 #else
   W = xt;
   (*W) ();
@@ -1509,7 +1718,7 @@ code (interpret)
       for (;;)
 	{
 	  p = word (' ');
-	  if ((len = *(Byte *)p++) != 0)
+	  if ((len = *(Byte *) p++) != 0)
 	    break;
 	  switch (SOURCE_ID)
 	    {
@@ -1528,13 +1737,14 @@ code (interpret)
 	  s = find (p, len);
 	  if (s != NULL)
 	    {
+	      Xt xt = name_from (s);
 	      if (*s & IMMEDIATE)
 		{
-		  run_forth (name_from (s));
-		  question_stack_();
+		  call_forth (xt);
+		  question_stack_ ();
 		}
 	      else
-		COMMA (name_from (s));
+		COMMA (xt);
 	      continue;
 	    }
 	  if (number_question (p, len, &d))
@@ -1565,8 +1775,8 @@ code (interpret)
 	  s = find (p, len);
 	  if (s != NULL)
 	    {
-	      run_forth (name_from (s));
-	      question_stack_();
+	      call_forth (name_from (s));
+	      question_stack_ ();
 	      continue;
 	    }
 	  if (number_question (p, len, &d))
@@ -1595,52 +1805,71 @@ evaluate (char *p, int n)
   TIB = p;
   NUMBER_TIB = n;
   TO_IN = 0;
-  interpret_();
+  interpret_ ();
   rp = (Xt **)restore_input (rp);
 }
 
 void
-load (uCell blk)
+load (File *fid, uCell blk)
 {
   if (blk == 0)
     tHrow (THROW_INVALID_BLOCK);
   rp = (Xt **)save_input (rp);
+  BLOCK_FILE = fid;
   SOURCE_ID = 0;
   BLK = blk;
   TO_IN = 0;
-  interpret_();
+  interpret_ ();
   rp = (Xt **)restore_input (rp);
 }
 
 void
-include_file (File *fid)
+load_file (char *fn, int cnt, int blk)
+{
+  File *fid = open_block_file (fn, cnt);
+  if (fid == NULL)
+    file_error (fn, cnt);
+  load (fid, blk);
+}
+
+void
+thru (File *fid, int lo, int hi)
+{
+  int i;
+  for (i = lo; i <= hi; i++)
+    load (fid, i);
+}
+
+void
+include_file (File * fid)
 {
   if (fid == NULL || fid->f == NULL)
     tHrow (THROW_FILE_NEX);
   rp = (Xt **)save_input (rp);
-  SOURCE_ID = (Cell)fid;
+  SOURCE_ID = (Cell) fid;
   BLK = 0;
   TO_IN = 0;
-  interpret_();
+  interpret_ ();
   rp = (Xt **)restore_input (rp);
 }
 
 void
 included (const char *name, int len)
 {
-  char nm [0x80], fn [0x100];
+  char nm[0x80], fn[0x100];
   File *f;
 
   store_filename (name, len, nm, sizeof nm);
   expand_filename (nm, option.incpaths, option.incext, fn);
   f = open_file (fn, strlen (fn), FMODE_RO);
-  if (!f) tHrow (THROW_FILE_NEX);
+  if (!f)
+    tHrow (THROW_FILE_NEX);
   include_file (f);
   close_file (f);
 }
 
 static void
-unnest_input (Iframe *p)
+unnest_input (Iframe * p)
 {
   while (sys.saved_input && sys.saved_input != p)
     {
@@ -1656,10 +1885,10 @@ unnest_input (Iframe *p)
     }
 }
 
-
-/*****************************************************************************/
-/* QUIT, ABORT and exception handling					     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* QUIT, ABORT and exception handling					*/
+/************************************************************************/
 
 jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which longjmp() */
 jmp_buf abort_dest;		/* here thus C-stack gets cleaned up too */
@@ -1682,10 +1911,10 @@ do_quit (void)			/* doing the QUERY-INTERPRET loop */
   unnest_input (NULL);
   for (;;)
     {
-      cr_();
-      query_();
-      interpret_();
-      question_stack_();
+      cr_ ();
+      query_ ();
+      interpret_ ();
+      question_stack_ ();
       if (!STATE)
 	outs ("ok");
     }
@@ -1696,10 +1925,10 @@ abort_initializations (void)	/* Things ABORT has to initialize: */
 {
   sp = sys.s0;			/* stacks */
   fp = sys.f0;
-  reset_order_();		/* reset search order */
-  definitions_();		/* and vocabulary in extension */
-  decimal_();			/* number i/o base */
-  standard_io_();		/* disable i/o redirection */
+  reset_order_ ();		/* reset search order */
+  definitions_ ();		/* and vocabulary in extension */
+  decimal_ ();			/* number i/o base */
+  standard_io_ ();		/* disable i/o redirection */
 }
 
 void
@@ -1712,9 +1941,9 @@ do_abort (void)
 
 
 static void
-show_error (char *fmt, ...)
+show_error (char *fmt,...)
 {
-  char buf [128];
+  char buf[128];
   va_list p;
   int n;
 
@@ -1729,8 +1958,8 @@ show_error (char *fmt, ...)
       if (BLK && BLOCK_FILE && !ferror (BLOCK_FILE->f))
 	{
 	  outf ("Block %lu line %d:\n",
-		(unsigned long)BLK, (int)TO_IN / 64);
-	  dot_line (BLK, TO_IN / 64);
+		(unsigned long) BLK, (int) TO_IN / 64);
+	  dot_line (BLOCK_FILE, BLK, TO_IN / 64);
 	  n = TO_IN % 64;
 	  break;
 	}
@@ -1740,7 +1969,7 @@ show_error (char *fmt, ...)
       break;
     default:
       outf ("File %s line %lu:\n",
-	    SOURCE_FILE->name, (unsigned long)SOURCE_FILE->n);
+	    SOURCE_FILE->name, (unsigned long) SOURCE_FILE->n);
       type (TIB, NUMBER_TIB);
       n = TO_IN;
     }
@@ -1752,85 +1981,84 @@ static void
 throw_msg (int id, char *msg)
 {
   static char
-    *throw_explanation [] =
-      {
-	/*  -1 */ NULL, /* ABORT */
-	/*  -2 */ NULL, /* ABORT" */
-	/*  -3 */ "stack overflow",
-	/*  -4 */ "stack underflow",
-	/*  -5 */ "return stack overflow",
-	/*  -6 */ "return stack underflow",
-	/*  -7 */ "do-loops nested too deeply during execution",
-	/*  -8 */ "dictionary overflow",
-	/*  -9 */ "invalid memory address",
-	/* -10 */ "division by zero",
-	/* -11 */ "result out of range",
-	/* -12 */ "argument type mismatch",
-	/* -13 */ "undefined word",
-	/* -14 */ "interpreting a compile-only word",
-	/* -15 */ "invalid FORGET",
-	/* -16 */ "attempt to use a zero-length string as a name",
-	/* -17 */ "pictured numeric output string overflow",
-	/* -18 */ "parsed string overflow",
-	/* -19 */ "definition name too long",
-	/* -20 */ "write to a read-only location",
-	/* -21 */ "unsupported operation",
-	/* -22 */ "control structure mismatch",
-	/* -23 */ "address alignment exception",
-	/* -24 */ "invalid numeric argument",
-	/* -25 */ "return stack imbalance",
-	/* -26 */ "loop parameters unavailable",
-	/* -27 */ "invalid recursion",
-	/* -28 */ "user interrupt",
-	/* -29 */ "compiler nesting",
-	/* -30 */ "obsolescent feature",
-	/* -31 */ ">BODY used on non-CREATEDd definition",
-	/* -32 */ "invalid name argument",
-	/* -33 */ "block read exception",
-	/* -34 */ "block write exception",
-	/* -35 */ "invalid block number",
-	/* -36 */ "invalid file position",
-	/* -37 */ "file I/O exception",
-	/* -38 */ "non-existent file",
-	/* -39 */ "unexpected end of file",
-	/* -40 */ "invalid BASE for floating-point conversion",
-	/* -41 */ "loss of precision",
-	/* -42 */ "floating-point divide by zero",
-	/* -43 */ "floating-point result out of range",
-	/* -44 */ "floating-point stack overflow",
-	/* -45 */ "floating-point stack underflow",
-	/* -46 */ "floating-point invalid argument",
-	/* -47 */ "compilation word list deleted",
-	/* -48 */ "invalid POSTPONE",
-	/* -49 */ "search-order overflow",
-	/* -50 */ "search-order underflow",
-	/* -51 */ "compilation word list changed",
-	/* -52 */ "control flow stack overflow",
-	/* -53 */ "exception stack overflow",
-	/* -54 */ "floating-point underflow",
-	/* -55 */ "floating-point unidentified fault",
-	/* -56 */ NULL, /* QUIT */
-	/* -57 */ "error in sending or receiving a character",
-	/* -58 */ "[IF], [ELSE] or [THEN] error"
-      },
-    *pfe_throw_explanation [] =
-      {
-	/* -2048 */ "no or not matching binary image",
-	/* -2049 */ "binary image too big",
-	/* -2050 */ "out of memory",
-	/* -2051 */ "index out of range",
-      };
+   *throw_explanation[] =
+  {
+    /*  -1 */ NULL,		/* ABORT */
+    /*  -2 */ NULL,		/* ABORT" */
+    /*  -3 */ "stack overflow",
+    /*  -4 */ "stack underflow",
+    /*  -5 */ "return stack overflow",
+    /*  -6 */ "return stack underflow",
+    /*  -7 */ "do-loops nested too deeply during execution",
+    /*  -8 */ "dictionary overflow",
+    /*  -9 */ "invalid memory address",
+    /* -10 */ "division by zero",
+    /* -11 */ "result out of range",
+    /* -12 */ "argument type mismatch",
+    /* -13 */ "undefined word",
+    /* -14 */ "interpreting a compile-only word",
+    /* -15 */ "invalid FORGET",
+    /* -16 */ "attempt to use a zero-length string as a name",
+    /* -17 */ "pictured numeric output string overflow",
+    /* -18 */ "parsed string overflow",
+    /* -19 */ "definition name too long",
+    /* -20 */ "write to a read-only location",
+    /* -21 */ "unsupported operation",
+    /* -22 */ "control structure mismatch",
+    /* -23 */ "address alignment exception",
+    /* -24 */ "invalid numeric argument",
+    /* -25 */ "return stack imbalance",
+    /* -26 */ "loop parameters unavailable",
+    /* -27 */ "invalid recursion",
+    /* -28 */ "user interrupt",
+    /* -29 */ "compiler nesting",
+    /* -30 */ "obsolescent feature",
+    /* -31 */ ">BODY used on non-CREATEDd definition",
+    /* -32 */ "invalid name argument",
+    /* -33 */ "block read exception",
+    /* -34 */ "block write exception",
+    /* -35 */ "invalid block number",
+    /* -36 */ "invalid file position",
+    /* -37 */ "file I/O exception",
+    /* -38 */ "non-existent file",
+    /* -39 */ "unexpected end of file",
+    /* -40 */ "invalid BASE for floating-point conversion",
+    /* -41 */ "loss of precision",
+    /* -42 */ "floating-point divide by zero",
+    /* -43 */ "floating-point result out of range",
+    /* -44 */ "floating-point stack overflow",
+    /* -45 */ "floating-point stack underflow",
+    /* -46 */ "floating-point invalid argument",
+    /* -47 */ "compilation word list deleted",
+    /* -48 */ "invalid POSTPONE",
+    /* -49 */ "search-order overflow",
+    /* -50 */ "search-order underflow",
+    /* -51 */ "compilation word list changed",
+    /* -52 */ "control flow stack overflow",
+    /* -53 */ "exception stack overflow",
+    /* -54 */ "floating-point underflow",
+    /* -55 */ "floating-point unidentified fault",
+    /* -56 */ NULL,		/* QUIT */
+    /* -57 */ "error in sending or receiving a character",
+    /* -58 */ "[IF], [ELSE] or [THEN] error"
+  }, *pfe_throw_explanation[] =
+  {
+    /* -2048 */ "no or not matching binary image",
+    /* -2049 */ "binary image too big",
+    /* -2050 */ "out of memory",
+    /* -2051 */ "index out of range",
+  };
 
   if (-1 - DIM (throw_explanation) < id && id <= -1)
-    strcpy (msg, throw_explanation [-1 - id]);
+    strcpy (msg, throw_explanation[-1 - id]);
   else if (-2048 < id && id <= -256)
     {
-      char fn [PATH_LENGTH];
+      char fn[PATH_LENGTH];
       strcpy (fn, msg);
       sprintf (msg, ": File %s: %s", fn, strerror (-256 - id));
     }
   else if (-2048 - DIM (pfe_throw_explanation) < id && id <= -2048)
-    strcpy (msg, pfe_throw_explanation [-2048 - id]);
+    strcpy (msg, pfe_throw_explanation[-2048 - id]);
   else
     sprintf (msg, "%d THROW unassigned", id);
 }
@@ -1851,9 +2079,9 @@ cAtch (Xt xt)
   sys.cAtch = x;
   id = setjmp (x->jmp);
   if (!id)
-    run_forth (xt);
+    call_forth (xt);
   sys.cAtch = x->prev;
-  rp = (Xt **)&x [1];
+  rp = (Xt **) & x[1];
   return id;
 }
 
@@ -1862,7 +2090,7 @@ tHrow (int id, ...)
 {
   Except *x = sys.cAtch;
   va_list p;
-  char msg [80];
+  char msg[80];
 
   if (x && x->magic == EXCEPTION_MAGIC)
     {
@@ -1903,9 +2131,9 @@ tHrow (int id, ...)
 }
 
 void
-abortq (const char *fmt, ...)
+abortq (const char *fmt,...)
 {
-  char buf [128];
+  char buf[128];
   int n;
   va_list p;
 
@@ -1923,19 +2151,19 @@ question_pairs (Cell n)
 }
 
 void
-question_file_open (File *fid)
+question_file_open (File * fid)
 {
   if (fid == NULL || fid->f == NULL)
     tHrow (THROW_FILE_NEX);
 }
 
-
-/*****************************************************************************/
-/* Set up dictionary and system variables, include files from commandline.   */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Initialize dictionary, and system variables, include files		*/
+/************************************************************************/
 
 static void
-init_dictionary (Dict *dict, uCell size)
+init_dictionary (Dict * dict, uCell size)
 {
   Dict *saved_sysdict;
 
@@ -1957,23 +2185,22 @@ init_dictionary (Dict *dict, uCell size)
       /* Define the following default search order:
 	 ONLY EXTENSIONS ALSO FORTH ALSO */
       only_runtime ();
-      CONTEXT [0] = FORTH;
-      CONTEXT [1] = extensions_list.wid;
-      also_();
-      default_order_();
-
-      /* Action of ABORT and QUIT, but don't enter the interactive QUIT */
-      abort_initializations ();
-      quit_initializations ();
-
-      /* Include .pferc if it exists: */
-      if (option.pferc_file && file_access (option.pferc_file) >= 0)
-	included (option.pferc_file, strlen (option.pferc_file));
-
-      /* Include file from command line: */
-      if (option.include_file)
-	included (option.include_file, strlen (option.include_file));
+      CONTEXT[0] = FORTH;
+      CONTEXT[1] = extensions_list.wid;
+      also_ ();
+      default_order_ ();
     }
+  /* Action of ABORT and QUIT, but don't enter the interactive QUIT */
+  abort_initializations ();
+  quit_initializations ();
+
+  /* Include .pferc if it exists: */
+  if (option.pferc_file && access (option.pferc_file, R_OK) == 0)
+    included (option.pferc_file, strlen (option.pferc_file));
+
+  /* Include file from command line: */
+  if (option.include_file)
+    included (option.include_file, strlen (option.include_file));
 
   /* Switch back to the former dictionary: */
   sys.dict = saved_sysdict;
@@ -1983,7 +2210,7 @@ void				/* set up all system variables */
 initialize_system (void)	/* and initialize the dictionary */
 {
   memset (&sys, 0, sizeof sys);
-  sys.dict = (Dict *)membot.dict;
+  sys.dict = (Dict *) membot.dict;
   sys.s0 = memtop.stack;
   sys.f0 = memtop.fstack;
   sys.r0 = memtop.rstack;
@@ -1994,7 +2221,7 @@ initialize_system (void)	/* and initialize the dictionary */
   LOWER_CASE = option.lower_case_on;
   LOWER_CASE_FN = option.lower_case_fn;
   FLOAT_INPUT = option.float_input;
-  sys.local = (char (*) [32])membot.stack;
+  sys.local = (char (*)[32]) membot.stack;
 
   memset (memtop.files - 3, 0, sizeof (File) * 3);
   sys.stdIn = memtop.files - 3;
@@ -2016,22 +2243,20 @@ initialize_system (void)	/* and initialize the dictionary */
   sys.stdErr->mode = FMODE_WO;
 
   if (option.block_file)
-    if (file_access (option.block_file) >= 0)
-      BLOCK_FILE = open_file (option.block_file, strlen (option.block_file),
-			      FMODE_BIN + file_access (option.block_file));
-    else
-      if (strcmp (option.block_file, DEFAULT_BLKFILE) == 0)
-	BLOCK_FILE = NULL;
-      else
+    {
+      if (!use_block_file (option.block_file, strlen (option.block_file))
+	  && strcmp (option.block_file, DEFAULT_BLKFILE) != 0)
 	fatal ("Can't find block file %s", option.block_file);
+    }
 
   REDEFINED_MSG = FALSE;
   init_dictionary (sys.dict, memsiz.dict);
   REDEFINED_MSG = TRUE;
+
   if (option.save_dict)
     {
       extern void *getmem (size_t n);
-      Dict *dict2 = (Dict *)getmem ((size_t)memsiz.dict);
+      Dict *dict2 = (Dict *) getmem ((size_t) memsiz.dict);
       long size;
 
       init_dictionary (dict2, memsiz.dict);

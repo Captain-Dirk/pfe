@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -30,40 +30,37 @@
  * unix.c ---	Words making sense in UNIX-like systems only.
  *		This file exports a word set system_words. So should do
  *		any alternative files you might create for your OS.
+ *
  * (duz 24Feb94)
  */
 
 #include "forth.h"
 #include "support.h"
 
-#include <unistd.h>
-#include <time.h>
-#include <sys/time.h>		/* i -tho */
+#include "nonansi.h"
+#include "missing.h"
 
 
+
 #if defined (Linux) && !defined (__cplusplus)
-
-/*****************************************************************************/
-/* Linux shared library calls -- KAH 930824				     */
-/*****************************************************************************/
-
-#define ISO_CHARSET
+/************************************************************************/
+/* Linux shared library calls -- KAH 930824				*/
+/************************************************************************/
 
 /* ================ */
 /* Dynload macros   */
 /* ================ */
 
-#include <unistd.h>	/* get uselib prototype */
-
 typedef struct
-{
-	unsigned nargs		:	4;	/* # of arguments */
-	unsigned restype	:	2;	/* result type */
-	unsigned 		:	2;	/* reserved -- complex res */
-	unsigned argtype	:	2;	/* double/long arg flags */
-	unsigned 		:	22;	/* other argtypes shifted */
-						/* from here */
-} control_word ;
+  {
+    unsigned nargs	:4;	/* # of arguments */
+    unsigned restype	:2;	/* result type */
+    unsigned		:2;	/* reserved -- complex res */
+    unsigned argtype	:2;	/* double/long arg flags */
+    unsigned		:22;	/* other argtypes shifted */
+				/* from here */
+  }
+control_word;
 
 #define DYN_INTEGER	0
 #define DYN_LONGINT	1
@@ -87,19 +84,19 @@ typedef struct
 
 Code (uselibrary)
 {
-  *sp = uselib((char *)*sp);
+  *sp = uselib ((char *) *sp);
 }
 
 static void
-call_c (pCode *sub)
+call_c (pCode * sub)
 {
   int i, high, low, result_type;
   udCell *tmp;
-  control_word x = *(control_word *)sp++;
+  control_word x = *(control_word *) sp++;
 
   i = x.nargs;
   result_type = x.restype;
-  tmp = (udCell *)fp;
+  tmp = (udCell *) fp;
   while (i--)
     {
       switch (x.argtype)
@@ -114,7 +111,7 @@ call_c (pCode *sub)
 	case DYN_FLOAT:
 	  cpush (tmp++->lo);
 	}
-      *(uCell *)&x >>= 2;
+      *(uCell *) & x >>= 2;
     }
   exec (sub, high, low);
   switch (result_type)
@@ -137,53 +134,51 @@ call_c (pCode *sub)
 
 Code (call_c)
 {
-  call_c ((pCode *)*sp++);
+  call_c ((pCode *) * sp++);
 }
-
 
 #endif /* Linux shared library calls */
 
 
-#ifndef EMX
+#if !defined EMX
 
-/* defining `#!' to support pfe scripts executed by the kernel: */
+/* defining `#!' to support forth scripts executed by the unix kernel: */
 #define ignore_line_ (pCode)refill
 
 Code (termcap)			/* display what we got from termcap */
 {
-  extern void show_control_strings (int (*outf) (const char *fmt, ...));
-  extern void show_rawkey_strings (int (*outf) (const char *fmt, ...));
+  extern void show_control_strings (int (*) (const char *, ...));
+  extern void show_rawkey_strings (int (*) (const char *, ...));
   show_control_strings (outf);
   show_rawkey_strings (outf);
 }
-
 #endif
 
 Code (clock)			/* CLOCK ( --- ticks )	return clock() */
 {
-  *--sp = clock ();
+  *--sp = (Cell)clock ();
 }
 
 
 LISTWORDS (system) =
 {
-#if defined (Linux) && !defined (__cplusplus)
+#if defined Linux && !defined __cplusplus
   /* shared libraries */
   CO ("CALL-C",		call_c),
   CO ("USELIBRARY",	uselibrary),
 #endif
 
-#ifndef EMX
+#if !defined EMX
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
 #endif
 
   CO ("CLOCK",		clock),
-#ifdef AIX1
+#if defined AIX1
   OC ("CLK_TCK",	1000000),
-#elif defined (CLOCKS_PER_SEC)
+#elif defined CLOCKS_PER_SEC
   OC ("CLK_TCK",	CLOCKS_PER_SEC),
-#elif defined (CLK_TCK)
+#elif defined CLK_TCK
   OC ("CLK_TCK",	CLK_TCK),
 #else
   OC ("CLK_TCK",	1000000), /* just a guess :-) */

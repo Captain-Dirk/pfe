@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -39,13 +39,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <signal.h>
-#include <sys/ioctl.h>
-#include <unistd.h>
 
+#include "nonansi.h"
+#include "missing.h"
 
-typedef void (*SigHdl) (int);
+typedef void (*SigHdl) (int);	/* signal handler function type */
 
-enum { Fatal, Abort, Chandled, Default }; /* classification of signals */
+enum				/* Classification of signals: The */
+{				/* signal class is either a THROW code or: */
+  Fatal,			/*   pfe terminates if such a signal arrives */
+  Abort,			/*   executes ABORT" */
+  Chandled,			/*   handled by C code, e.g. stop/continue */
+  Default			/*   left alone by pfe, cannot be caught */
+};
 
 typedef struct			/* all we need to know about a signal */
 {
@@ -60,26 +66,26 @@ typedef struct			/* all we need to know about a signal */
 }
 Siginfo;
 
-#ifdef OLDCPP
-
 #ifdef HAVE_SYS_SIGLIST
-# define SIG(NM,CL,MSG)		{ NM, CL, "NM", SIG_DFL }
+# define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), SIG_DFL }
 #else
-# define SIG(NM,CL,MSG)		{ NM, CL, "NM", MSG, SIG_DFL }
+# define SIG(NM,CL,MSG)		{ NM, CL, STRING (NM), MSG, SIG_DFL }
 #endif
 
-#else
 
-#ifdef HAVE_SYS_SIGLIST
-# define SIG(NM,CL,MSG)		{ NM, CL, #NM, SIG_DFL }
-#else
-# define SIG(NM,CL,MSG)		{ NM, CL, #NM, MSG, SIG_DFL }
-#endif
-
-#endif
+/*
+ * With the means of the above structures and classifications we
+ * describe a lot of signals to pfe conditionally. Fine if a system
+ * has a signal. If not it's just as well.
+ */
 
 static Siginfo siginfo [] =
 {
+
+/*
+ * These are described in W.R.Stevens'
+ * "Advanced Programming in the UNIX Environment"
+ */
 #ifdef SIGABRT
   SIG (SIGABRT, Fatal, "abnormal termination (abort)"),
 #endif
@@ -162,7 +168,7 @@ static Siginfo siginfo [] =
   SIG (SIGTTOU, Chandled, "background write to control tty"),
 #endif
 #ifdef SIGURG
-  SIG (SIGURG, Default, "urgent condition"),
+  SIG (SIGURG, Abort, "urgent condition"),
 #endif
 #ifdef SIGUSR1
   SIG (SIGUSR1, Abort, "user defined signal 1"),
@@ -174,13 +180,52 @@ static Siginfo siginfo [] =
   SIG (SIGVTALRM, Abort, "virtual time alarm (setitimer)"),
 #endif
 #ifdef SIGWINCH
-  SIG (SIGWINCH, Abort, "terminal window size change"),
+  SIG (SIGWINCH, Chandled, "terminal window size change"),
 #endif
 #ifdef SIGXCPU
   SIG (SIGXCPU, Fatal, "CPU limit exceeded"),
 #endif
 #ifdef SIGXFSZ
   SIG (SIGXFSZ, Abort, "file size limit exceeded"),
+#endif
+
+  /*
+   * Signals specific to certain systems.
+   */
+#ifdef SIGSTKFLT		/* Linux */
+  SIG (SIGSTKFLT, Abort, "SIGSTKFLT"),
+#endif
+
+#ifdef SIGBREAK			/* EMX, Watcom */
+  SIG (SIGBREAK, THROW_USER_INTERRUPT, NULL),
+#endif
+
+#ifdef SIGMSG			/* AIX 3.2 */
+  SIG (SIGMSG, Default, "input data is in the HFT ring buffer"),
+#endif
+#ifdef SIGDANGER
+  SIG (SIGDANGER, Default, "system crash imminent; free up some page space"),
+#endif
+#ifdef SIGMIGRATE
+  SIG (SIGMIGRATE, Default, "migrate process (see TCF)"),
+#endif
+#ifdef SIGPRE
+  SIG (SIGPRE, Default, "programming exception"),
+#endif
+#ifdef SIGVIRT
+  SIG (SIGVIRT, Default, "AIX virtual time alarm"),
+#endif
+#ifdef SIGGRANT
+  SIG (SIGGRANT, Default, "HFT monitor mode granted"),
+#endif
+#ifdef SIGRETRACT
+  SIG (SIGRETRACT, Default, "HFT monitor mode should be relinguished"),
+#endif
+#ifdef SIGSOUND
+  SIG (SIGSOUND, Default, "HFT sound control has completed"),
+#endif
+#ifdef SIGSAK
+  SIG (SIGSAK, Default, "secure attention key"),
 #endif
 };
 
@@ -203,15 +248,16 @@ sig_handler (int sig)		/* Signal handler for all signals */
   Siginfo *s;
   const char *msg;
 
-#ifdef EMX
-  signal (sig, SIG_ACK);	/* EMX: acknowledge signal */
-#elif !BSD
-  signal (sig, sig_handler);	/* other systems: reinstall handler */
+#if !defined _BSD && !defined EMX
+  signal (sig, sig_handler);	/* reinstall handler */
+#endif
+#if defined EMX || defined WC_OS2V2
+  signal (sig, SIG_ACK);	/* OS/2: acknowledge signal */
 #endif
 
   s = &siginfo [getinfo (sig)];
   if (s->hdl)
-    run_forth (s->hdl);		/* a forth-handled signal */
+    call_forth (s->hdl);	/* a forth-handled signal */
   else
     {
 #ifdef HAVE_SYS_SIGLIST
@@ -241,12 +287,12 @@ sig_handler (int sig)		/* Signal handler for all signals */
 static void
 stop_hdl (int sig)
 {
-#if !BSD
+#if !_BSD
   signal (sig, stop_hdl);
 #endif
   on_stop ();
   swap_signals ();
-#if BSD
+#if _BSD
   kill (getpid (), SIGSTOP);
 #else
   raise (SIGTSTP);
@@ -260,7 +306,7 @@ stop_hdl (int sig)
 static void
 winchg_hdl (int sig)
 {
-#if !BSD
+#if !_BSD
   signal (sig, winchg_hdl);
 #endif
   on_winchg ();
@@ -275,16 +321,24 @@ winchg_hdl (int sig)
 void
 install_signal_handlers (void)
 {
-  int i;
+  int i, j;
 
   for (i = 0; i < DIM (siginfo); i++)
-    switch (siginfo [i].cLass)
-      {
-      default:
-	siginfo [i].old = signal (siginfo [i].sig, sig_handler);
-      case Chandled:
-      case Default:;
-      }
+    {
+      /* some systems may have more than one name for the same signal,
+	 take care not to install it twice: */
+      for (j = 0; j < i; j++)
+	if (siginfo [i].sig == siginfo [j].sig)
+	  goto cont;
+      switch (siginfo [i].cLass)
+	{
+	default:
+	  siginfo [i].old = signal (siginfo [i].sig, sig_handler);
+	case Chandled:
+	case Default: ;
+	}
+    cont: ;
+    }
 #ifdef SIGTSTP
   if (signal (SIGTSTP, SIG_IGN) == SIG_DFL)
     {
@@ -295,7 +349,7 @@ install_signal_handlers (void)
     }
 #endif
 #ifdef SIGWINCH
-# if BSD
+# if _BSD
   signal (SIGWINCH, winchg_hdl);
 # endif
   winchg_hdl (SIGWINCH);

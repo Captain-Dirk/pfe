@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -35,21 +35,19 @@
 #include "forth.h"
 
 #include <stdlib.h>
-#include <unistd.h>
-#ifdef EMX
-# include <io.h>
+#include <stdio.h>
+#include <limits.h>
+
+#if defined WATCOM
+#include <i86.h>
 #endif
 
-#if HAVE_POLL
-# include <sys/types.h>
-# include <poll.h>
-#elif HAVE_SELECT
-# include <sys/time.h>
-#endif
+#include "nonansi.h"
+#include "missing.h"
 
 
 /* ========================================================================= */
-#if !defined (HAVE_AH_TRIG)
+#ifndef HAVE_AH_TRIG
 /* ========================================================================= */
 
 /*
@@ -68,7 +66,7 @@ double atanh (double n)
 
 /* ========================================================================= */
 #endif
-#if !defined (HAVE_STRDUP)
+#ifndef HAVE_STRDUP
 /* ========================================================================= */
 
 #include <stdlib.h>
@@ -77,12 +75,14 @@ double atanh (double n)
 char *
 strdup (const char *s)
 {
-  return strcpy ((char *)malloc (strlen (s) + 1), s);
+  static char failed [] = "malloc failed";
+  char *p = (char *)malloc (strlen (s) + 1);
+  return p ? strcpy (p, s) : failed;
 }
 
 /* ========================================================================= */
 #endif
-#if !defined (HAVE_MEMMOVE)
+#ifndef HAVE_MEMMOVE
 /* ========================================================================= */
 
 void
@@ -104,16 +104,8 @@ memmove (char *d, const char *s, unsigned n)
 
 /* ========================================================================= */
 #endif
-#if !defined (HAVE_RENAME)
+#ifndef HAVE_RENAME
 /* ========================================================================= */
-
-#include <stdio.h>
-#include <limits.h>
-
-#if defined (XNX386)
-#include <sys/ndir.h>
-#define PATH_MAX MAXNAMLEN
-#endif
 
 int
 rename (const char *source, const char *target)
@@ -152,7 +144,7 @@ rename (const char *source, const char *target)
 
 /* ========================================================================= */
 #endif
-#if !defined (eXit)
+#ifndef eXit
 /* ========================================================================= */
 
 static atexit_fp atexitfun [10];
@@ -179,6 +171,7 @@ eXit (int n)
 #endif
 /* ========================================================================= */
 
+
 void
 millisec (int ms)
 /*
@@ -187,37 +180,21 @@ millisec (int ms)
  * "Advanced Programming in the UNIX Environment" p.705
  */
 {
-#if HAVE_USLEEP
+#if defined HAVE_DELAY
+  delay (ms);
+#elif defined EMX
+  _sleep2 (ms);
+#elif defined HAVE_USLEEP
   usleep (ms * 1000);
-#elif HAVE_POLL
-  struct pollfd dummy;
-  poll (&dummy, 0, ms);
-#elif HAVE_SELECT
+#elif defined HAVE_POLL
+  static struct pollfd dummy = { 0, POLLHUP, POLLHUP };
+  poll (&dummy, 1, ms);
+#elif defined HAVE_SELECT || defined HAVE_SYS_SELECT_H
   struct timeval tval;
   tval.tv_sec = ms / 1000;
   tval.tv_usec = ms % 1000 * 1000;
   select (0, NULL, NULL, NULL, &tval);
-#elif defined (EMX)
-  _sleep2 (ms);
 #else
   sleep ((ms + 999) / 1000);
 #endif
-}
-
-int
-file_access (const char *fn)
-/*
- * return best possible access method,
- * 0 if no access but file exists, -1 if file not existing
- */
-{
-  if (access (fn, F_OK) != 0)
-    return -1;
-  if (access (fn, R_OK | W_OK) == 0)
-    return FMODE_RW;
-  if (access (fn, R_OK) == 0)
-    return FMODE_RO;
-  if (access (fn, W_OK) == 0)
-    return FMODE_WO;
-  return 0;
 }

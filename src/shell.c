@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -40,17 +40,19 @@
 #include <string.h>
 #include <limits.h>
 #include <fcntl.h>
-#ifdef EMX
-# include <io.h>
-#else
-# include <unistd.h>
-# include <utime.h>
-#endif
-#include <sys/types.h>
-#include <sys/stat.h>
+
+#include "nonansi.h"
+#include "missing.h"
 
 
-#define strpush(X) (*--sp = (Cell)(X), *--sp = strlen (X))
+static void
+strpush (const char *s)
+{
+  if (s)
+    *--sp = (Cell)s, *--sp = strlen (s);
+  else
+    *--sp = 0, *--sp = 0;
+}
 
 Code (argv)
 {
@@ -59,37 +61,29 @@ Code (argv)
   if (n < app_argc)
     strpush (app_argv [n]);
   else
-    strpush ("");
+    strpush (NULL);
 }
 
-#if !EMX
+#ifdef HAVE_PID
+Code (getpid)	{ *--sp = (Cell)getpid (); }
+#endif
 
-Code (getpid)	{ *--sp = getpid (); }
-Code (getuid)	{ *--sp = getuid (); }
-Code (geteuid)	{ *--sp = geteuid (); }
-Code (getgid)	{ *--sp = getgid (); }
-Code (umask)	{ *sp = umask (*sp); }
+#ifdef HAVE_UID
+Code (getuid)	{ *--sp = (Cell)getuid (); }
+Code (geteuid)	{ *--sp = (Cell)geteuid (); }
+#endif
 
+#ifdef HAVE_GID
+Code (getgid)	{ *--sp = (Cell)getgid (); }
+#endif
 
-Code (home)
-{
-  char *p = getenv ("HOME");
-  strpush (p);
-}
+#ifdef HAVE_UMASK
+Code (umask)	{ *sp = (Cell)umask (*sp); }
+#endif
 
-Code (user)
-{
-  char *p = getenv ("USER");
-  strpush (p);
-}
-
-#endif /* not EMX */
-
-Code (cwd)
-{
-  char *p = getcwd (pocket (), PATH_LENGTH);
-  strpush (p);
-}
+Code (home)	{ strpush (getenv ("HOME")); }
+Code (user)	{ strpush (getenv ("USER")); }
+Code (cwd)	{ strpush (getcwd (pocket (), PATH_LENGTH)); }
 
 Code (pwd)
 {
@@ -100,57 +94,67 @@ Code (pwd)
 static void
 do_one (char *p, int (*syscall) (const char *))
 {
-  char name [PATH_LENGTH];
-  store_filename (p + 1, *(Byte *)p, name, sizeof name);
+  char name[PATH_LENGTH];
+
+  store_filename (p + 1, (Byte)*p, name, sizeof name);
   if (syscall (name))
-    file_error (name);
+    file_errorz (name);
 }
 
-#define SHWORD1(X)	Code (X##_execution)			\
-			{					\
-			  do_one ((char *)ip, X);		\
-			  SKIP_STRING;				\
-			}					\
-			Code (X)				\
-			{					\
-			  if (STATE)				\
-			    compile1 (),			\
-			    alloc_word (' ');			\
-			  else					\
-			    do_one (word (' '), X);		\
-			}					\
-			COMPILES (X, X##_execution,		\
-				  SKIPS_STRING, DEFAULT_STYLE)
+#define SHWORD1(X)				\
+Code (APPEND (X,_execution))			\
+{						\
+  do_one ((char *)ip, X);			\
+  SKIP_STRING;					\
+}						\
+Code (X)					\
+{						\
+  if (STATE)					\
+    {						\
+      compile1 ();				\
+      alloc_word (' ');				\
+    }						\
+  else						\
+    do_one (word (' '), X);			\
+}						\
+COMPILES (X, APPEND (X,_execution),		\
+	  SKIPS_STRING, DEFAULT_STYLE)
 
 static void
 do_two (char *p1, char *p2, int (*syscall) (const char *, const char *))
 {
-  char nm1 [PATH_LENGTH], nm2 [PATH_LENGTH];
+  char nm1[PATH_LENGTH], nm2[PATH_LENGTH];
+
   store_filename (p1 + 1, *(Byte *)p1, nm1, sizeof nm1);
   store_filename (p2 + 1, *(Byte *)p2, nm2, sizeof nm2);
   if (syscall (nm1, nm2))
-    file_error (nm1);		/* well...and nm2? */
+    file_errorz (nm1);
 }
 
-#define SHWORD2(X)	Code (X##_execution)			\
-			{					\
-			  char *p = (char *)ip;			\
-			  SKIP_STRING;				\
-			  do_two (p, (char *)ip, X);		\
-			  SKIP_STRING;				\
-			}					\
-			Code (X)				\
-			{					\
-			  if (STATE)				\
-			    compile1 (),			\
-			    alloc_word (' '),			\
-			    alloc_word (' ');			\
-			  else					\
-			    strcpy (pocket (), word (' ')),	\
-			    do_two (pocket (), word (' '), X);	\
-			}					\
-			COMPILES (X, X##_execution,		\
-				  SKIPS_2STRINGS, DEFAULT_STYLE)
+#define SHWORD2(X)				\
+Code (APPEND (X,_execution))			\
+{						\
+  char *p = (char *)ip;				\
+  SKIP_STRING;					\
+  do_two (p, (char *)ip, X);			\
+  SKIP_STRING;					\
+}						\
+Code (X)					\
+{						\
+  if (STATE)					\
+    {						\
+      compile1 ();				\
+      alloc_word (' ');				\
+      alloc_word (' ');				\
+    }						\
+  else						\
+    {						\
+      strcpy (pocket (), word (' '));		\
+      do_two (pocket (), word (' '), X);	\
+    }						\
+}						\
+COMPILES (X, APPEND(X,_execution),		\
+	  SKIPS_2STRINGS, DEFAULT_STYLE)
 
 #ifdef S_IRUSR
 #define RWALL	(S_IRUSR | S_IWUSR | \
@@ -165,7 +169,12 @@ do_two (char *p1, char *p2, int (*syscall) (const char *, const char *))
 static int
 md (const char *s)
 {
+#if defined DOS_FILENAMES && !defined EMX
+				/* an assumption: */
+  return mkdir (s);		/*   DOS like systems need no permissions. */
+#else				/*   Holds for Turbo-C and Watcom-C. */
   return mkdir (s, RWXALL);
+#endif
 }
 
 static int
@@ -173,7 +182,7 @@ touch (const char *s)
 {
   int result;
 
-#if !EMX
+#ifdef HAVE_ACCESS
   if (access (s, F_OK) == 0)
     return utime (s, NULL);
 #endif
@@ -185,9 +194,9 @@ touch (const char *s)
 }
 
 static int
-copy (const char *src, const char *dst)
+cp (const char *src, const char *dst)
 {
-  return file_copy (src, dst, LONG_MAX) == (fpos_t)-1;
+  return copy (src, dst, LONG_MAX) == (fpos_t)-1;
 }
 
 static int
@@ -228,9 +237,9 @@ SHWORD1(rmdir);
 SHWORD1(md);
 SHWORD1(ls);
 SHWORD1(ll);
-SHWORD2(file_move);
-SHWORD2(copy);
-#if !EMX
+SHWORD2(move);
+SHWORD2(cp);
+#ifdef HAVE_LINK
 SHWORD2(link);
 #endif
 
@@ -238,15 +247,21 @@ LISTWORDS (shell) =
 {
   SC ("ARGC",           app_argc),
   CO ("ARGV",           argv),
-#if !EMX
+#ifdef HAVE_PID
   CO ("$$",		getpid),
+#endif
+#ifdef HAVE_UID
   CO ("$UID",		getuid),
   CO ("$EUID",		geteuid),
+#endif
+#ifdef HAVE_GID
   CO ("$GID",		getgid),
+#endif
+#ifdef HAVE_UMASK
   CO ("UMASK",		umask),
+#endif
   CO ("$HOME",		home),
   CO ("$USER",		user),
-#endif
   CO ("$CWD",		cwd),
   CO ("PWD",		pwd),
   CS ("RM",		remove),
@@ -254,9 +269,9 @@ LISTWORDS (shell) =
   CS ("CD",		chdir),
   CS ("RMDIR",		rmdir),
   CS ("MKDIR",		md),
-  CS ("MV",		file_move),
-  CS ("CP",		copy),
-#if !EMX
+  CS ("MV",		move),
+  CS ("CP",		cp),
+#ifdef HAVE_LINK
   CS ("LN",		link),
 #endif
   CS ("LL",		ll),

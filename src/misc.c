@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -43,21 +43,32 @@
 #include <setjmp.h>
 #include <errno.h>
 
+#include "missing.h"
 
-/*****************************************************************************/
-/* FIG Forth compatibility						     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* FIG Forth compatibility						*/
+/************************************************************************/
 
 Code (cold)
 {
-  close_all_files_();
+  close_all_files_ ();
   initialize_system ();
+
+  /* If it's a turnkey-application, start it: */
+  if (APPLICATION)
+    {
+      run_forth (APPLICATION);
+      exit (0);
+    }
+  if (option.verbose)
+    dot_memory_ ();
   longjmp (abort_dest, 1);
 }
 
 Code (dot_line)			/* .LINE (line# block# --) */
 {
-  dot_line (sp [0], sp [1]);
+  dot_line (BLOCK_FILE, sp[0], sp[1]);
   sp += 2;
 }
 
@@ -88,7 +99,7 @@ code (question_file)		/* ?FILE */
 {
   int ior = *sp++;
   if (ior)
-    tHrow (-256 - ior);
+    file_errorz ("");
 }
 
 code (question_loading)		/* ?LOADING */
@@ -99,7 +110,7 @@ code (question_loading)		/* ?LOADING */
 
 code (question_pairs)		/* ?PAIRS */
 {
-  question_comp_();
+  question_comp_ ();
   question_pairs (*sp++);
 }
 
@@ -115,13 +126,13 @@ code (question_stack)		/* ?STACK */
 
 Code (toggle)			/* TOGGLE ( c-addr char --- ) */
 {
-  *(Byte *)sp [1] ^= (Byte)sp [0];
+  *(Byte *) sp[1] ^= (Byte) sp[0];
   sp += 2;
 }
 
 Code (latest)			/* LATEST */
 {
-  *--sp = (Cell)latest ();
+  *--sp = (Cell) latest ();
 }
 
 code (smudge)			/* SMUDGE (modified from FIG definition) */
@@ -133,39 +144,39 @@ code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 {				/* neccessary because SMUDGE modified */
   *LAST &= ~SMUDGED;
 }
+
 
-
-/*****************************************************************************/
-/* some well known words with no clear pedigree				     */
-/*****************************************************************************/
+/************************************************************************/
+/* some well known words without pedigree				*/
+/************************************************************************/
 
 Code (u_d_dot_r)		/* UD.R */
 {
 #if defined REGSP
   Cell w;			/* this hack avoids wrong code generated */
-  sp++;				/* when sp is register variable */
-  w = sp [-1];
+  sp++;				/* by gcc <= 2.6.0 */
+  w = sp[-1];			/* when sp is register variable */
 #else
   Cell w = *sp++;
 #endif
 
-  less_number_sign_();
-  number_sign_s_();
-  number_sign_greater_();
+  less_number_sign_ ();
+  number_sign_s_ ();
+  number_sign_greater_ ();
   spaces (w - *sp);
-  type_();
+  type_ ();
 }
 
 Code (u_d_dot)			/* UD. */
 {
   *--sp = 0;
-  u_d_dot_r_();
-  space_();
+  u_d_dot_r_ ();
+  space_ ();
 }
 
 Code (dot_name)			/* .NAME */
 {
-  dot_name ((char *)*sp++);
+  dot_name ((char *) *sp++);
 }
 
 Code (dash_roll)		/* -ROLL */
@@ -173,18 +184,18 @@ Code (dash_roll)		/* -ROLL */
   Cell n = *sp++;
   Cell h, i;
 
-  h = sp [0];
+  h = sp[0];
   for (i = 0; i < n; i++)
-    sp [i] = sp [i + 1];
-  sp [i] = h;
+    sp[i] = sp[i + 1];
+  sp[i] = h;
 }
 
-Code (r_from_drop)		/* R>DROP	shortcut I saw in CSI-Forth */
+Code (r_from_drop)		/* R>DROP       shortcut I saw in CSI-Forth */
 {
   rp++;
 }
 
-Code (dup_to_r)			/* DUP>R	dito */
+Code (dup_to_r)			/* DUP>R        dito */
 {
   RPUSH (*sp);
 }
@@ -192,21 +203,21 @@ Code (dup_to_r)			/* DUP>R	dito */
 Code (random)			/* RANDOM ( n1 --- n2 ) */
 {				/* returns random number within [0,n1) */
 
-# ifdef BSD			/* BSD has a better random number generator */
-# define rand random		/* than standard unix' rand() */
-# endif
+#if defined _BSD && !defined SunOS && !defined NeXTstep
+#define rand random		/* BSD has a better random number generator */
+#endif				/* than standard unix' rand() */
 
   if (*sp == 0)
     *sp = rand ();
   else
     *sp = ummul (*sp, rand () << 1).hi;
 
-# undef rand
+#undef rand
 }
 
 Code (srand)			/* SRAND ( n --- ) */
 {
-#ifdef BSD
+#if defined _BSD && !defined SunOS && !defined NeXTstep
   srandom (*sp++);
 #else
   srand (*sp++);
@@ -215,13 +226,13 @@ Code (srand)			/* SRAND ( n --- ) */
 
 Code (under_plus)		/* n1 n2 --- n1+n2 n2 */
 {				/* same as TUCK + SWAP */
-  sp [1] += sp [0];
+  sp[1] += sp[0];
 }
+
 
-
-/*****************************************************************************/
-/* more local variables							     */
-/*****************************************************************************/
+/************************************************************************/
+/* more local variables							*/
+/************************************************************************/
 
 code (plus_to_execution)	/* add to current contents of inline */
 {				/* following VALUE */
@@ -230,7 +241,7 @@ code (plus_to_execution)	/* add to current contents of inline */
 
 code (plus_to_local_execution)	/* add to current value of local variable */
 {
-  lp [(Cell)*ip++] += *sp++;
+  lp[(Cell) * ip++] += *sp++;
 }
 
 Code (plus_to)
@@ -241,7 +252,7 @@ Code (plus_to)
       int l, n;
 
       p = word (' ');
-      l = *(Byte *)p++;
+      l = *(Byte *) p++;
       if (sys.locals && (n = find_local (p, l)) != 0)
 	{
 	  compile2 ();
@@ -266,10 +277,10 @@ Code (plus_to)
 COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
 	   SKIPS_CELL, DEFAULT_STYLE);
 
-
-/*****************************************************************************/
-/* data structures							     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* data structures							*/
+/************************************************************************/
 
 Code (build_array)		/* n1 n2 ... nX X --- n */
 {				/* writes X, n1, ... nX into the dictionary */
@@ -287,7 +298,7 @@ Code (build_array)		/* n1 n2 ... nX X --- n */
 
 Code (access_array)		/* i1 i2 ... iX addr1 --- addr2 n */
 {
-  uCell *p = (uCell *)*sp++, n = 0;
+  uCell *p = (uCell *) * sp++, n = 0;
   Cell i = *p++;
 
   for (;;)
@@ -299,14 +310,14 @@ Code (access_array)		/* i1 i2 ... iX addr1 --- addr2 n */
 	break;
       n *= *p;
     }
-  *--sp = (Cell)p;
+  *--sp = (Cell) p;
   *--sp = n;
 }
 
-
-/*****************************************************************************/
-/* more comparision operators						     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* more comparision operators						*/
+/************************************************************************/
 
 Code (zero_less_equal)
 {
@@ -320,55 +331,55 @@ Code (zero_greater_equal)
 
 Code (less_equal)
 {
-  sp [1] = FLAG (sp [1] <= sp [0]);
+  sp[1] = FLAG (sp[1] <= sp[0]);
   sp++;
 }
 
 Code (greater_equal)
 {
-  sp [1] = FLAG (sp [1] >= sp [0]);
+  sp[1] = FLAG (sp[1] >= sp[0]);
   sp++;
 }
 
 Code (u_less_equal)
 {
-  sp [1] = FLAG ((uCell)sp [1] <= (uCell)sp [0]);
+  sp[1] = FLAG ((uCell) sp[1] <= (uCell) sp[0]);
   sp++;
 }
 
 Code (u_greater_equal)
 {
-  sp [1] = FLAG ((uCell)sp [1] >= (uCell)sp [0]);
+  sp[1] = FLAG ((uCell) sp[1] >= (uCell) sp[0]);
   sp++;
 }
 
 Code (u_max)
 {
-  if ((uCell)sp [0] > (uCell)sp [1])
-    sp [1] = sp [0];
+  if ((uCell) sp[0] > (uCell) sp[1])
+    sp[1] = sp[0];
   sp++;
 }
 
 Code (u_min)
 {
-  if ((uCell)sp [0] < (uCell)sp [1])
-    sp [1] = sp [0];
+  if ((uCell) sp[0] < (uCell) sp[1])
+    sp[1] = sp[0];
   sp++;
 }
+
 
-
-/*****************************************************************************/
-/* implementation							     */
-/*****************************************************************************/
+/************************************************************************/
+/* implementation							*/
+/************************************************************************/
 
 Code (f_p_fetch)		/* FP@ (--- addr) */
 {				/* returns floating point stack pointer */
-  *--sp = (Cell)fp;
+  *--sp = (Cell) fp;
 }
 
 Code (f_p_store)		/* FP! (addr ---) */
 {				/* sets floating point stack pointer */
-  fp = (double *)*sp++;
+  fp = (double *) *sp++;
 }
 
 Code (source_line)		/* SOURCE-LINE (--- n) */
@@ -391,25 +402,25 @@ code (pocket)			/* POCKET ( n --- addr u) */
 {				/* returns string in the specified pocket */
   int n = *sp;
   sp -= 1;
-  sp [1] = (Cell)membot.pocket [n] + 1;
-  sp [0] = *(Byte *)membot.pocket [n];
+  sp[1] = (Cell) membot.pocket[n] + 1;
+  sp[0] = *(Byte *) membot.pocket[n];
 }
 
 Code (wl_hash)			/* WL-HASH ( c-addr n1 -- n2 ) */
 {				/* calc hash-code for selection of thread */
-  sp [1] = wl_hash ((char *)sp [1], sp [0]);
+  sp[1] = wl_hash ((char *) sp[1], sp[0]);
   sp++;
 }
 
 Code (topmost)			/* TOPMOST ( wid --- a-addr ) */
 {
-  *sp = (Cell)topmost ((Wordl *)*sp);
+  *sp = (Cell) topmost ((Wordl *) * sp);
 }
 
 Code (wwords)			/* WWORDS */
 {				/* words with wildcards */
   char *pattern = word (' ');
-  Wordl *wl = CONTEXT [0] ? CONTEXT [0] : ONLY;
+  Wordl *wl = CONTEXT[0] ? CONTEXT[0] : ONLY;
 
   if (LOWER_CASE)
     upper (pattern + 1, *pattern);
@@ -418,40 +429,36 @@ Code (wwords)			/* WWORDS */
 
 Code (w_fetch)			/* W@ */
 {
-  *sp = *(short *)*sp;
+  *sp = *(short *) *sp;
 }
 
 Code (w_store)			/* W! */
 {
-  *(short *)sp [0] = (short)sp [1];
+  *(short *) sp[0] = (short) sp[1];
   sp += 2;
 }
 
 Code (w_plus_store)		/* W+! */
 {
-  *(short *)sp [0] += (short)sp [1];
+  *(short *) sp[0] += (short) sp[1];
   sp += 2;
 }
 
 Code (paren_forget)		/* (FORGET) (addr ---) */
 {				/* forgets everything above addr */
-  forget ((char *)*sp++);
+  forget ((char *) *sp++);
 }
 
-Code (tab)			/* TAB (n --)	jump to next column */
-{				/*		divisible by n */
+Code (tab)			/* TAB (n --)   jump to next column */
+{				/*              divisible by n */
   tab (*sp++);
 }
 
 code (backspace)		/* BACKSPACE (--) reverse of SPACE */
 {
-#if !defined (EMX)
-  outs ("\b \b");
-#else
-  goleft ();
+  c_goleft ();
   outc (' ');
-  goleft ();
-#endif
+  c_goleft ();
 }
 
 Code (question_stop)		/* ?STOP (-- flag) check for 'q' pressed */
@@ -489,11 +496,12 @@ code (dot_memory)
 	"Stack space:         %7ld cells\n"
 	"Floating stack space:%7ld floats\n"
 	"Return stack space:  %7ld cells\n",
-	(long)memsiz.dict,
-	(long)((char *)DP - (char *)sys.dict),
-	(long)(memsiz.stack / sizeof (Cell)),
-	(long)(memsiz.fstack / sizeof (double)),
-	(long)(memsiz.rstack / sizeof (void *)));
+	(long) memsiz.dict,
+	(long) ((char *) DP - (char *) sys.dict),
+	(long) (memsiz.stack / sizeof (Cell)),
+	(long) (memsiz.fstack / sizeof (double)),
+	(long) (memsiz.rstack / sizeof (void *))
+	);
 }
 
 Code (dot_version)	{ outs (version_string); }
@@ -502,43 +510,43 @@ Code (dot_pfe_date)	{ outf ("PFE compiled %s, %s ",
 Code (license)		{ outs (license_string); }
 Code (warranty)		{ outs (warranty_string); }
 
-
-/*****************************************************************************/
-/* vectorized I/O							     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* vectorized I/O							*/
+/************************************************************************/
 
 Code (paren_emit)
 {
-  outc ((char)*sp++);
+  outc ((char) *sp++);
 }
 
 Code (paren_expect)
 {
-  expect ((char *)sp [1], sp [0]);
+  expect ((char *) sp[1], sp[0]);
   sp += 2;
 }
 
 Code (paren_key)
 {
   int c;
-  do c = getekey ();
+  do
+    c = getekey ();
   while (c >= 0x100);
   *--sp = c;
 }
 
 Code (paren_type)
 {
-  type ((char *)sp [1], sp [0]);
+  type ((char *) sp[1], sp[0]);
   sp += 2;
 }
 
 code (standard_io)
 {
-  static pCode
-    paren_emit_cfa = paren_emit_,
-    paren_expect_cfa = paren_expect_,
-    paren_key_cfa = paren_key_,
-    paren_type_cfa = paren_type_;
+  static pCode paren_emit_cfa = paren_emit_;
+  static pCode paren_expect_cfa = paren_expect_;
+  static pCode paren_key_cfa = paren_key_;
+  static pCode paren_type_cfa = paren_type_;
 
   sys.emit = &paren_emit_cfa;
   sys.expect = &paren_expect_cfa;
@@ -546,14 +554,14 @@ code (standard_io)
   sys.type = &paren_type_cfa;
 }
 
-
-/*****************************************************************************/
-/* more advanced screen control						     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* more advanced screen control						*/
+/************************************************************************/
 
 Code (gotoxy)			/* GOTOXY (x y --) */
 {
-  gotoxy (sp [1], sp [0]);
+  c_gotoxy (sp[1], sp[0]);
   sp += 2;
 }
 
@@ -561,43 +569,43 @@ Code (question_xy)		/* ?XY (-- x y) */
 {				/* returns cursor position on screen */
   int x, y;
 
-  wherexy (&x, &y);
+  c_wherexy (&x, &y);
   sp -= 2;
-  sp [1] = x;
-  sp [0] = y;
+  sp[1] = x;
+  sp[0] = y;
 }
 
 /* these are defined in the driver term.c. */
 /* They are renamed here to satisfy the macro CO(char *, pCode) */
 
-#define	cls_			clrscr
-#define	clreol_			clreol
-#define	home_			home
-#define bell_			bing
-#define highlight_		standout_on
-#define minus_highlight_	standout_off
-#define underline_		underline_on
-#define minus_underline_	underline_off
-#define intensity_		bright
-#define minus_intensity_	normal
-#define blink_			blinking
-#define minus_blink_		normal
-#define reverse_		reverse
-#define minus_reverse_		normal
-#define normal_			normal
+#define	cls_			c_clrscr
+#define	clreol_			c_clreol
+#define	home_			c_home
+#define bell_			c_bell
+#define highlight_		c_standout_on
+#define minus_highlight_	c_standout_off
+#define underline_		c_underline_on
+#define minus_underline_	c_underline_off
+#define intensity_		c_bright
+#define minus_intensity_	c_normal
+#define blink_			c_blinking
+#define minus_blink_		c_normal
+#define reverse_		c_reverse
+#define minus_reverse_		c_normal
+#define normal_			c_normal
 
+
+/************************************************************************/
+/* Function keys on the commandline					*/
+/************************************************************************/
 
-/*****************************************************************************/
-/* Function keys on the commandline					     */
-/*****************************************************************************/
-
-static Xt fkey_executes_xt [10] = { NULL };
+static Xt fkey_executes_xt[10] = {NULL};
 
 void
 accept_executes_xt (int n)
 {
-  if (fkey_executes_xt [n])
-    run_forth (fkey_executes_xt [n]);
+  if (fkey_executes_xt[n])
+    call_forth (fkey_executes_xt[n]);
 }
 
 static void
@@ -605,7 +613,7 @@ store_execution (Xt xt, int key)
 {
   if (key < EKEY_k1 || EKEY_k0 < key)
     tHrow (THROW_ARG_TYPE);
-  fkey_executes_xt [key - EKEY_k1] = xt;
+  fkey_executes_xt[key - EKEY_k1] = xt;
 }
 
 Code (executes_execution)
@@ -617,7 +625,7 @@ Code (executes)
   if (STATE)
     {
       compile1 ();
-      bracket_compile_();
+      bracket_compile_ ();
     }
   else
     {
@@ -630,79 +638,193 @@ Code (executes)
 COMPILES (executes, executes_execution,
 	  SKIPS_NOTHING, DEFAULT_STYLE);
 
-
-/*****************************************************************************/
-/* display help								     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* display help								*/
+/************************************************************************/
 
 Code (help)
 {
-  char *p, buf [80];
-  int n;
+  char *p, buf[80];
+  uCell n;
 
   parse (' ', &p, &n, 1);
   store_c_string (p, n, buf, sizeof buf);
   if (LOWER_CASE)
     upper (buf, n);
-  cr_();
+  cr_ ();
   print_help (buf);
 }
+
 
+/************************************************************************/
+/* more file manipulation						*/
+/************************************************************************/
 
-/*****************************************************************************/
-/* hooks to editors and os services					     */
-/*****************************************************************************/
+Code (copy_file)		/* like RENAME-FILE, copies file */
+{
+  char src[PATH_LENGTH], dst[PATH_LENGTH];
+
+  store_filename ((char *)sp[3], sp[2], src, sizeof src);
+  store_filename ((char *)sp[1], sp[0], dst, sizeof dst);
+  sp += 3;
+  *sp = copy (src, dst, LONG_MAX) ? errno : 0;
+}
+
+Code (move_file)		/* like RENAME-FILE, across volumes */
+{
+  char src[PATH_LENGTH], dst[PATH_LENGTH];
+
+  store_filename ((char *)sp[3], sp[2], src, sizeof src);
+  store_filename ((char *)sp[1], sp[0], dst, sizeof dst);
+  sp += 3;
+  *sp = move (src, dst) ? errno : 0;
+}
+
+Code (file_rw)			/* FILE-R/W ( addr blk f fid --- ) */
+{				/* like FIG Forth R/W */
+  read_write ((File *)sp[0],	/* file to read from */
+	      (char *)sp[3],	/* buffer address, 1K */
+	      (uCell) sp[2],	/* block number */
+	      sp[0]);		/* readflag */
+  sp += 4;
+}
+
+Code (file_block)
+{
+  File *fid = (File *)*sp++;
+  *sp = (Cell)block (fid, *sp);
+}
+
+Code (file_buffer)
+{
+  File *fid = (File *)*sp++;
+  int n;
+  *sp = (Cell)buffer (fid, *sp, &n);
+}
+
+Code (file_empty_buffers)
+{
+  empty_buffers ((File *)*sp++);
+}
+
+Code (file_flush)
+{
+  File *fid = (File *)*sp++;
+  save_buffers (fid);
+  empty_buffers (fid);
+}
+
+Code (file_list)
+{
+  File *fid = (File *)*sp++;
+  list (fid, SCR = *sp++);
+}
+
+Code (file_load)
+{
+  File *fid = (File *)*sp++;
+  load (fid, *sp++);
+}
+
+code (file_save_buffers)
+{
+  File *fid = (File *)*sp++;
+  save_buffers (fid);
+}
+
+Code (file_thru)
+{
+  File *fid = (File *)*sp++;
+  int hi = *sp++;
+  int lo = *sp++;
+  thru (fid, lo, hi);
+}
+
+code (file_update)
+{
+  update (BLOCK_FILE);
+}
+
+
+/************************************************************************/
+/* hooks to editors and os services                                     */
+/************************************************************************/
 
 Code (expand_fn)		/* EXPAND-FN */
 {				/* ( addr1 cnt1 addr2 --- addr2 cnt2 ) */
-  char *nm = (char *)sp [2];
-  char *fn = (char *)sp [0];
-  int len = sp [1];
-  char buf [0x100];
+  char *nm = (char *)sp[2];
+  char *fn = (char *)sp[0];
+  int len = sp[1];
+  char buf[0x100];
 
   store_filename (nm, len, buf, sizeof buf);
   expand_filename (buf, option.incpaths, option.incext, fn);
   sp++;
-  sp [1] = (Cell)fn;
-  sp [0] = strlen (fn);
+  sp[1] = (Cell)fn;
+  sp[0] = strlen (fn);
 }
 
 Code (using)
 {
-  char *p, *name;
-  int len;
+  char *fn;
+  uCell len;
 
-  p = word (' ');
-  name = p + 1;
-  len = *(Byte *)p;
+  parse (' ', &fn, &len, 1);
   if (len == 0)
     tHrow (THROW_INVALID_NAME);
-  if (!use_block_file (name, len))
-    tHrow (THROW_FILE_NEX);
+  if (!use_block_file (fn, len))
+    file_error (fn, len);
 }
 
 Code (using_new)
 {
-  char *p, *name;
-  int len;
-  File *f;
+  char *fn;
+  uCell len;
+  File *fid;
 
-  p = word (' ');
-  name = p + 1;
-  len = *(Byte *)p;
+  parse (' ', &fn, &len, 1);
   if (len == 0)
     tHrow (THROW_INVALID_NAME);
-  f = open_file (name, len, FMODE_ROB);
-  if (f == NULL)
+  switch (file_access (fn, len))
     {
-      f = create_file (name, len, FMODE_RWB);
-      if (f == NULL)
-	tHrow (THROW_FILE_ERROR);
+    case -1:
+    case 0:
+      fid = create_file (fn, len, FMODE_RWB);
+      if (fid == NULL)
+	file_error (fn, len);
+      close_file (fid);
     }
-  close_file (f);
-  if (!use_block_file (name, len))
-    tHrow (THROW_FILE_NEX);
+  if (!use_block_file (fn, len))
+    file_error (fn, len);
 }
+
+Code (load_quote_execution)
+{
+  char *p = (char *)ip;
+  int n = (Byte)*p++;
+
+  SKIP_STRING;
+  load_file (p, n, *sp++);
+}
+Code (load_quote)
+{
+  if (STATE)
+    {
+      compile1 ();
+      alloc_parsed_string ('"');
+    }
+  else
+    {
+      char *p;
+      uCell n;
+
+      parse ('"', &p, &n, 1);
+      load_file (p, n, *sp++);
+    }
+}
+COMPILES (load_quote, load_quote_execution,
+	  SKIPS_STRING, DEFAULT_STYLE);
 
 void edit (int n, int r, int c);
 
@@ -713,7 +835,7 @@ Code (edit_block)
 
 Code (edit_text)
 {
-  char *nm, fn [0x100];
+  char *nm, fn[0x100];
 
   nm = word (' ');
   if (*nm == '\0')
@@ -735,12 +857,12 @@ Code (edit_error)
 	  break;
 	}
     case -1:
-      bing ();
+      c_bell ();
       break;
     default:
       {
-	File *f = (File *)sys.input_err.source_id;
-	systemf ("%s +%d %s", option.editor, (int)f->n + 1, f->name);
+	File *f = (File *) sys.input_err.source_id;
+	systemf ("%s +%d %s", option.editor, (int) f->n + 1, f->name);
 	break;
       }
     }
@@ -749,12 +871,12 @@ Code (edit_error)
 Code (include)
 {
   char *fn = word (' ');
-  included (fn + 1, *(Byte *)fn);
+  included (fn + 1, *(Byte *) fn);
 }
 
 Code (system)
 {
-  sp [1] = systemf ("%.*s", (int)sp [0], (char *)sp [1]);
+  sp[1] = systemf ("%.*s", (int) sp[0], (char *) sp[1]);
   sp++;
 }
 
@@ -787,7 +909,7 @@ COMPILES (system_quote, system_quote_execution,
 
 Code (signal)			/* xt1 n --- xt2 ; install signal handler */
 {				/* return old signal handler */
-  sp [1] = (Cell)forth_signal (sp [0], (Xt)sp [1]);
+  sp[1] = (Cell) forth_signal (sp[0], (Xt) sp[1]);
   sp++;
 }
 
@@ -814,6 +936,7 @@ LISTWORDS (misc) =
   CO ("TOGGLE",		toggle),
   CO ("LATEST",		latest),
   SV ("OUT",		OUT),
+  DV ("DP",		dp),
   DV ("HLD",		hld),
   SV ("R0",		sys.r0),
   SV ("S0",		sys.s0),
@@ -945,14 +1068,29 @@ LISTWORDS (misc) =
   /* show online help: */
   CO ("HELP",		help),
 
+  /* more file-manipulation */
+  CO ("COPY-FILE",	copy_file),
+  CO ("MOVE-FILE",	move_file),
+  CO ("FILE-R/W",	file_rw),
+
+  CO ("FILE-BLOCK",	file_block),
+  CO ("FILE-BUFFER",	file_buffer),
+  CO ("FILE-EMPTY-BUFFERS", file_empty_buffers),
+  CO ("FILE-FLUSH",	file_flush),
+  CO ("FILE-LIST",	file_list),
+  CO ("FILE-LOAD",	file_load),
+  CO ("FILE-SAVE-BUFFERS", file_save_buffers),
+  CO ("FILE-THRU",	file_thru),
+  CO ("FILE-UPDATE",	file_update),
+
   /* editors and system hooks: */
   SC ("STDIN",		sys.stdIn),	/* --- fid */
   SC ("STDOUT",		sys.stdOut),	/* --- fid */
   SC ("STDERR",		sys.stdErr),	/* --- fid */
-  SC ("BLOCK-FILE",	BLOCK_FILE),	/* --- fid */
   CO ("EXPAND-FN",	expand_fn),
   CO ("USING",		using),
   CO ("USING-NEW",	using_new),
+  CS ("LOAD\"",		load_quote),
   CO ("EDIT-BLOCK",	edit_block),
   CO ("EDIT-TEXT",	edit_text),
   CO ("EDIT-ERROR",	edit_error),

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -38,38 +38,40 @@
 #include <string.h>
 #include <ctype.h>
 
+#include "missing.h"
+
 
 Code (dash_trailing)
 {
-  sp [0] = dash_trailing ((char *)sp [1], sp [0]);
+  sp[0] = dash_trailing ((char *)sp[1], sp[0]);
 }
 
 Code (slash_string)
 {
   uCell a = *sp++;
-  if (a < sp [0])
+  if (a < sp[0])
     {
-      sp [0] -= a;
-      sp [1] += a;
+      sp[0] -= a;
+      sp[1] += a;
     }
   else
     {
-      sp [1] += sp [0];
-      sp [0] = 0;
+      sp[1] += sp[0];
+      sp[0] = 0;
     }
 }
 
 Code (blank)
 {
-  memset ((char *)sp [1], ' ', (uCell)sp [0]);
+  memset ((char *)sp[1], ' ', (uCell)sp[0]);
   sp += 2;
 }
 
 Code (cmove)
 {
-  char *p = (char *)sp [2];
-  char *q = (char *)sp [1];
-  uCell n = sp [0];
+  char *p = (char *)sp[2];
+  char *q = (char *)sp[1];
+  uCell n = sp[0];
   sp += 3;
   while (n--)
     *q++ = *p++;
@@ -77,9 +79,9 @@ Code (cmove)
 
 Code (cmove_up)
 {
-  char *p = (char *)sp [2];
-  char *q = (char *)sp [1];
-  uCell n = sp [0];
+  char *p = (char *)sp[2];
+  char *q = (char *)sp[1];
+  uCell n = sp[0];
   sp += 3;
   p += n;
   q += n;
@@ -89,10 +91,10 @@ Code (cmove_up)
 
 Code (compare)
 {
-  char *p1 = (char *)sp [3];
-  uCell u1 = sp [2];
-  char *p2 = (char *)sp [1];
-  uCell u2 = sp [0];
+  char *p1 = (char *)sp[3];
+  uCell u1 = sp[2];
+  char *p2 = (char *)sp[1];
+  uCell u2 = sp[0];
   int d;
 
   sp += 3;
@@ -108,24 +110,23 @@ Code (compare)
 
 Code (search)
 {
-  char *p;
-
-  p = search ((char *)sp [3], sp [2], (char *)sp [1], sp [0]);
+  const char *p =
+    search ((char *)sp[3], sp[2], (char *)sp[1], sp[0]);
   ++sp;
   if (p == NULL)
-    sp [0] = FALSE;
+    sp[0] = FALSE;
   else
     {
-      sp [0] = TRUE;
-      sp [1] += p - (char *)sp [2];
-      sp [2] = (Cell)p;
+      sp[0] = TRUE;
+      sp[1] += (char *)sp[2] - p;
+      sp[2] = (Cell)p;
     }
 }
 
 Code (sliteral)
 {
   compile1 ();
-  alloc_string ((char *)sp [1], sp [0]);
+  alloc_string ((char *)sp[1], sp[0]);
   sp += 2;
 }
 code (s_quote_execution);

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -37,21 +37,21 @@
 
 /* First the register assignments if GNU-C is used. ======================== */
 
-#if !defined __GNUC__ || defined __cplusplus
+#if !defined __GNUC__ || defined  __STRICT_ANSI__ || defined __cplusplus
 # undef USE_REGS
 #endif
 
-#if USE_REGS
-# if AIX1
+#ifdef USE_REGS
+# if defined AIX1
 
 #   define REGIP "%ebx"
 
-# elif Linux || FreeBSD || EMX
+# elif defined Linux || defined FreeBSD || defined EMX || defined NeXTstep
 
 #   define REGIP "%ebx"
 #   define REGSP "%ebp"
 
-# elif AIX3
+# elif defined AIX3
 
 #   define REGIP "13"
 #   define REGSP "14"
@@ -60,7 +60,7 @@
 #   define REGLP "17"
 #   define REGFP "18"
 
-# elif HPUX
+# elif defined HPUX
 
 #   define REGIP "%r13"
 #   define REGSP "%r14"
@@ -69,7 +69,7 @@
 #   define REGLP "%r17"
 #   define REGFP "%r18"
 
-# elif ULTRIX
+# elif defined ULTRIX
 
 #   define REGIP "$18"
 #   define REGSP "$19"
@@ -77,6 +77,15 @@
 #   define REGW  "$21"
 #   define REGLP "$22"
 #   define REGFP "$23"
+
+# elif defined OSF1
+
+#   define REGIP "$10"
+#   define REGSP "$11"
+#   define REGRP "$12"
+#   define REGW  "$13"
+#   define REGLP "$14"
+#   define REGFP "$15"
 
 # else
 
@@ -96,7 +105,6 @@ typedef struct
 	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
 
 typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
-typedef unsigned char		Byte;	/* an 8-bit unsigned number */
 
 typedef void (*pCode) (void);		/* pointer to executable code */
 typedef pCode *Xt;			/* type of the "execution token" */
@@ -114,7 +122,7 @@ typedef struct				/* "map" of a Cell */
 } Cell_map;
 
 
-/* Virtual machine registers, declared as variables:======================== */
+/* Virtual machine registers, declared as variables: ======================= */
 
 #ifdef REGIP			/* the instruction pointer */
 register Xt *	ip asm (REGIP);

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -42,6 +42,9 @@
 #include <stdio.h>
 #endif
 
+typedef unsigned char	Byte;	/* an 8-bit unsigned number */
+typedef unsigned short	WORD;	/* a 16-bit unsigned number (probably) */
+
 typedef struct Head	Head;	/* pointer set comprising a definition */
 typedef struct Wordl	Wordl;	/* body of a word list */
 typedef struct File	File;	/* neccessary information about open files */
@@ -52,102 +55,107 @@ typedef struct Except	Except;	/* an exception frame */
 
 struct Head			/* set of pointers comprising a header */
 {				/* when preceeded by a name */
-	char *	link;		/* link back to previous word in vocabulary */
-	pCode	aux;		/* execution semantics or pointer for DOES> */
-	pCode	cfa;		/* compilation/interpretation semantics */
+  char *link;			/* link back to previous word in vocabulary */
+  pCode	aux;			/* execution semantics or pointer for DOES> */
+  pCode	cfa;			/* compilation/interpretation semantics */
 };
 
-struct Wordl			/* body of a word list */
+struct Wordl			/* a word list */
 {				/* a word list identifier is a (Wordl *) */
-	char *	thread [THREADS];
-	Wordl *	prev;		/* word lists are chained */
+  char *thread [THREADS];
+  Wordl *prev;			/* word lists are chained */
 };
 
 struct File			/* describes a file */
 {
-	FILE	*f;		/* associated ANSI-C file structure */
-	char	mdstr [4];	/* mode string for fopen() */
-	Cell	mode;		/* mode code for open_file() */
-	Cell	last_op;	/* -1 write, 0 none, 1 read */
-	uCell	size,		/* if block file: size of file in blocks */
-		len,		/* if stream: length of input line */
-		n,		/* block in buffer or source line */
-		updated;	/* if block file: block updated? */
-	char	name [PATH_LENGTH],/* file name */
-		buffer [1024];	/* buffer for block or input line */
+  FILE *f;			/* associated ANSI-C file structure */
+  char mdstr [4];		/* mode string for fopen() */
+  char mode;			/* mode code for open_file() */
+  signed char last_op;		/* -1 write, 0 none, 1 read */
+  WORD len;			/* if stream: length of input line */
+  uCell	size;			/* if block file: size of file in blocks */
+  fpos_t pos;			/* a saved position, e.g. beginning of line */
+  uCell n;			/* block in buffer or source line */
+  Cell updated;			/* if block file: block updated? */
+  char name [PATH_LENGTH];	/* file name */
+  char buffer [1024];		/* buffer for block or input line */
 };
 
 struct Input			/* an input source specification */
 {
-	Cell	source_id;	/* SOURCE-ID */
-	File *	block_file;	/* which file is active? */
-	uCell	blk;		/* currently loaded block */
-	char	*tib;		/* points to TIB or to EVALUATED string */
-	uCell	number_tib;	/* #TIB, length of string in TIB */
-	uCell	to_in;		/* input parsing position */
+  Cell source_id;		/* SOURCE-ID */
+  File *block_file;		/* which file is active? */
+  uCell blk;			/* currently loaded block */
+  fpos_t pos;			/* stream file: beginning of line in file */
+  char *tib;			/* points to TIB or to EVALUATED string */
+  uCell number_tib;		/* #TIB, length of string in TIB */
+  uCell to_in;			/* input parsing position */
 };
 
 struct Iframe			/* a frame to save an input specification */
 {
-	Cell	magic;
-	Input	input;
-	Iframe *prev;
+  Cell magic;
+  Input input;
+  Iframe *prev;
 };
 
 struct Except
 {
-	Cell	magic;
-	Xt *	ip;
-	Cell *	sp;
-	Cell *	lp;
-	double *fp;
-	Iframe *iframe;
-	jmp_buf	jmp;
-	Except *prev;
+  Cell magic;
+  Xt *ip;
+  Cell *sp;
+  Cell *lp;
+  double *fp;
+  Iframe *iframe;
+  jmp_buf jmp;
+  Except *prev;
 };
 
 struct memory			/* contains memory-map, one of lo/hi */
 {				/* each start/end of: */
-	Byte	*dict;		/*  dictionary */
-	Cell	*stack;		/*  data stack */
-	double	*fstack;	/*  floating point stack */
-	Xt *	*rstack;	/*  return stack */
-	char	(*pocket	/*  POCKET for interactive S" */
-		 ) [POCKET_SIZE];
-	char	*tib;		/*  TIB */
-	char	*history;	/*  command line history buffer */
-	File	*files;		/*  files */
+  Byte *dict;			/*  dictionary */
+  Cell *stack;			/*  data stack */
+  double *fstack;		/*  floating point stack */
+  Xt **rstack;			/*  return stack */
+  char (*pocket) [POCKET_SIZE];	/*  POCKET for interactive S" */
+  char *tib;			/*  TIB */
+  char *history;		/*  command line history buffer */
+  File *files;			/*  files */
 };
 
 struct memsiz			/* size of allocated memory areas */
 {				/* in items of type stored there */
-	uCell	dict,	stack,
-		fstack,	rstack,
-		pocket,	tib,
-		history,files;
+  uCell	dict;
+  uCell	stack;
+  uCell fstack;
+  uCell	rstack;
+  uCell pocket;
+  uCell	tib;
+  uCell history;
+  uCell files;
 };
 
-struct Dict			/* all system variables needed */
-{				/* to describe a dictionary */
-	Byte *	dp;		/* actual top of the dictionary */
-	Byte *	fence;		/* can't forget below that address */
-	char *	last;		/* NFA of most recently CREATEd header */
-	Wordl *	voc_link;	/* link to chained word lists */
-	Wordl *	context [ORDER_LEN]; /* dictionary search order */
-	Wordl *	only;		/* ONLY is always searched */
-	Wordl *	current;	/* points to vocabulary in extension */
-	Wordl *	forth;		/* points to body of FORTH vocabulary */
-	Wordl *	dforder [ORDER_LEN]; /* default dictionary search order */
-	Xt	application;	/* word to run initially or 0 */
-	char *	hld;		/* auxiliary pointer for number output */
-	Cell	dpl;		/* position of input decimal point */
+struct Dict			/* all system variables needed to describe */
+{				/* a dictionary */
+  Byte *dp;			/* actual top of the dictionary */
+  Byte *fence;			/* can't forget below that address */
+  char *last;			/* NFA of most recently CREATEd header */
+  Wordl *voc_link;		/* link to chained word lists */
+  Wordl *context [ORDER_LEN];	/* dictionary search order */
+  Wordl *only;			/* ONLY is always searched */
+  Wordl *current;		/* points to vocabulary in extension */
+  Wordl *forth;			/* points to body of FORTH vocabulary */
+  Wordl *dforder [ORDER_LEN];	/* default dictionary search order */
+  Xt application;		/* word to run initially or 0 */
+  char *hld;			/* auxiliary pointer for number output */
+  Cell dpl;			/* position of input decimal point */
 };
 
 struct sysvar			/* all FORTH system variables */
 {
 	Cell *	s0;		/* base of stack pointer */
 	double *f0;		/* base of floating point stack pointer */
-#if defined(AIX3) && !defined(__GNUC__)
+#if defined AIX3 && !defined __GNUC__
 				/* Workaround for xlc compiler bug */
 	void ** r0;		/* base of return stack pointer */
 #else
@@ -198,8 +206,8 @@ struct sysvar			/* all FORTH system variables */
 
 enum 
 {
-	FMODE_RO = 1, FMODE_WO,  FMODE_RW,
-	FMODE_ROB,    FMODE_WOB, FMODE_RWB
+  FMODE_RO = 1, FMODE_WO,  FMODE_RW,
+  FMODE_ROB,    FMODE_WOB, FMODE_RWB
 };
 #define FMODE_BIN (FMODE_ROB - FMODE_RO)
 

@@ -1,0 +1,15 @@
+Title:          Portable Forth Environment
+Version:        0.9.11
+Description:    Interpreter/compiler conforming to the ANSI standard
+                for the programming language Forth, all wordsets.
+Author:         Dirk Zoller <duz@roxi.rz.fht-mannheim.de>
+Maintained-by:  Dirk Zoller <duz@roxi.rz.fht-mannheim.de>
+Maintained-at:  sunsite.unc.edu, roxi.rz.fht-mannheim.de
+Platforms:      Runs on several Unix-like operating systems and on
+                MS-DOS and OS/2. Makefiles readily provided for AIX,
+                FreeBSD, Linux, HP-UX, Ultrix, DOS and OS/2.
+                DOS and OS/2 executables included (with EMX DOS extender).
+                Written in ANSI-C using Posix extensions and termcap.
+                Compiles with GNU-C and several OS-specific compilers.
+Copying-Policy: Freely Redistributable
+Keywords:       Forth, ANSI-Forth, dpANS-Forth

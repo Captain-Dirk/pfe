@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,8 +27,8 @@
  * Thank You.
  */
 /*
- * term-ux.c ---	Terminal driver for UNIX-like systems
- *			using termcap or termcap emulation in terminfo/curses.
+ * termcap.c ---	Terminal driver for UNIX-like systems using
+ *			termcap or the termcap emulation in curses.
  *
  * Refer to this file as an example of how to write such a driver, though
  * other drivers for non-portable operating systems should be much simpler.
@@ -38,70 +38,55 @@
  */
 
 #include "forth.h"
+#include "support.h"
+#include "term.h"
 
 #include <stdio.h>		/* putchar() */
 #include <stdlib.h>		/* getenv() */
-#include <unistd.h>		/* isatty(), read() and others */
 #include <string.h>		/* strlen() */
-#include <fcntl.h>		/* fcntl() */
 #include <errno.h>		/* EINTR */
 
+#include "nonansi.h"
 
-#if HAVE_TERMIOS_H
-# include <termios.h>		/* a new system */
-#elif HAVE_TERMIO_H
-# include <sys/termio.h>	/* not quite such a new system */
-#endif
-#include <sys/ioctl.h>		/* else rely on ioctl.h alone */
-
-#ifdef TIOCGWINSZ		/* defined in ioctl.h */
-# include <signal.h>		/* SIGWINCH */
+#if defined HAVE_TERMIOS_H
+# include <termios.h>
+#elif defined HAVE_TERMIO_H
+# include <termio.h>
 #endif
 
-#ifndef HAVE_TERMCAP_H
-  /* Systems emulating the termcap functions in the curses library
-   * usually haven't declared them in a file <termcap.h>,
-   * so here are these declarations: */
+#ifdef USE_TERMCAP
+# ifdef HAVE_TERMCAP_H
+#  include <termcap.h>
+#  define HAVE_TERMCAP 1
+# else
 
-# ifdef _CPLUSPLUS_
-  extern "C" {
-# endif
-
+/* Systems emulating the termcap functions in the curses library
+ * usually haven't declared them in a file <termcap.h>, so here are
+ * these declarations: */
+#ifdef __cplusplus
+extern "C"
+{
+#endif
   int tgetent (char *, char *);
   int tgetnum (char *);
   int tgetflag (char *);
   char *tgetstr (char *, char **);
   int tputs (char *, int, int (*)(int));
   char *tgoto (char *, int, int);
-
-# ifdef _CPLUSPLUS_
+#ifdef __cplusplus
 }
-# endif
-#else
-# include <termcap.h>
 #endif
 
-#include "term.h"
+#endif
+#endif
 
-/*#define DIM(X)	(sizeof(X)/sizeof*(X))*/
 
-/*
- * configurable options:
- */
+#include "missing.h"
 
-#define	INTR_KEY	''	/* which key should send a SIGINT */
-#define	QUIT_KEY	''	/* which key should send a SIGQUIT */
-#define	SUSP_KEY	''	/* which key should send a SIGTSTP */
 
-/*
- * exported variables
- */
-
-unsigned char *rawkey_string [NO_OF_KEYS]; /* what function keys send */
-
-/*****************************************************************************/
-/* Initialization for usage of screen package.				     */
-/*****************************************************************************/
+/************************************************************************/
+/* Initialization for usage of screen package.				*/
+/************************************************************************/
 
 /*
  * All this stuff isn't neccessary or very easy on non unix-like machines
@@ -112,63 +97,24 @@ unsigned char *rawkey_string [NO_OF_KEYS]; /* what function keys send */
  *	- interactive_terminal()	called to set up the terminal for pfe
  *	- system_terminal()		called to reset the terminal on exit
  *
- * The first problem is to get information about the connected terminal.
- * UNIX employs a database file called termcap or (in newer versions)
- * terminfo, where informations on the actually used terminal are stored.
- * Before we begin we must get these informations out of that data base.
- * Fortunately the newer curses/terminfo libraries emulate enough of
- * the termcap method that I could mostly ignore the difference.
+ * The first problem is to get information about the connected
+ * terminal.  UNIX employs a database file called termcap or (in newer
+ * versions) terminfo, where informations on the actually used
+ * terminal are stored. Before we begin we must retrieve these
+ * information from the data base.
+ * Two versions of the retrieval: One for termcap and one for terminfo.
  */
 
-
-enum				/* These constants serve as indices */
-{				/* to the vectors below. Same order! */
-  cm, ho,
-  bc, le, nd, up, dO,		/* Terminal features are encoded */
-  cl, cd, ce, bl,		/* by such two-letter codes in termcap.	*/
-  dc, dl,
-  sf, sr,			/* I use the same codes as indices here */
-  so, se,			/* to refer to the features. */
-  md, mr, mb, me,		/* This is meaningless outside this file. */
-  us, ue,
-  ks, ke
-};
-enum
-{
-  k1, k2, k3, k4, k5,		/* indices to rawkey strings */
-  k6, k7, k8, k9, k0,
-  kl, kr, ku, kd,
-  kh, kH, kN, kP,
-  kb, kD, kM, kI,
-  kA, kE, kL, kC
-};
-
-static char			/* Strings to query the termcap data base, */
-tcctlcode [][3] =		/* control strings same oder as enum above! */
-{
-  "cm", "ho",
-  "bc", "le", "nd", "up", "do",
-  "cl", "cd", "ce", "bl",
-  "dc", "dl",
-  "sf", "sr",
-  "so", "se",
-  "md", "mr", "mb", "me",
-  "us", "ue",
-  "ks", "ke",
-},
-*control_string [DIM (tcctlcode)]; /* results are stored here */
-
-#if ASSUME_VT100
-static char			/* in case termcap doesn't work... */
-*vt100ctl [] =			/* hardcoded vt100 sequences: */
+#if ASSUME_VT100		/* In case the termcap/terminfo database */
+static char			/* doesn't work: */
+*vt100ctl [] =			/* Some hardcoded vt100 sequences. */
 {
   "\033[%i%d;%dH",		/* cm - cursor move */
   "\033[H",			/* ho - home position */
-  "\b",				/* bc - like le */
   "\b",				/* le - cursor left */
   "\033[C",			/* nd - right one column */
   "\033[A",			/* up - up one column */
-  "\n",				/* dO - down one column */
+  "\n",				/* do - down one column */
   "\033[;H\033[2J",		/* cl - clear screen and home */
   "\033[J",			/* cd - clear down */
   "\033[K",			/* ce - clear to end of line */
@@ -186,7 +132,7 @@ static char			/* in case termcap doesn't work... */
   "\033[4m",			/* us - turn on underline mode */
   "\033[m",			/* ue - turn off underline mode */
   "\033[?1h\033=",		/* ks - make function keys transmit */
-  "\033[?1l\033>",		/* ke - make function keys work locally */
+  "\033[?1l\033>"		/* ke - make function keys work locally */
 },
 *vt100key [] =			/* vt100 and xterm keys */
 {
@@ -225,8 +171,12 @@ static char			/* in case termcap doesn't work... */
 };
 #endif
 
+/*
+ * Strings used to query the termcap database,
+ * Provided for show_*strings even when terminfo is used:
+ */
 static char
-tckeycode [][3] =		/* Strings to query the termcap data base, */
+tckeycode [][3] =		/* Strings sent by function keys */
 {
   "k1", "k2", "k3", "k4", "k5",	/* keys in same order as enum keycode */
   "k6", "k7", "k8", "k9", "k0",	/* from term.h */
@@ -236,27 +186,77 @@ tckeycode [][3] =		/* Strings to query the termcap data base, */
   "kA", "kE", "kL", "kC"
 };
 
+/* what function keys send: */
+char *rawkey_string [NO_OF_KEYS];
+
+/*======================================================================*/
+#if USE_TERMCAP
+/*======================================================================*/
+
+static char			/* Strings for screen control, */
+tcctlcode [][3] =		/* Same oder as enum below! */
+{
+  "cm", "ho",
+  "le", "nd", "up", "do",
+  "cl", "cd", "ce", "bl",
+  "dc", "dl",
+  "sf", "sr",
+  "so", "se", "us", "ue",
+  "md", "mr", "mb", "me",
+  "ks", "ke"
+};
+
+static char *control_string [DIM (tcctlcode)];
+
+enum				/* These constants serve as indices */
+{				/* to the vectors above. Same order! */
+  cursor_address,
+  cursor_home,
+  cursor_left,
+  cursor_right,
+  cursor_up,
+  cursor_down,
+  clear_screen,
+  clr_eos,
+  clr_eol,
+  bell,
+  delete_character,
+  delete_line,
+  scroll_forward,
+  scroll_reverse,
+  enter_standout_mode,
+  exit_standout_mode,
+  enter_underline_mode,
+  exit_underline_mode,
+  enter_bold_mode,
+  enter_reverse_mode,
+  enter_blink_mode,
+  exit_attribute_mode,
+  keypad_xmit,
+  keypad_local
+};
+
+
 static int
-query_termcap (void)
+query_database (void)
 /*
  * Get the strings needed out of termcap/terminfo.
  * Store them for later use in control_string[] and rawkey_string[].
  */
 {
   int i;
-  char	*ttype = getenv ("TERM"),
-  *tcbuf, *tctop;
+  char *ttype = getenv ("TERM"), *tcbuf, *tctop;
 
-#if BSD
-  char tcent [2048];
+#if _BSD
+  char tcent[2048];
   if (ttype == NULL || tgetent (tcent, ttype) <= 0)
     return 0;
-  tctop = tcbuf = (char *)malloc (strlen (tcent));
+  tctop = tcbuf = (char *) getmem (strlen (tcent));
 #elif HAVE_TERMCAP
-  char tcent [2048], *pc;
+  char tcent[2048], *pc;
   if (ttype == NULL || tgetent (tcent, ttype) <= 0)
     return 0;
-  tctop = tcbuf = (char *)malloc (strlen (tcent));
+  tctop = tcbuf = (char *) getmem (strlen (tcent));
   pc = tgetstr ("pc", &tctop);
   if (pc != NULL)
     PC = *pc, tctop = tcbuf;
@@ -265,7 +265,7 @@ query_termcap (void)
 #else
   if (ttype == NULL || tgetent (NULL, ttype) <= 0)
     return 0;
-  tctop = tcbuf = (char *)malloc (2048);
+  tctop = tcbuf = (char *) getmem (2048);
 #endif
 
   rows = tgetnum ("li");
@@ -276,80 +276,156 @@ query_termcap (void)
     {
 #if ASSUME_VT100
       /* assume vt100 where termcap has nothing: */
-      char *p = tgetstr (tcctlcode [i], &tctop);
-      control_string [i] = p ? p : vt100ctl [i];
+      char *p = tgetstr (tcctlcode[i], &tctop);
+      control_string[i] = p ? p : vt100ctl[i];
 #else
-      control_string [i] = tgetstr (tcctlcode [i], &tctop);
+      control_string[i] = tgetstr (tcctlcode[i], &tctop);
 #endif
     }
   for (i = 0; i < NO_OF_KEYS; i++)
     {
 #if ASSUME_VT100
-      char *p = tgetstr (tckeycode [i], &tctop);
-      rawkey_string [i] = (unsigned char *)(p ? p : vt100key [i]);
+      char *p = tgetstr (tckeycode[i], &tctop);
+      rawkey_string[i] = p ? p : vt100key[i];
 #else
-      rawkey_string [i] = (unsigned char *)tgetstr (tckeycode [i], &tctop);
+      rawkey_string[i] = tgetstr (tckeycode[i], &tctop);
 #endif
     }
-  /*rawkey_string [EKEY_enter - EKEY_k1] = "\r";
-   */
-#if HAVE_TERMCAP && !BSD
+  /* rawkey_string [EKEY_enter - EKEY_k1] = "\r"; */
+#if HAVE_TERMCAP && !_BSD
   /* these are defined inside the termcap-library for use by tgoto(): */
-  BC = control_string [bc];
-  UP = control_string [up];
+  BC = control_string[cursor_left];
+  UP = control_string[cursor_up];
 #endif
 
   return 1;
 }
 
-static int			/* putchar() is a macro, we need a */
-ct_putc (int c)			/* function for tputs() */
+static int			/* utility function for tputs(): */
+t_putc (int c)			/* putchar() is a macro, we need a function */
 {
   return putchar (c);
 }
 
 static void
-ct_puts (int tcidx, int n)	/* issue termcap string to terminal */
+t_puts (int tcidx, int n)	/* issue termcap string to terminal */
 {
-  if (!control_string [tcidx])
+  if (!control_string[tcidx])
     /* no harm if feature not available */
     return;
-  tputs (control_string [tcidx], n, ct_putc);
+  tputs (control_string[tcidx], n, t_putc);
+  fflush (stdout);
 }
 
+#define tparm(CAP,X,Y) tgoto (control_string [CAP], Y, X)
+
+/*======================================================================*/
+#else  /* if not USE_TERMCAP, i.e. use terminfo */
+/*======================================================================*/
+
+#include <curses.h>
+#include <term.h>
+
+static int
+query_database (void)
+{
+  int errret;
+
+  setupterm (NULL, STDOUT_FILENO, &errret);
+  if (errret != 1)
+    return 0;
+
+#define KINIT(key, ti_capability) \
+  rawkey_string [APPEND (EKEY_,key) - EKEY_k1] = ti_capability
+
+  KINIT (k1, key_f1);		/* function keys F1 through F10 */
+  KINIT (k2, key_f2);
+  KINIT (k3, key_f3);
+  KINIT (k4, key_f4);
+  KINIT (k5, key_f5);
+  KINIT (k6, key_f6);
+  KINIT (k7, key_f7);
+  KINIT (k8, key_f8);
+  KINIT (k9, key_f9);
+  KINIT (k0, key_f10);
+
+  KINIT (kl, key_left);		/* arrow key left */
+  KINIT (kr, key_right);	/* arrow key right */
+  KINIT (ku, key_up);		/* arrow key up */
+  KINIT (kd, key_down);		/* arrow key down */
+
+  KINIT (kh, key_home);		/* home key */
+  KINIT (kH, key_end);		/* home down key */
+  KINIT (kN, key_npage);	/* next page key */
+  KINIT (kP, key_ppage);	/* previous page key */
+
+  KINIT (kb, key_backspace);	/* backspace key */
+  KINIT (kD, key_dc);		/* delete character key */
+  KINIT (kM, key_eic);		/* exit insert mode key */
+  KINIT (kI, key_ic);		/* insert character key */
+
+  KINIT (kA, key_il);		/* insert line key */
+  KINIT (kE, key_eol);		/* clear to end of line key */
+  KINIT (kL, key_dl);		/* delete line key */
+  KINIT (kC, key_clear);	/* clear screen key */
+
+#undef KINIT
+  return 1;
+}
+
+static int			/* utility function for tputs(): */
+t_putc (char c)			/* putchar() is a macro, we need a function */
+{
+  return putchar (c);
+}
+
+static void			/* output capability with affected lines cnt */
+t_puts (char *s, int n)
+{
+  tputs (s, n, t_putc);
+  fflush (stdout);
+}
+
+/*======================================================================*/
+#endif /* USE_TERMCAP */
+/*======================================================================*/
+
+
 void
-show_control_strings (int (*outf) (const char *fmt, ...))
+show_control_strings (int (*outf) (const char *fmt,...))
 /* for your information why screen manipulation doesn't work :-) */
 {
+#if USE_TERMCAP
   int i;
   char *p;
 
   for (i = 0; i < DIM (tcctlcode); i++)
     {
-      outf ("\n\"%s\"=", tcctlcode [i]);
-      if ((p = control_string [i]))
+      outf ("\n\"%s\"=", tcctlcode[i]);
+      if ((p = control_string[i]))
 	while (*p)
-	  cputc_printable (*p++);
+	  c_putc_printable (*p++);
       else
-	cputs ("undefined");
+	c_puts ("undefined");
     }
+#endif
 }
 
 void
-show_rawkey_strings (int (*outf) (const char *fmt, ...))
+show_rawkey_strings (int (*outf) (const char *fmt,...))
 /* for your information why function keys don't work :-) */
 {
   int i;
-  unsigned char *p;
+  char *p;
 
   for (i = 0; i < DIM (tckeycode); i++)
     {
-      outf ("\n\"%s\"=", tckeycode [i]);
-      if ((p = rawkey_string [i]))
+      outf ("\n\"%s\"=", tckeycode[i]);
+      if ((p = rawkey_string[i]))
 	while (*p)
-	  cputc_printable (*p++);
+	  c_putc_printable (*p++);
       else
-	cputs ("undefined");
+	c_puts ("undefined");
     }
 }
 
@@ -369,15 +445,15 @@ show_rawkey_strings (int (*outf) (const char *fmt, ...))
  * the terminal won't work any more.
  */
 
-#if HAVE_TERMIOS_H
+#ifdef HAVE_TERMIOS_H
 
-  typedef struct termios tmode;
+typedef struct termios tmode;
 # define set_tmode(F,M) tcsetattr (F, TCSAFLUSH, M)
 # define get_tmode(F,M) tcgetattr (F, M)
 
 #else
 
-  typedef struct termio tmode;
+typedef struct termio tmode;
 # define set_tmode(F,M) ioctl (F, TCSETAW, M)
 # define get_tmode(F,M) ioctl (F, TCGETA, M)
 
@@ -399,8 +475,8 @@ show_rawkey_strings (int (*outf) (const char *fmt, ...))
 static tmode system_tmode;	/* state prior to our changes */
 static int saved_fcntl [3];
 
-#ifdef O_NDELAY
-#define NOWAIT O_NDELAY
+#ifdef O_NDELAY			/* I've read that using O_NDELAY */
+#define NOWAIT O_NDELAY		/* is no more recommended */
 #else
 #define NOWAIT O_NONBLOCK
 #endif
@@ -444,8 +520,8 @@ set_interrupt_key (char ch)
     t.c_iflag |= BRKINT;
   else
     t.c_iflag &= ~BRKINT;
-  old = t.c_cc [VINTR];
-  t.c_cc [VINTR] = ch;
+  old = t.c_cc[VINTR];
+  t.c_cc[VINTR] = ch;
   set_tmode (0, &t);
   return old;
 }
@@ -457,20 +533,20 @@ interactive_terminal (void)
 
   if (!isatty (0) || option.canonical)
     return;
-  t.c_iflag &= ~C_IFLAGS_OFF; t.c_iflag |= C_IFLAGS_ON;
-  t.c_oflag &= ~C_OFLAGS_OFF; t.c_oflag |= C_OFLAGS_ON;
-  t.c_lflag &= ~C_LFLAGS_OFF; t.c_lflag |= C_LFLAGS_ON;
-  t.c_cc [VMIN] = 1;
-  t.c_cc [VTIME] = 0;
-  t.c_cc [VINTR] = INTR_KEY;
-  t.c_cc [VQUIT] = QUIT_KEY;
+  t.c_iflag &= ~C_IFLAGS_OFF, t.c_iflag |= C_IFLAGS_ON;
+  t.c_oflag &= ~C_OFLAGS_OFF, t.c_oflag |= C_OFLAGS_ON;
+  t.c_lflag &= ~C_LFLAGS_OFF, t.c_lflag |= C_LFLAGS_ON;
+  t.c_cc[VMIN] = 1;
+  t.c_cc[VTIME] = 0;
+  t.c_cc[VINTR] = INTR_KEY;
+  t.c_cc[VQUIT] = QUIT_KEY;
 #if HAVE_TERMIOS_H
-  t.c_cc [VSUSP] = SUSP_KEY;
-  t.c_cc [VSTART] = '\xFF';
-  t.c_cc [VSTOP] = '\xFF';
+  t.c_cc[VSUSP] = SUSP_KEY;
+  t.c_cc[VSTART] = '\xFF';
+  t.c_cc[VSTOP] = '\xFF';
 #endif
   set_tmode (0, &t);
-  ct_puts (ks, 0);
+  t_puts (keypad_xmit, 0);
 }
 
 void				/* resets terminal state to */
@@ -484,9 +560,9 @@ system_terminal (void)		/* as it was before */
   if (!isatty (0))
     return;
   set_tmode (0, &system_tmode);
-  ct_puts (ke, 0);
+  t_puts (keypad_local, 0);
   for (fd = 0; fd < 3; fd++)
-    fcntl (fd, F_SETFL, saved_fcntl [fd]);
+    fcntl (fd, F_SETFL, saved_fcntl[fd]);
 }
 
 #ifdef TIOCGWINSZ
@@ -495,7 +571,7 @@ query_winsize (void)
 {
   struct winsize size;
 
-  if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
+  if (ioctl (1, TIOCGWINSZ, (char *) &size) >= 0)
     {
       rows = size.ws_row;
       cols = size.ws_col;
@@ -504,7 +580,8 @@ query_winsize (void)
     }
 }
 #else
-void query_winsize (void) {}
+void 
+query_winsize (void) { }
 #endif
 
 int				/* Prepares usage of all other functions. */
@@ -514,18 +591,18 @@ prepare_terminal (void)		/* Call only once at startup. */
 
   /* save state before all changes */
   for (fd = 0; fd < 3; fd++)
-    saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
+    saved_fcntl[fd] = fcntl (fd, F_GETFL, 0);
   get_tmode (0, &system_tmode);
 
   /* initialize termcap-stuff */
-#if HAVE_TERMCAP && !BSD
+#if USE_TERMCAP && HAVE_TERMCAP && !_BSD
   ospeed = system_tmode.c_cflag & CBAUD;
 #endif
-  if (!query_termcap ())
+  if (!query_database ())
     {
 #if ASSUME_VT100
       /* completely assume vt100 */
-      memcpy (rawkey_string,  vt100key, sizeof rawkey_string);
+      memcpy (rawkey_string, vt100key, sizeof rawkey_string);
       memcpy (control_string, vt100ctl, sizeof control_string);
 #endif
       result = 0;
@@ -535,10 +612,10 @@ prepare_terminal (void)		/* Call only once at startup. */
   return result;
 }
 
-
-/*****************************************************************************/
-/* Input from keyboard.							     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Input from keyboard.							*/
+/************************************************************************/
 
 /*
  * Having hacked the terminal driver and the standard input in the appropiate
@@ -564,7 +641,7 @@ nextch (void)
 
   if (nxch != NOCH)
     {
-      c = (unsigned char)nxch;
+      c = (unsigned char) nxch;
       nxch = NOCH;
       return c;
     }
@@ -589,7 +666,7 @@ nextch (void)
 }
 
 int
-keypressed (void)
+c_keypressed (void)
 /*
  * Checks if a character is available in the standard input. Saves it in nxch.
  * Returns: 1 if char available, 0 otherwise
@@ -611,21 +688,21 @@ keypressed (void)
 }
 
 int
-getkey (void)
+c_getkey (void)
 {
   fflush (stdout);
   return nextch ();
 }
 
-
-/*****************************************************************************/
-/* Output to screen, control with termcap:				     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Output to screen, control with termcap:				*/
+/************************************************************************/
 
 static int row, col;		/* position of curser as tracked */
 
 void				/* output character and */
-cputc_noflush (int c)		/* trace the cursor position */
+c_putc_noflush (char c)		/* trace the cursor position */
 {
   putchar (c);
   switch (c)
@@ -653,57 +730,58 @@ cputc_noflush (int c)		/* trace the cursor position */
 }
 
 void
-cflush (void)
+c_flush (void)
 {
   fflush (stdout);
 }
 
 void
-cputc (int c)
+c_putc (char c)
 {
-  cputc_noflush (c);
+  c_putc_noflush (c);
   fflush (stdout);
 }
 
 void
-cputs (const char *s)
+c_puts (const char *s)
 {
   while (*s)
-    cputc_noflush (*s++);
+    c_putc_noflush (*s++);
   fflush (stdout);
 }
 
 void
-gotoxy (int x, int y)
+c_gotoxy (int x, int y)
 {
-  tputs (tgoto (control_string [cm], x, y), 1, ct_putc);
+  tputs (tparm (cursor_address, y, x), 1, t_putc);
+  fflush (stdout);
   col = x;
   row = y;
 }
 
 void
-wherexy (int *x, int *y)
+c_wherexy (int *x, int *y)
 {
   *x = col;
   *y = row;
 }
 
-void goleft (void)		{ ct_puts (le, 1); --col; }
-void goright (void)		{ ct_puts (nd, 1); ++col; }
-void goup (void)		{ ct_puts (up, 1); --row; }
-void godown (void)		{ ct_puts (dO, 1); ++row; }
+void c_goleft (void)		{ t_puts (cursor_left,  0); --col; }
+void c_goright (void)		{ t_puts (cursor_right, 0); ++col; }
+void c_goup (void)		{ t_puts (cursor_up,    0); --row; }
+void c_godown (void)		{ t_puts (cursor_down,  0); ++row; }
 
-void home (void)		{ ct_puts (ho, 1); row = col = 0; }
-void clrscr (void)		{ ct_puts (cl, ymax); home (); }
-void clreol (void)		{ ct_puts (ce, 1); }
-void clrdown (void)		{ ct_puts (cd, 1); }
-void bing (void)		{ ct_puts (bl, 1); }
+void c_home (void)		{ t_puts (cursor_home, 1); row = col = 0; }
+void c_clrscr (void)		{ t_puts (clear_screen, rows); c_home (); }
+void c_clreol (void)		{ t_puts (clr_eol, 1); }
+void c_clrdown (void)		{ t_puts (clr_eos, rows - row); }
+void c_bell (void)		{ t_puts (bell, 0); }
 
-void standout_on (void)		{ ct_puts (so, 1); }
-void standout_off (void)	{ ct_puts (se, 1); }
-void bright (void)		{ ct_puts (md, 1); }
-void reverse (void)		{ ct_puts (mr, 1); }
-void blinking (void)		{ ct_puts (mb, 1); }
-void normal (void)		{ ct_puts (me, 1); }
-void underline_on (void)	{ ct_puts (us, 1); }
-void underline_off (void)	{ ct_puts (ue, 1); }
+void c_standout_on (void)	{ t_puts (enter_standout_mode,	0); }
+void c_standout_off (void)	{ t_puts (exit_standout_mode,	0); }
+void c_underline_on (void)	{ t_puts (enter_underline_mode,	0); }
+void c_underline_off (void)	{ t_puts (exit_underline_mode,	0); }
+void c_bright (void)		{ t_puts (enter_bold_mode,	0); }
+void c_reverse (void)		{ t_puts (enter_reverse_mode,	0); }
+void c_blinking (void)		{ t_puts (enter_blink_mode,	0); }
+void c_normal (void)		{ t_puts (exit_attribute_mode,	0); }

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -40,21 +40,20 @@
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
-#ifdef EMX
-# include <io.h>
-#else
+#ifdef HAVE_LOCALE_H
 # include <locale.h>
 #endif
 
-#include <unistd.h>
+#include "nonansi.h"
+#include "missing.h"
 
+
+/************************************************************************/
+/* physical instances of global system variables:			*/
+/************************************************************************/
 
-/*****************************************************************************/
-/* physical instances of global system variables:			     */
-/*****************************************************************************/
-
-#ifndef REGIP			/* the instruction pointer */
-Xt *	ip;
+#ifndef REGIP
+Xt *	ip;			/* the instruction pointer */
 #endif
 
 #ifndef REGSP
@@ -83,6 +82,7 @@ struct memory memtop;		/* end of each area */
 struct memsiz memsiz;		/* size of each area in cells */
 struct sysvar sys;		/* all other FORTH variables */
 
+char host_system [] = HOST_SYSTEM;
 int _argc;			/* exported command line options */
 char **_argv;
 int app_argc;			/* exported application cmdline options */
@@ -103,10 +103,10 @@ fatal (const char *msg, ...)
   eXit (2);
 }
 
-
-/*****************************************************************************/
-/* Analyze command line options:					     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Analyze command line options:					*/
+/************************************************************************/
 
 struct options option =		/* initialized with defaults */
 {
@@ -203,6 +203,15 @@ get_options (int argc, char *argv [])
   char opt, *t, *val;
 
   /*
+   * get special options from environment variables:
+   */
+  if ((t = getenv ("PFEINCLUDE")) != NULL)
+    option.incpaths = strdup (t),
+    option.blkpaths = strdup (t);
+  if ((t = getenv ("EDITOR")) != NULL)
+    option.editor = strdup (t);
+
+  /*
    * merge options from environment variable with those from command line:
    */
   optc = 0;
@@ -220,13 +229,6 @@ get_options (int argc, char *argv [])
   app_argc = optc;
   for (i = 1; i < argc; i++)
     optv [optc++] = argv [i];
-
-  /* get special options from other environment variables: */
-  if ((t = getenv ("PFEINCLUDE")) != NULL)
-    option.incpaths = strdup (t),
-    option.blkpaths = strdup (t);
-  if ((t = getenv ("EDITOR")) != NULL)
-    option.editor = strdup (t);
 
   /*
    * process options:
@@ -277,15 +279,13 @@ get_options (int argc, char *argv [])
 	case 'P': option.pockets = atoi (val);		continue;
 	case 'r': option.ret_stack_size = atoi (val);	continue;
 	case 's': option.stack_size = atoi (val);	continue;
-	case 'f':
-	  option.max_files = atoi (val);
+	case 'f': option.max_files = atoi (val);
 	  if (option.max_files < 4)
 	    option.max_files = 4;
 	  continue;
 	case 't':
 	  if (sscanf (val, "%dx%d", &option.cols, &option.rows) != 2)
-	    option.cols = TEXT_COLS,
-	    option.rows = TEXT_ROWS;
+	    option.cols = TEXT_COLS, option.rows = TEXT_ROWS;
 	  continue;
 	case 'I':
 	  t = option.incpaths + strlen (option.incpaths);
@@ -308,10 +308,10 @@ get_options (int argc, char *argv [])
   app_argc = argc - app_argc;
 }
 
-
-/*****************************************************************************/
-/* Initialize memory map:						     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Initialize memory map:						*/
+/************************************************************************/
 
 struct lined accept_lined;
 
@@ -333,15 +333,6 @@ init_accept_lined (void)
   accept_lined.complete = complete_dictionary;
   accept_lined.executes = exec;
   accept_lined.caps = option.caps_on != 0;
-}
-
-void *
-getmem (size_t n)
-{
-  void *p = malloc (n);
-  if (p == NULL)
-    fatal ("out of memory");
-  return p;
 }
 
 static void
@@ -375,26 +366,35 @@ allocate (void *p, uCell size)
   init_accept_lined ();
 }
 
-static void
-load_help_index (void)
-{
-  char fn [] = HELPDIR "index";
-  if (access (fn, R_OK) == 0)
-    read_help_index (fn);
-}
 
+
+/************************************************************************/
+/* Here's main()							*/
+/************************************************************************/
 
-/*****************************************************************************/
-/* Here's main()							     */
-/*****************************************************************************/
+#if defined NeXTstep
+int    _NXArgc;
+char **_NXArgv;
+char **_environ;
+#endif
 
 int
-main (int argc, char *argv [])
+main (int argc, char *argv[]
+#if defined NeXTstep
+      char *environ[]
+#endif
+      )
 {
+#if defined NeXTstep		/* NeXT needs a hack. */
+  _NXArgc  = _argc = argc;	/* pass arguments to Forth words */
+  _NXArgv  = _argv = argv;	/* ARGC and ARGV in misc.c */
+  _environ = environ;
+#else
   _argc = argc;			/* pass arguments to Forth words */
   _argv = argv;			/* ARGC and ARGV in misc.c */
+#endif
 
-#ifndef EMX
+#ifdef HAVE_LOCALE_H
   setlocale (LC_ALL, "C");
 #endif
   if (setjmp (abort_dest) ||
@@ -403,22 +403,24 @@ main (int argc, char *argv [])
 
   get_options (argc, argv);
   install_signal_handlers ();
-  if (!isatty (0))
+#if !defined __WATCOMC__
+  if (!isatty (STDIN_FILENO))
     option.stdio = 1;
   else
+#endif
     {
       option.stdio = 0;
       if (!prepare_terminal ())
 	{
 	  if (!option.quiet)
 	    fputs ("[unknown terminal, "
-#if ASSUME_VT100
+#if defined ASSUME_VT100
 		   "assuming vt100"
 #else
 		   "running in canonical mode"
 #endif
 		   "]\n", stderr);
-#ifndef ASSUME_VT100
+#if !defined ASSUME_VT100
 	  option.canonical = 1;
 #endif
 	}
@@ -438,9 +440,11 @@ main (int argc, char *argv [])
     }
   if (rows == 0) rows = option.rows;
   if (cols == 0) cols = option.cols;
-  allocate ((char *)getmem ((size_t)option.total_size), option.total_size);
+  allocate ((char *)getmem ((size_t)option.total_size),
+	    option.total_size);
 
   initialize_system ();
+  read_help_index (HELPDIR, "index");
 
   /* If a dictionary image was built and saved, quit now: */
   if (option.save_dict)
@@ -452,8 +456,6 @@ main (int argc, char *argv [])
       include_file (sys.stdIn);
       return 0;
     }
-
-  load_help_index ();
 
   /* If it's a turnkey-application, start it: */
   if (APPLICATION)

@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -61,7 +61,12 @@ code (close_all_files);
 code (decimal);
 code (key_question);
 
-/* strings ================================================================= */
+/* strings, memory ========================================================= */
+
+Cell aligned (Cell n);
+Cell dfaligned (Cell n);
+void *getmem (size_t size);
+void *xalloc (size_t size);
 
 char *pocket (void);
 int dash_trailing (char *s, int n);
@@ -71,7 +76,7 @@ char *store_c_string (const char *src, int n, char *dst, int max);
 char *store_filename (const char *src, int n, char *dst, int max);
 char *expand_filename (const char *nm, const char *path,
 		       const char *ext, char *fn);
-char *search (char *p1, int u1, const char *p2, int u2);
+char *search (const char *p1, int u1, const char *p2, int u2);
 int match (const char *pattern, const char *string);
 
 /* floored divide and number i/o conversion ================================ */
@@ -86,7 +91,6 @@ char num2dig (uCell n);
 void hold (char c);
 const char *to_number (const char *p, uCell *n, udCell *d, uCell base);
 int number_question (const char *p, uCell n, dCell *d);
-int to_float (char *p, Cell n, double *f);
 
 char *str_ud_dot_r (udCell ud, char *p, int w, int base);
 char *str_d_dot_r (dCell d, char *p, int w, int base);
@@ -127,7 +131,7 @@ void spaces (int n);
 code (spaces);			/* in core.c */
 
 void tab (int n);
-void dot_line (Cell blk, Cell line);
+void dot_line (File *fid, Cell blk, Cell line);
 int expect (char *p, Cell n);
 int aCcept (char *p, int n);
 int question_stop (void);
@@ -136,30 +140,41 @@ code (start_question_cr);	/* in misc.c */
 
 /* files =================================================================== */
 
-void file_error (const char *fn);
-int file_access (const char *fn);
+fpos_t fsize (FILE *f);
+fpos_t size (const char *fn);
+fpos_t copy (const char *dst, const char *src, fpos_t limit);
+int move (const char *src, const char *dst);
+int resize (const char *fn, fpos_t size);
+
+int systemf (const char *s, ...);
+
+void file_errorz (const char *fn);
+void file_error (const char *fn, int len);
+int file_access (const char *fn, int len);
 File *create_file (const char *p, int n, int mode);
 File *open_file (const char *p, int n, int mode);
 int close_file (File *f);
-fpos_t fsize (FILE *f);
 int reposition_file (File *f, fpos_t pos);
 int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
-int read_line (char *p, uCell *u, File *f, Cell *ior);
-fpos_t file_copy (const char *dst, const char *src, fpos_t limit);
-int file_move (const char *src, const char *dst);
-int resize (const char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
-int systemf (const char *s, ...);
+int read_line (char *p, uCell *u, File *f, Cell *ior);
 
 /* source input ============================================================ */
 
 code (query);
 int next_line (void);
+
+File *open_block_file (const char *name, int len);
 int use_block_file (const char *name, int len);
 void read_write (File *f, char *p, uCell n, int readflag);
-char *buffer (uCell n, int *reload);
-char *block (uCell n);
+char *buffer (File *fid, uCell n, int *reload);
+char *block (File *fid, uCell n);
+void update (File *fid);
+void empty_buffers (File *fid);
+void save_buffers (File *fid);
+void list (File *fid, int n);
+
 int refill (void);
 
 void *save_input (void *p);
@@ -174,14 +189,13 @@ Wordl *word_list (void);
 void forget (char *above);
 
 int wl_hash (const char *s, int l);
-char **topmost (const Wordl *w);
+char **topmost (Wordl *w);
 char *latest (void);
 
 char *search_wordlist (const char *nm, int l, /*const*/ Wordl *w);
 char *find (const char *nm, int l);
 char *tick (Xt *xt);
 
-Cell aligned (Cell n);
 code (align);			/* in core.c */
 code (aligned);
 
@@ -218,14 +232,17 @@ int reload_dictionary (const char *fn, Dict *dict);
 /* inner and outer interpreter ============================================= */
 
 void run_forth (Xt xt);
+void call_forth (Xt xt);
 
 void normal_execute (Xt xt);
-void (*execute) (Xt xt);
+extern void (*execute) (Xt xt);
 void debug_off (void);
 
 code (interpret);
 void evaluate (char *p, int n);
-void load (uCell blk);
+void load (File *fid, uCell blk);
+void load_file (char *fn, int cnt, int blk);
+void thru (File *fid, int lo, int hi);
 void include_file (File *f);
 void included (const char *fn, int n);
 

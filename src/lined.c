@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -39,9 +39,11 @@
 #include <string.h>
 #include <ctype.h>
 
+#include "missing.h"
 
-static void left (int dist)	{ while (--dist >= 0) goleft (); }
-static void right (int dist)	{ while (--dist >= 0) goright (); }
+
+static void left (int dist)	{ while (--dist >= 0) c_goleft (); }
+static void right (int dist)	{ while (--dist >= 0) c_goright (); }
 
 /* Some shortcuts. All functions in this file work on a "struct lined *l" */
 
@@ -61,7 +63,7 @@ redisplay (struct lined *l)
   int i;
 
   for (i = 0; i < L; i++)
-    cputc_printable (P [i]);
+    c_putc_printable (P [i]);
   left (i - C);
 }
 
@@ -72,12 +74,12 @@ replace_string (struct lined *l, char *s)
 
   left (C);
   for (i = 0; *s && i < MAX; i++)
-    cputc_printable (P [i] = *s++);
+    c_putc_printable (P [i] = *s++);
   C = i;
   if (i < L)
     {
       for (; i < L; i++)
-	cputc (' ');
+	c_putc (' ');
       left (i - C);
     }
   L = C;
@@ -169,11 +171,11 @@ insertc (struct lined *l, char c)
   else
     for (i = L++; i > C; i--)
       P [i] = P [i - 1];
-  cputc_printable (P [C++] = c);
+  c_putc_printable (P [C++] = c);
   if (l->overtype)
     return;
   for (i = C; i < L; i++)
-    cputc_printable (P [i]);
+    c_putc_printable (P [i]);
   left (L - C);
 }
 
@@ -195,7 +197,7 @@ lined (struct lined *l, char *dflt)
       switch (c)
 	{
 	case 'P'-'@':
-	  c = getkey ();
+	  c = c_getkey ();
 	  if (l->caps)
 	    c = change_case (c);
 	default:
@@ -203,14 +205,14 @@ lined (struct lined *l, char *dflt)
 	    {
 	      if (!l->executes || c < EKEY_k1 || EKEY_k0 < c)
 		{
-		  bing ();
+		  c_bell ();
 		  break;
 		}
 	      right (L - C);
-	      cputs ("\\\n");
+	      c_puts ("\\\n");
 	      l->executes [c - EKEY_k1] (c - EKEY_k1);
 	      for (i = 0; i < L; i++)
-		cputc_printable (P [i]);
+		c_putc_printable (P [i]);
 	      left (L - C);
 	      break;
 	    }
@@ -241,7 +243,7 @@ lined (struct lined *l, char *dflt)
 
 	      if (c == 0)
 		{
-		  bing ();
+		  c_bell ();
 		  continue;
 		}
 	      for (i = C; i < strlen (cpl); i++)
@@ -249,13 +251,13 @@ lined (struct lined *l, char *dflt)
 	      if (c == 1)
 		insertc (l, ' ');
 	      else
-		bing ();
+		c_bell ();
 	      continue;
 	    }
 #endif
 	  do
 	    if (C < L && l->overtype)
-	      ++C, goright ();
+	      ++C, c_goright ();
 	    else
 	      insertc (l, ' ');
 	  while (C % 8 != 0);
@@ -264,56 +266,56 @@ lined (struct lined *l, char *dflt)
 	case EKEY_kr:
 	  if (C == L)
 	    {
-	      bing ();
+	      c_bell ();
 	      break;
 	    }
-	  goright ();
+	  c_goright ();
 	  C++;
 	  break;
 	case 'S'-'@':
 	case EKEY_kl:
 	  if (C == 0)
 	    {
-	      bing ();
+	      c_bell ();
 	      break;
 	    }
-	  goleft ();
+	  c_goleft ();
 	  C--;
 	  break;
 	case 'A'-'@':
-	  while (C && P [C - 1] == ' ') goleft (), C--;
-	  while (C && P [C - 1] != ' ') goleft (), C--;
+	  while (C && P [C - 1] == ' ') c_goleft (), C--;
+	  while (C && P [C - 1] != ' ') c_goleft (), C--;
 	  break;
 	case 'F'-'@':
-	  while (C < L && P [C] != ' ') goright (), C++;
-	  while (C < L && P [C] == ' ') goright (), C++;
+	  while (C < L && P [C] != ' ') c_goright (), C++;
+	  while (C < L && P [C] == ' ') c_goright (), C++;
 	  break;
 	case EKEY_kb:
 	case '\x7F':
 	case 'H'-'@':
 	  if (C == 0)
 	    {
-	      bing ();
+	      c_bell ();
 	      break;
 	    }
 	  C--;
-	  goleft ();
+	  c_goleft ();
 	  if (l->overtype)
 	    {
-	      cputc_printable (P [C] = ' ');
-	      goleft ();
+	      c_putc_printable (P [C] = ' ');
+	      c_goleft ();
 	      break;
 	    }
 	case EKEY_kD:
 	case 'G'-'@':
 	  if (C == L)
 	    {
-	      bing ();
+	      c_bell ();
 	      break;
 	    }
 	  for (i = C; ++i < L; )
-	    cputc_printable (P [i - 1] = P [i]);
-	  cputc_printable (' ');
+	    c_putc_printable (P [i - 1] = P [i]);
+	  c_putc_printable (' ');
 	  left (i - C);
 	  L--;
 	  break;
@@ -327,12 +329,12 @@ lined (struct lined *l, char *dflt)
 	case EKEY_ku:
 	case 'E'-'@':
 	  if (!H || !back_history (l))
-	    bing ();
+	    c_bell ();
 	  break;
 	case EKEY_kd:
 	case 'X'-'@':
 	  if (!H || !fwd_history (l))
-	    bing ();
+	    c_bell ();
 	  break;
 	case EKEY_kh:
 	  left (C);
@@ -343,7 +345,7 @@ lined (struct lined *l, char *dflt)
 	  C = L;
 	  break;
 	case 'Q'-'@':
-	  switch (toupper (getkey ()) | '@')
+	  switch (toupper (c_getkey ()) | '@')
 	    {
 	    case 'S':
 	      left (C);
@@ -354,7 +356,7 @@ lined (struct lined *l, char *dflt)
 	      C = L;
 	      break;
 	    default:
-	      bing ();
+	      c_bell ();
 	    }
 	  break;
 	case 'U'-'@':

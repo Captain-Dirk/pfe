@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -38,8 +38,10 @@
 #include <stdlib.h>		/* _read_kbd() */
 #include <sys/video.h>		/* all those v_...() functions */
 
+#include "missing.h"
 
-Byte *
+
+char *
 rawkey_string [NO_OF_KEYS] =	/* what function keys send */
 {
   "\377;", "\377<", "\377=", "\377>", "\377?",
@@ -67,7 +69,7 @@ prepare_terminal (void)
 static int nxch = NOCH;
 
 int
-keypressed (void)
+c_keypressed (void)
 {
   int c;
 
@@ -89,18 +91,24 @@ getch0 (void)
       nxch = NOCH;
       return ch;
     }
-  return _read_kbd (0, 1, 0);
+  for (;;)
+    {
+      int c = _read_kbd (0, 1, 0);
+      if (c != -1)
+	return c;
+      /* while (errno == EINTR); */
+    }
 }
 
 int				/* return '\377' instead of DOS' '\0' */
-getkey (void)			/* for function keys. */
+c_getkey (void)			/* for function keys. */
 {
   int c = getch0 ();
   return c == 0 ? '\377' : c;
 }
 
 void
-cputc_noflush (int c)
+c_putc_noflush (char c)
 {
   switch (c)
     {
@@ -117,26 +125,23 @@ cputc_noflush (int c)
     }
 }
 
+void c_flush (void) {}
+
 void
-cflush (void)
+c_putc (char c)
 {
+  c_putc_noflush (c);
 }
 
 void
-cputc (int c)
-{
-  cputc_noflush (c);
-}
-
-void
-cputs (const char *s)
+c_puts (const char *s)
 {
   while (*s)
-    cputc_noflush (*s++);
+    c_putc_noflush (*s++);
 }
 
-void gotoxy (int x, int y)	{ v_gotoxy (x, y); }
-void wherexy (int *x, int *y)	{ v_getxy (x, y); }
+void c_gotoxy (int x, int y)	{ v_gotoxy (x, y); }
+void c_wherexy (int *x, int *y)	{ v_getxy (x, y); }
 
 static void			/* move cursor in x and y */
 addxy (int x, int y)
@@ -149,18 +154,21 @@ addxy (int x, int y)
   OUT = col;
 }
 
-void goleft (void)		{ addxy (-1,  0); }
-void goright (void)		{ addxy ( 1,  0); }
-void goup (void)		{ addxy ( 0, -1); }
-void godown (void)		{ addxy ( 0,  1); }
+void c_goleft (void)		{ addxy (-1,  0); }
+void c_goright (void)		{ addxy ( 1,  0); }
+void c_goup (void)		{ addxy ( 0, -1); }
+void c_godown (void)		{ addxy ( 0,  1); }
 
-/*void clrscr (void)		{ v_clear (); }*/
-void clrscr (void)		{ home (); clrdown (); }
-void home (void)		{ v_gotoxy (0, 0); }
-void clreol (void)		{ v_clreol (); }
+#if 0
+void c_clrscr (void)		{ v_clear (); }
+#else
+void c_clrscr (void)		{ c_home (); c_clrdown (); }
+#endif
+void c_home (void)		{ v_gotoxy (0, 0); }
+void c_clreol (void)		{ v_clreol (); }
 
 void
-clrdown (void)
+c_clrdown (void)
 {
   int i, row, col;
 
@@ -168,19 +176,19 @@ clrdown (void)
   v_clreol ();
   for (i = row + 1; i < rows; i++)
     {
-      gotoxy (0, i);
-      clreol ();
+      v_gotoxy (0, i);
+      v_clreol ();
     }
-  gotoxy (col, row);
+  v_gotoxy (col, row);
 }
 
-void bing (void)		{ putchar ('\a'); }
+void c_bell (void)		{ putchar ('\a'); }
 
-void standout_on (void)		{ v_attrib (v_getattr () | INTENSITY); }
-void standout_off (void)	{ v_attrib (v_getattr () & ~INTENSITY); }
-void bright (void)		{ standout_on (); }
-void reverse (void)		{ v_attrib (BW_REVERSE); }
-void blinking (void)		{ v_attrib (v_getattr () | BLINK); }
-void normal (void)		{ v_attrib (BW_NORMAL); }
-void underline_on (void)	{ v_attrib (BW_UNDERLINE); }
-void underline_off (void)	{ v_attrib (BW_NORMAL); }
+void c_standout_on (void)	{ v_attrib (v_getattr () | INTENSITY); }
+void c_standout_off (void)	{ v_attrib (v_getattr () & ~INTENSITY); }
+void c_bright (void)		{ c_standout_on (); }
+void c_reverse (void)		{ v_attrib (BW_REVERSE); }
+void c_blinking (void)		{ v_attrib (v_getattr () | BLINK); }
+void c_normal (void)		{ v_attrib (BW_NORMAL); }
+void c_underline_on (void)	{ v_attrib (BW_UNDERLINE); }
+void c_underline_off (void)	{ v_attrib (BW_NORMAL); }

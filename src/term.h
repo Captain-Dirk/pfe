@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -75,8 +75,8 @@ enum ekey_codes			/* The function keys known to pfe */
   NO_OF_KEYS = EKEY_LAST - EKEY_k1
 };
 
-extern unsigned char *rawkey_string [NO_OF_KEYS];
-				/* what all those keys really send */
+extern char
+  *rawkey_string [NO_OF_KEYS];	/* what all those keys really send */
 
 /*
  * These variables are defined in the term.c and initialized by
@@ -86,7 +86,7 @@ extern unsigned char *rawkey_string [NO_OF_KEYS];
 extern int rows, cols;		/* size of text screen */
 extern int xmax, ymax;		/* size of graphics window in pixels */
 
-/* Refer to term-ux.c for what these functions are expected to do: */
+/* Refer to termcap.c for what these functions are expected to do: */
 
 int set_interrupt_key (char ch);
 void interactive_terminal (void);
@@ -94,45 +94,44 @@ void system_terminal (void);
 void query_winsize (void);
 int prepare_terminal (void);
 
-int keypressed (void);
-int getkey (void);
+int c_keypressed (void);	/* I added the "c_"-prefix to avoid */
+int c_getkey (void);		/* name clashes */
 
-void cputc_noflush (int c);
-void cflush (void);
-void cputc (int c);
-void cputs (const char *s);
-void gotoxy (int x, int y);
-void wherexy (int *x, int *y);
+void c_putc_noflush (char c);
+void c_flush (void);
+void c_putc (char c);
+void c_puts (const char *s);
+void c_gotoxy (int x, int y);
+void c_wherexy (int *x, int *y);
 
-void goleft (void);
-void goright (void);
-void goup (void);
-void godown (void);
+void c_goleft (void);
+void c_goright (void);
+void c_goup (void);
+void c_godown (void);
 
-void home (void);
-void clrscr (void);
-void clreol (void);
-void clrdown (void);
-void bing (void);
+void c_home (void);
+void c_clrscr (void);
+void c_clreol (void);
+void c_clrdown (void);
+void c_bell (void);
 
-void standout_on (void);
-void standout_off (void);
-void bright (void);
-void reverse (void);
-void blinking (void);
-void normal (void);
-void underline_on (void);
-void underline_off (void);
+void c_standout_on (void);
+void c_standout_off (void);
+void c_bright (void);
+void c_reverse (void);
+void c_blinking (void);
+void c_normal (void);
+void c_underline_on (void);
+void c_underline_off (void);
 
 /* These are not part of the driver, but system independent, in term.c */
 
 int printable (int c);		/* like isprint() for ISO-characters */
-void cputc_printable (int c);	/* like cputc() but certainly visible */
+void c_putc_printable (int c);	/* like cputc() but certainly visible */
 int change_case (int key);	/* exchange lower case with upper case char */
 int getekey (void);		/* get a character like EKEY */
 int ekeypressed (void);		/* check for extended key available */
 int getwskey (void);		/* get a character, for block editor */
-int getckey (void);		/* get a control character mapping it to A-Z */
 
 extern void (*on_stop) (void);
 extern void (*on_continue) (void);

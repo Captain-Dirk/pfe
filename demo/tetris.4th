@@ -136,7 +136,7 @@ DEF-PIT PIT
 		30 16 AT-XY ." Score:"
 		30 17 AT-XY ." Pieces:"
 		30 18 AT-XY ." Levels:"
-		 0 22 AT-XY ."  ==== This program was written 1994 in pure dpANS Forth by Dirk Uwe Zoller ===="
+		 0 22 AT-XY ."  ======= This program was written 1994 in ANS Forth by Dirk Uwe Zoller ========"
 		 0 23 at-xy ."  =================== Copy it, port it, play it, enjoy it! =====================" ;
 
 : UPDATE-SCORE	\ --- ; display current score

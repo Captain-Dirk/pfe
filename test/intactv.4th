@@ -62,7 +62,13 @@ TEST-KEY K-NEXT
 TEST-KEY K1	TEST-KEY K2	TEST-KEY K3	TEST-KEY K4	TEST-KEY K5
 TEST-KEY K6	TEST-KEY K7	TEST-KEY K8	TEST-KEY K9	TEST-KEY K10
 
-D WAIT
+D
+CR
+CR .( Disappointed?)
+CR .( Many -- most -- systems have bad termcap files. You can get all keys)
+CR .( to work if you edit your /etc/termcap file and insert the k0 through)
+CR .( k9 and some other items. Consult your system's documentation.)
+WAIT
 
 \ Forth words on function keys K1 through K10:
 

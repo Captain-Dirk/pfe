@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -39,6 +39,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+
+#include "missing.h"
 
 
 #define DECWIDTH (sizeof (Cell) * 5 / 2 + 1)
@@ -120,9 +122,9 @@ Code (dump)
   start_question_cr_();
   outf ("%*s ", HEXWIDTH, "");
   for (j = 0; j < 16; j++)
-    outf ("%02X ", (unsigned)(p + j) & 0x0F);
+    outf ("%02X ", (unsigned)((uCell)(p + j) & 0x0F));
   for (j = 0; j < 16; j++)
-    outf ("%X", (unsigned)(p + j) & 0x0F);
+    outf ("%X", (unsigned)((uCell)(p + j) & 0x0F));
   for (i = 0; i < n; i += 16, p += 16)
     {
       if (question_cr ())

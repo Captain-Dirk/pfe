@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -27,16 +27,16 @@
  * Thank You.
  */
 /*
- * curses.c ---		Terminal driver for UNIX-like systems using
- *			the curses and terminfo libraries.
+ * curses.c ---	Experimental terminal driver for UNIX-like systems
+ *		using the curses library.
  *
- *			This driver works with Linux and the ncurses library.
- *			It doesn't work any better than the termcap.c driver.
- *			To use it change makefile as follows:
+ *		This driver works with Linux and the ncurses library.
+ *		It doesn't work any better than the termcap.c driver.
+ *		To use it change makefile as follows:
  *
- *				OPTS=	-I/usr/include/ncurses
- *				LIBS=	-lncurses
- *				TERM_O=	curses.o
+ *			OPTS=	-I/usr/include/ncurses
+ *			LIBS=	-lncurses
+ *			TERM_O=	curses.o
  * (duz 17May94)
  */
 
@@ -54,6 +54,8 @@
 #else
 # include <curses.h>
 #endif
+
+#include "missing.h"
 
 #define SEQ(X)	{ '\033', (Byte)((X) >> CHAR_BIT), (Byte)(X), 0 }
 
@@ -115,7 +117,7 @@ query_winsize (void)
 {
   struct winsize size;
 
-  if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
+  if (ioctl (1, TIOCGWINSZ, (char *) &size) >= 0)
     {
       rows = size.ws_row;
       cols = size.ws_col;
@@ -123,11 +125,12 @@ query_winsize (void)
       ymax = size.ws_ypixel;
     }
 }
+
 #else
-void query_winsize (void) {}
+void query_winsize (void) {} 
 #endif
 
-static Byte nextch [3];
+static Byte nextch[3];
 static int nnext = 0;
 
 static int
@@ -139,19 +142,24 @@ key (void)
   if (c == -1)
     return 0;
   if (c < 0x100)
-    nextch [nnext++] = c;
+    {
+      nextch[nnext++] = c;
+    }
   else
-    nextch [nnext++] = c,
-    nextch [nnext++] = c >> CHAR_BIT,
-    nextch [nnext++] = '\033';
+    {
+      nextch[nnext++] = c;
+      nextch[nnext++] = c >> CHAR_BIT;
+      nextch[nnext++] = '\033';
+    }
   return 1;
 }
 
 int
-keypressed (void)
+c_keypressed (void)
 {
   refresh ();
-  if (nnext) return 1;
+  if (nnext)
+    return 1;
   nodelay (stdscr, TRUE);
   key ();
   nodelay (stdscr, FALSE);
@@ -159,22 +167,26 @@ keypressed (void)
 }
 
 int
-getkey (void)
+c_getkey (void)
 {
-  refresh (); 
+  refresh ();
   if (nnext || key ())
-    return nextch [--nnext];
+    return nextch[--nnext];
   else
     return -1;
 }
 
-void cputc_noflush (int c)	{ addch (c); }
-void cflush ()			{ refresh (); }
-void cputc (int c)		{ addch (c); refresh (); }
-void cputs (const char *s)	{ addstr ((char *)s); refresh (); }
+void 
+c_putc_noflush (char c)
+{
+  addch (c);
+}
+void c_flush ()			{ refresh (); }
+void c_putc (char c)		{ addch (c); refresh (); }
+void c_puts (const char *s)	{ addstr ((char *)s); refresh (); }
 
-void gotoxy (int x, int y)	{ move (y, x); }
-void wherexy (int *x, int *y)	{ getyx (stdscr, *y, *x); }
+void c_gotoxy (int x, int y)	{ move (y, x); }
+void c_wherexy (int *x, int *y)	{ getyx (stdscr, *y, *x); }
 
 static void
 addxy (int x, int y)
@@ -184,22 +196,22 @@ addxy (int x, int y)
   move (row + y, col + x);
 }
 
-void goleft (void)		{ addxy (-1,  0); }
-void goright (void)		{ addxy ( 1,  0); }
-void goup (void)		{ addxy ( 0, -1); }
-void godown (void)		{ addxy ( 0,  1); }
+void c_goleft (void)		{ addxy (-1,  0); }
+void c_goright (void)		{ addxy ( 1,  0); }
+void c_goup (void)		{ addxy ( 0, -1); }
+void c_godown (void)		{ addxy ( 0,  1); }
 
-void clrscr (void)		{ clear (); refresh (); }
-void home (void)		{ move (0, 0); }
-void clreol (void)		{ clrtoeol (); }
-void clrdown (void)		{ clrtobot (); }
-void bing (void)		{ beep (); }
+void c_clrscr (void)		{ clear (); refresh (); }
+void c_home (void)		{ move (0, 0); }
+void c_clreol (void)		{ clrtoeol (); }
+void c_clrdown (void)		{ clrtobot (); }
+void c_bell (void)		{ beep (); }
 
-void standout_on (void)		{ standout (); }
-void standout_off (void)	{ standend (); }
-void bright (void)		{ attron (A_BOLD); }
-void reverse (void)		{ attron (A_REVERSE); }
-void blinking (void)		{ attron (A_BLINK); }
-void normal (void)		{ attrset (A_NORMAL); }
-void underline_on (void)	{ attron (A_UNDERLINE); }
-void underline_off (void)	{ attroff (A_UNDERLINE); }
+void c_standout_on (void)		{ standout (); }
+void c_standout_off (void)	{ standend (); }
+void c_bright (void)		{ attron (A_BOLD); }
+void c_reverse (void)		{ attron (A_REVERSE); }
+void c_blinking (void)		{ attron (A_BLINK); }
+void c_normal (void)		{ attrset (A_NORMAL); }
+void c_underline_on (void)	{ attron (A_UNDERLINE); }
+void c_underline_off (void)	{ attroff (A_UNDERLINE); }

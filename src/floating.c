@@ -1,6 +1,6 @@
 /*
  * This file is part of the portable Forth environment written in ANSI C.
- * Copyright (C) 1994  Dirk Uwe Zoller
+ * Copyright (C) 1995  Dirk Uwe Zoller
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Library General Public
@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.8 of 11-Oct-94
+ * This file is version 0.9.11 of 13-Apr-95
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
  * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
@@ -38,13 +38,24 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <float.h>
 #include <math.h>
 
-#define pow10(X)	pow (10.0, (X))
+#include "missing.h"
 
+
+Code (d_f_align);
+
+
+#if defined USE_SSCANF		/* define this if you fully trust your scanf */
 
 Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
+/*
+ * This is a working solution on most machines.
+ * Unfortunately it relies on pretty obscure features of sscanf()
+ * which are not truly implemented everywhere.
+ */
 {
   char *p, buf [80];
   static char *fmt [] =
@@ -65,10 +76,10 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
     }
   store_c_string (p, n, buf, sizeof buf);
   strcat (buf, "$");
-#if EMX
-  /* emx' sscanf(), %lf conversion, doesn't read past past 0E
-     accepting the "0" as good number when no exponent follows.
-     Therefore we change the 'E' to 'D', ugly hack but helps. */
+#if defined EMX
+  /* emx' sscanf(), %lf conversion, doesn't read past 0E accepting the
+     "0" as good number when no exponent follows.  Therefore we change
+     the 'E' to 'D', ugly hack but helps. */
   upper (buf, n);
   if (strchr (buf, 'E'))
     *strchr (buf, 'E') = 'D';
@@ -98,6 +109,169 @@ Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
       }
   *sp = FALSE;
 }
+
+#else
+
+Code (to_float)			/* >FLOAT ( c-addr u --- flag; F: --- r | ) */
+/*
+ * This is an implementation based on a simple state machine.
+ * Uses nothing but simple character manipulation and floating point math.
+ */
+{
+  enum				/* states of the state machine */
+    {
+      bpn,			/* before point, maybe sign */
+      bp,			/* before point, no more sign (had one) */
+      ap,			/* after point */
+      exn,			/* exponent, maybe sign */
+      ex,			/* exponent, no more sign */
+      ts			/* trailing space */
+    } state = bpn;
+  int sign = 1;			/* sign of mantissa */
+  long double mant = 0;		/* the mantissa */
+  int esign = 1;		/* sign of exponent */
+  int exp = 0;			/* the exponent */
+  int scale = 0;		/* number of digits after point */
+  int n = *sp++;		/* string length */
+  char *p = (char *)*sp;	/* points to string */
+
+  while (--n >= 0)
+    {
+      char c = *p++;
+      switch (state)
+	{
+	case bpn:
+	  switch (c)
+	    {
+	    case '-':
+	      sign = -1;
+	    case '+':
+	      state = bp;
+	      continue;
+	    case '.':
+	      state = ap;
+	      continue;
+	    default:
+	      if (isspace (c))
+		continue;
+	      if (isdigit (c))
+		{
+		  mant = c - '0';
+		  state = bp;
+		  continue;
+		}
+	    }
+	  goto bad;
+	case bp:
+	  switch (c)
+	    {
+	    case '.':
+	      state = ap;
+	      continue;
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    case 'D':
+	    case 'd':
+	    case 'E':
+	    case 'e':
+	      state = exn;
+	      continue;
+	    default:
+	      if (isspace (c))
+		{
+		  state = ts;
+		  continue;
+		}
+	      if (isdigit (c))
+		{
+		  mant *= 10;
+		  mant += c - '0';
+		  continue;
+		}
+	    }
+	  goto bad;
+	case ap:
+	  switch (c)
+	    {
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    case 'D':
+	    case 'd':
+	    case 'E':
+	    case 'e':
+	      state = exn;
+	      continue;
+	    default:
+	      if (isspace (c))
+		{
+		  state = ts;
+		  continue;
+		}
+	      if (isdigit (c))
+		{
+		  mant *= 10;
+		  mant += c - '0';
+		  scale--;
+		  continue;
+		}
+	    }
+	  goto bad;
+	case exn:
+	  switch (c)
+	    {
+	    case '-':
+	      esign = -1;
+	    case '+':
+	      state = ex;
+	      continue;
+	    default:
+	      if (isspace (c))
+		{
+		  state = ts;
+		  continue;
+		}
+	      if (isdigit (c))
+		{
+		  exp = c - '0';
+		  state = ex;
+		  continue;
+		}
+	    }
+	  goto bad;
+	case ex:
+	  if (isspace (c))
+	    {
+	      state = ts;
+	      continue;
+	    }
+	  if (isdigit (c))
+	    {
+	      exp *= 10;
+	      exp += c - '0';
+	      continue;
+	    }
+	  goto bad;
+	case ts:
+	  if (isspace (c))
+	    continue;
+	  goto bad;
+	}
+    }
+  *--fp = sign * mant * pow10 (scale + esign * exp);
+  *sp = TRUE;
+  return;
+ bad:
+  *sp = FALSE;
+  return;
+}
+
+#endif
 
 Code (d_to_f)
 {
@@ -178,12 +352,13 @@ Code (f_fetch)
 void
 f_constant_runtime (void)
 {
-  *--fp = *(double *)PFA;
+  *--fp = *(double *)dfaligned ((Cell)PFA);
 }
 
 Code (f_constant)
 {
   header (f_constant_runtime, 0);
+  d_f_align_();
   FCOMMA (*fp++);
 }
 
@@ -273,13 +448,20 @@ Code (f_swap)
   fp [0] = h;
 }
 
+void
+f_variable_runtime (void)
+{
+  *--sp = dfaligned ((Cell)PFA);
+}
+
 Code (f_variable)
 {
-  header (create_runtime, 0);
+  header (f_variable_runtime, 0);
+  d_f_align_();
   FCOMMA (0.);
 }
 
-Code (represent)		/* by Lennart Benshop */
+Code (represent)		/* with help from Lennart Benshop */
 {
   char *p, buf [0x80];
   int u, log, sign;
@@ -311,10 +493,10 @@ Code (represent)		/* by Lennart Benshop */
   sp [0] = TRUE;
 }
 
-
-/*****************************************************************************/
-/* Floating point extension words:					     */
-/*****************************************************************************/
+
+/************************************************************************/
+/* Floating point extension words:					*/
+/************************************************************************/
 
 Code (d_f_align)
 {
@@ -324,8 +506,7 @@ Code (d_f_align)
 
 Code (d_f_aligned)
 {
-  while (!DFALIGNED (sp [0]))
-    ++sp [0];
+  sp [0] = dfaligned (sp [0]);
 }
 
 Code (d_float_plus)
@@ -355,7 +536,7 @@ Code (f_abs)
     *fp = -*fp;
 }
 
-Code (f_e_dot)
+Code (f_e_dot)			/* with help from Lennart Benshop */
 {
   double f = fabs (*fp);
   double h = 0.5 * pow10 (-PRECISION);
