@@ -1,4 +1,4 @@
-@c $Id: dictionary.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+@c $Id: dictionary.texi,v 1.2 1997/04/13 07:22:23 duz Exp $
 
 @node The Dictionary, Compiling, Doing arithmetic, Top
 @chapter The Dictionary
@@ -18,7 +18,7 @@
 
 The ANS has:
 
-@ftable
+@ftable @samp
 @item WORDS ( -- )
 List the definition names in the first word list of the search order.
 The format of the display is implementation-dependent. WORDS may be
@@ -57,7 +57,7 @@ a primitive, defined in the C source.
 
 In @b{pfe} you have also:
 
-@ftable
+@ftable @samp
 @item WWORDS ( '<spaces>pattern' -- )
 parses a space-delimited pattern from the input stream. Only words
 matched by this pattern are listed. Allowed wildcards are @code{?} --

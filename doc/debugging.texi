@@ -1,4 +1,4 @@
-@c $Id: debugging.texi,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $
+@c $Id: debugging.texi,v 1.2 1997/04/13 07:22:23 duz Exp $
 
 @node Debugging, Additional documentation requirements, Using block files, Top
 @chapter Debugging
@@ -110,7 +110,7 @@ On the next line you see the first word to become executed inside
 You see a prompt @samp{>} right of the first displayed word. At this
 prompt you have several options. Choose one by typing one key:
 
-@itemize
+@itemize @bullet
 
 @item
 @samp{Enter}, @samp{x}, @samp{k} or @samp{Arrow down}: The displayed
