@@ -1,4 +1,4 @@
-/* This file is version 0.7.4 of 02-Aug-93 */
+/* This file is version 0.7.4a of 04-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -67,8 +67,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.4"
-#define DATE		"02-Aug-93"
+#define VERSION		"0.7.4a"
+#define DATE		"04-Aug-93"
 
 #ifdef TRUE
 #undef TRUE

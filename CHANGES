@@ -51,7 +51,8 @@ I was able to fix these errors and do the following improvements:
 	- More block-editor help. Pops up after 1 second past ^Q/K/O.
 	- Begun with test-suite. Try 'make test'.
 	- Adapded TODO to new insights.
-
+	a)
+	- fixed local variable bug
 
 If I haven't fixed the bug you've seen, please drop a line to
 

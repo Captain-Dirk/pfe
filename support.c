@@ -1,4 +1,4 @@
-/* This file is version 0.7.4 of 02-Aug-93 */
+/* This file is version 0.7.4a of 04-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -1211,7 +1211,7 @@ find_local (char *nm, int l)
 	char name [32];
 	int i;
 
-	store_asciiz (name, l, name, sizeof name);
+	store_asciiz (nm, l, name, sizeof name);
 	if (sys.lower_case)
 		to_upper (name, l);
 	for (i = 0; i < *sys.locals; i++)
