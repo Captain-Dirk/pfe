@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -42,6 +42,7 @@
 #include <signal.h>
 #include <unistd.h>
 
+#include "syserr.h"
 #include "term.h"
 #include "lined.h"
 #include "forth.h"
@@ -816,13 +817,13 @@ systemf (char *s, ...)		/* issue a system() call after formatting */
 	system_terminal ();
 #ifdef _POSIX_JOB_CONTROL
 {
-	void (*cont) (int) = signal (SIGCONT, SIG_IGN);
-	void (*tstp) (int) = signal (SIGTSTP, SIG_IGN);
+	void (*cont) (int) = Signal (SIGCONT, SIG_IGN);
+	void (*tstp) (int) = Signal (SIGTSTP, SIG_IGN);
 #endif
 	r = system (buf);
 #ifdef _POSIX_JOB_CONTROL
-	signal (SIGCONT, cont);
-	signal (SIGTSTP, tstp);
+	Signal (SIGCONT, cont);
+	Signal (SIGTSTP, tstp);
 }
 #endif
 	interactive_terminal ();
@@ -1590,9 +1591,9 @@ static pcode longjmp_p = longjmp_;
 void
 run_forth (CFA xt)		/* Run a forth word from within C-code. */
 {				/* This is the inner interpreter. */
-	jmp_buf stop;
-	CFA list [3];
 	CFA *saved_ip;
+	CFA list [3];
+	jmp_buf stop;
 
 	list [0] = xt;
 	list [1] = &longjmp_p;

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -38,11 +38,12 @@
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
+#include <signal.h>
 
 #include <unistd.h>
 #include <fcntl.h>
-#ifdef LACKS_TERMIOS
 #include <sys/ioctl.h>
+#ifdef LACKS_TERMIOS
 #include <sys/termio.h>
 #else
 #include <termios.h>
@@ -113,10 +114,8 @@ static char			/* strings for interrogations */
 tccode [][3] =			/* to termcap data base */
 {				/* same oder as enum above!! */
 	"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k0",
-	"kl", "kr", "ku", "kd",
-	"kh", "kH", "kN", "kP",
-	"kb", "kD", "kM", "kI",
-	"kA", "kE", "kL", "kC",
+	"kl", "kr", "ku", "kd",	"kh", "kH", "kN", "kP",
+	"kb", "kD", "kM", "kI",	"kA", "kE", "kL", "kC",
 
 	"cm", "ho",
 	"bc", "le", "nd", "up", "do",
@@ -141,13 +140,11 @@ tccode [][3] =			/* to termcap data base */
 },
 *tc2ekey [MAX_KEY + 1] =	/* version for EKEY */
 {
-	"\001",	"\002",	"\003",	"\004",	"\005",
-	"\006",	"\007",	"\010",	"\011",	"\012",
+	"\000",	"\001",	"\002",	"\003",	"\004",
+	"\005",	"\006",	"\007",	"\010",	"\011",
 
-	"\013",	"\014",	"\015",	"\016",
-	"\017",	"\020",	"\021",	"\022",
-	"\023",	"\024",	"\025",	"\026",
-	"\027",	"\030",	"\031",	"\032"
+	"\020",	"\021",	"\022",	"\023",	"\024",	"\025",	"\026",	"\027",
+	"\030",	"\031",	"\032",	"\033",	"\034",	"\035",	"\036",	"\037",
 };
 
 static int
@@ -187,8 +184,29 @@ query_termcap (void)
 	/* these are defined inside the termcap-library for use by tgoto(): */
 	BC = tcstring [bc];
 	UP = tcstring [up];
+	/* don't remap the backspace key if it sends backspace: */
+	if (strcmp (tcstring [kb], "\b") == 0)
+		tcstring [kb] = NULL;
 	return 1;
 }
+
+void
+show_tc_strings (void)
+{
+	int i;
+	char *p;
+
+	for (i = 0; i < DIM (tccode); i++)
+	{
+		cprintf ("\n\"%s\"=", tccode [i]);
+		if (NULL != (p = tcstring [i]))
+			while (*p)
+				cputc_printable (*p++);
+		else
+			cputs ("undefined");
+	}
+}
+
 
 /* 2. input mode setting, line control and non blocking io */
 
@@ -257,6 +275,27 @@ set_interrupt_key (char ch)
 	return old;
 }
 
+#ifdef TIOCGWINSZ		/* handle change of win size if appropriate */
+
+static void
+winchg_hdl (int sig)
+{
+	struct winsize size;
+
+	Signal (sig, winchg_hdl);
+	if (ioctl (0, TIOCGWINSZ, (char *)&size) >= 0)
+	{
+		xmax = size.ws_col;
+		ymax = size.ws_row;
+	}
+}
+
+#else
+
+#define winchg_hdl(SIG)
+
+#endif
+
 void				/* set the terminal to interactive */
 interactive_terminal (void)
 {
@@ -290,6 +329,7 @@ prepare_terminal (void)		/* call only once at startup */
 	init_tmode ();
 	if (!query_termcap ())
 		return 0;
+	winchg_hdl (SIGWINCH);
 	return 1;
 }
 
@@ -379,8 +419,8 @@ get_remap_key (unsigned char *tcreplace [])
 	for (;;)
 	{
 		keybuf [n++] = getch ();
-		m = 0;
-		for (i = m; i <= MAX_KEY; i++)
+		m = -1;
+		for (i = m; ++i <= MAX_KEY; )
 		{
 			if (!tcstring [i] || !tcreplace [i])
 				continue;
@@ -393,7 +433,7 @@ get_remap_key (unsigned char *tcreplace [])
 				else
 					m = i;
 		}
-		if (m == 0)
+		if (m < 0)
 		{
 			keybuf [n] = '\0';
 			keyptr = keybuf;

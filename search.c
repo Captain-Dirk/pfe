@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -52,7 +52,7 @@ Code (get_order)
 	Wordl **p, **q;
 	Cell n = 0;
 
-	for (p = sys.context; p <= &sys.only; p++)
+	for (p = sys.context; p < &sys.context [ORDER_LEN]; p++)
 	{
 		if (!*p) continue;
 		for (q = sys.context; *q != *p; q++);
@@ -89,7 +89,9 @@ Code (set_order)
 {
 	Cell i, n = *sp++;
 
-	if (n > ORDER_LEN)
+	if (n == -1)	/* minimum search order */
+		n = 0;	/* equals cleared search order */
+	if ((uCell)n > ORDER_LEN)
 		throw (THROW_SEARCH_OVER);
 	for (i = 0; i < n; i++)
 		sys.context [i] = (Wordl *)*sp++;
@@ -132,6 +134,8 @@ Code (order)
 		Wordl *w = (Wordl *)sp [i];
 		dot_name (to_name (BODY_FROM (w)));
 	}
+	dot_name (to_name (BODY_FROM (sys.only)));
+	dot_name (to_name (BODY_FROM (sys.current)));
 	sp += n;
 }
 

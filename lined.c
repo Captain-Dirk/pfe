@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -307,10 +307,10 @@ lined (struct lined *l, char *dflt)
 			break;
 		case EKEY_kI:
 		case 'V'-'@':
-			l->overtype ^= 1;
+			l->overtype = !l->overtype;
 			continue;
 		case 'C'-'@':
-			l->caps ^= 1;
+			l->caps = !l->caps;
 			continue;
 		case EKEY_ku:
 		case 'E'-'@':

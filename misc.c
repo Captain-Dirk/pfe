@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -458,6 +458,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 /* these are defined in the driver term.c. */
 /* They are renamed here to satisfy the macro CO(char *, pcode) */
 
+#define termcap_		show_tc_strings
 #define	cls_			clrscr
 #define	clreol_			clreol
 #define	home_			home
@@ -752,6 +753,7 @@ LISTWORDS (misc) =
 /* more advanced screen control */
 	SC ("XMAX",		xmax),
 	SC ("YMAX",		ymax),
+	CO ("TERMCAP",		termcap),
 	CO ("?XY",		question_xy),
 	CO ("CLS",		cls),
 	CO ("CLREOL",		clreol),

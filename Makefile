@@ -4,8 +4,6 @@
 # (duz 11Aug93)
 #==============================================================================
 
-VERSION =	0.8.7
-DATE =		16-Sep-93
 NAME =		pfe
 
 #==============================================================================
@@ -126,9 +124,6 @@ OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
 
 HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
 		compiler.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
-
-OTHER =		COPYING.LIB README INSTALL CHANGES TODO LIES.MICH pfe.1 \
-		library.4 test.4 test benchmark.blk fakemake Makefile.dist
 
 $(NAME):	$(OBJECTS)
 		$(CC) $(LDFLAGS) -o $(NAME) $(OBJECTS) $(LIBS)

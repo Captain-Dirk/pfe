@@ -2,6 +2,9 @@
 \ library.4 ---	several system extensions, that are more easyly done in Forth.
 \		Feel free to add your good ideas to this file!
 \
+\ This file is not dpANS-Forth!
+\ One of it's uses is "au contraire" to demonstrate pfe internals.
+\
 \ (duz 17Aug93)
 \
 
@@ -9,15 +12,46 @@
 \ more on blocks and loading
 \ =============================================================================
 
-: +THRU		\ first last --- \ dito, relative block numbers
+: +LOAD		\ n --- \ load screen relative
+		BLK @ + LOAD ;
+
+: +THRU		\ first last --- \ like THRU, relative block numbers
 		SWAP BLK @ + SWAP BLK @ + THRU ;
 
-\ I want to define things like INDEX here when I find the time (duz).
+: INDEX		\ first last --- \ show first lines of block range
+		START?CR
+		1+ SWAP DO  ?CR I 3 .R SPACE  I BLOCK 64 TYPE
+		LOOP SPACE ;
 
+: #BLOCKS	\ --- u \ number of blocks in current block file
+		BLOCK-FILE FILE-SIZE ?FILE  1024 UM/MOD NIP ;
+
+: QX		\ --- \ show first lines partially of every block in file
+		CR START?CR
+		#BLOCKS 0 DO
+			OUT @ 20 + XMAX >= IF ?CR THEN
+			I 3 .R SPACE  I BLOCK 16 TYPE
+		LOOP SPACE ;
 
 \ =============================================================================
 \ more on search order
 \ =============================================================================
 
-: SET-WORDLIST	\ wid --- \ adds the given word list to the search order
-		>R GET-ORDER R> SWAP 1+ SET-ORDER ;
+: SET-CONTEXT	\ wid --- \ adds the given word list to the search order
+		ALSO CONTEXT ! ;
+		\ Kevin's idea is dpANS compatible:
+		\ >R GET-ORDER R> SWAP 1+ SET-ORDER ;
+
+\ =============================================================================
+\ F83-like DEFER and IS for vectorized execution
+\ =============================================================================
+
+: CRASH		TRUE ABORT" uninitialized DEFER called" ;
+
+: DEFER		\ "word" --- \ yes you can do CONSTANT ... DOES> in pfe:
+		['] CRASH CONSTANT DOES> PERFORM ;		
+
+: IS		\ xt --- \ store in PFA of following word
+			 \ which should be defined by DEFER...
+		POSTPONE TO ; IMMEDIATE
+

@@ -169,6 +169,16 @@ a)
 		nroff -t -man pfe.1 | more
 	- changed INSTALL, system specific hints for SGI and HP
 
+0.8.7 -- 0.8.8
+
+	- Made aware of changing window size when running in an xterm.
+	- Added file `termcap.linux-xterm'
+		with a modified termcap-entry for xterm under Linux.
+	- Modified the return codes of EKEY.
+	- `ORDER' shows the `CURRENT' vocabulary too.
+	- GET-ORDER doesn't report the `ONLY' word list occuring
+		at the last position in the search order any more.
+	- Added a few words to `library.4'.
 
 If I haven't fixed the bug you've seen, please drop a line to
 
@@ -188,7 +198,5 @@ but I haven't had the time yet:
 		lauched with a system()-call from inside pfe, something
 		strange happens (on Linux), on AIX you can't suspend that
 		editor at all. Any hint is appreciated!
-	- Using it in an xterm on Linux Backspace doesn't work.
-	  On the AIX 3.2 machine it's ok. So this might be a Linux problem?
 
 Thanks for your patience. -- Dirk Zoller

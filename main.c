@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -106,7 +106,7 @@ init_accept_lined (void)
 	accept_lined.history_max = memsiz.history;
 	accept_lined.complete = complete_dictionary;
 	accept_lined.executes = exec;
-	accept_lined.caps = option.capson;
+	accept_lined.caps = option.capson != 0;
 }
 
 /* Initialisierungen ====================================================== */
@@ -177,10 +177,10 @@ howto (void)
 {
 	fprintf (stderr, "%s\n%s\n"
 		"Usage: %s [-bcdefhklrsv] [file]\n"
-		"  -bFILE"	"\tuse FILE as block device\n"
+		"  -b FILE"	"\tuse FILE as block device\n"
 		"  -c\t"	"\tturn on CAPS lock [%s]\n"
-		"  -dFILE"	"\treload dictionary from FILE\n"
-		"  -eNAME"	"\tNAME of preferred editor [%s]\n"
+		"  -d FILE"	"\treload dictionary from FILE\n"
+		"  -e NAME"	"\tNAME of preferred editor [%s]\n"
 		"  -fN\t"	"\tmaximum N simultaneously open files [%lu]\n"
 		"  -h\t"	"\tdisplay this message and exit\n"
 		"  -kSIZE"	"\tSIZE of system in KBytes [%luK]\n"
@@ -213,7 +213,7 @@ abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
 {				/* you can recover from in your system. */
 	char *s;
 
-	signal (sig, abort_on_sig);
+	Signal (sig, abort_on_sig);
 	switch (sig)
 	{
 	default:	s = sigmsg (sig);
@@ -244,8 +244,8 @@ sigtstp_hdl (int sig)
 static void
 sigcont_hdl (int sig)
 {
-	signal (SIGCONT, sigcont_hdl);
-	signal (SIGTSTP, sigtstp_hdl);
+	Signal (SIGCONT, sigcont_hdl);
+	Signal (SIGTSTP, sigtstp_hdl);
 	interactive_terminal ();
 }
 #endif
@@ -260,14 +260,14 @@ install_signal_handlers (void)
 
 	for (i = 0; i < DIM (sigs_to_ignore); i++)
 		if (sigs_to_ignore [i])
-			signal (sigs_to_ignore [i], SIG_IGN);
+			Signal (sigs_to_ignore [i], SIG_IGN);
 	for (i = 0; i < DIM (sigs_to_abort); i++)
-		signal (sigs_to_abort [i], abort_on_sig);
+		Signal (sigs_to_abort [i], abort_on_sig);
 	for (i = 0; i < DIM (sigs_to_quit); i++)
-		signal (sigs_to_quit [i], graceful_exit);
+		Signal (sigs_to_quit [i], graceful_exit);
 #	ifdef _POSIX_JOB_CONTROL
-	signal (SIGCONT, sigcont_hdl);
-	signal (SIGTSTP, sigtstp_hdl);
+	Signal (SIGCONT, sigcont_hdl);
+	Signal (SIGTSTP, sigtstp_hdl);
 #	endif
 }
 
@@ -284,19 +284,19 @@ main (int argc, char *argv [])
 		switch (*++t)
 		{
 		case 'b':
-			option.blkfile = ++t;
+			option.blkfile = *++t ? t : (argc--, *++argv);
 			break;
 		case 'c':
 			option.capson = *++t != '-';
 			break;
 		case 'd':
-			option.binfile = ++t;
+			option.binfile = *++t ? t : (argc--, *++argv);
 			break;
 		case 'D':
 			option.debug = *++t != '-';
 			break;
 		case 'e':
-			option.editor = ++t;
+			option.editor = *++t ? t : (argc--, *++argv);
 			break;
 		case 'f':
 			option.max_files = atoi (++t);

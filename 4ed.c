@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -40,10 +40,11 @@
 #include <signal.h>
 #include <unistd.h>		/* alarm() */
 
-#include "support.h"
+#include "syserr.h"
 #include "term.h"
 #include "lined.h"
 #include "forth.h"
+#include "support.h"
 
 
 typedef char line [64];
@@ -482,6 +483,7 @@ show_all (void)
 	show_options ();
 	show_screen ();
 	show_line_stack ();
+	displayed_help = NULL;
 	show_bottom_help (DIM (primary_help), primary_help);
 }
 
@@ -934,7 +936,7 @@ static int sub_help_len;
 static void
 show_sub_help (int sig)
 {
-	signal (SIGALRM, SIG_IGN);
+	Signal (SIGALRM, SIG_IGN);
 	show_bottom_help (sub_help_len, sub_help);
 	setcursor (row, col);
 }
@@ -947,12 +949,12 @@ submenu (char key, int n, struct helpline *h)
 	{
 		sub_help_len = n;
 		sub_help = h;
-		signal (SIGALRM, show_sub_help);
+		Signal (SIGALRM, show_sub_help);
 		alarm (1);
 	}
 	else
 	{
-		signal (SIGALRM, SIG_IGN);
+		Signal (SIGALRM, SIG_IGN);
 		show_bottom_help (DIM (primary_help), primary_help);
 	}
 	setcursor (row, col);
@@ -1266,6 +1268,7 @@ alloc_bufs (int ls, int bs)
 
 static void (*saved_sigtstp_hdl)(int);
 static void (*saved_sigcont_hdl)(int);
+
 jmp_buf after_stop;
 
 static void
@@ -1279,11 +1282,23 @@ sigtstp_hdl (int sig)
 static void
 sigcont_hdl (int sig)
 {
-	signal (SIGCONT, sigcont_hdl);
-	signal (SIGTSTP, sigtstp_hdl);
+	Signal (SIGCONT, sigcont_hdl);
+	Signal (SIGTSTP, sigtstp_hdl);
 	interactive_terminal ();
 	set_interrupt_key (0);
 	longjmp (after_stop, 1);
+}
+#endif
+
+#if defined (SA_RESTART) || defined (SA_INTERRUPT)
+
+static void (*saved_sigwinch_hdl)(int);
+
+static void
+sigwinch_hdl (int sig)
+{
+	Signal (sig, sigwinch_hdl);
+	show_all ();
 }
 #endif
 
@@ -1291,7 +1306,7 @@ void
 edit (int n, int r, int c)
 {
 	char *logn;
-	char intkey = set_interrupt_key (0);
+	volatile char intkey = set_interrupt_key (0);
 
 	logn = getenv ("LOGNAME");
 	strncpy (log_name, logn ? logn : LOGNAME, sizeof log_name);
@@ -1312,9 +1327,12 @@ edit (int n, int r, int c)
 	row = r;
 	col = c;
 #ifdef _POSIX_JOB_CONTROL
-	saved_sigtstp_hdl = signal (SIGTSTP, sigtstp_hdl);
-	saved_sigcont_hdl = signal (SIGCONT, sigcont_hdl);
+	saved_sigtstp_hdl = Signal (SIGTSTP, sigtstp_hdl);
+	saved_sigcont_hdl = Signal (SIGCONT, sigcont_hdl);
 	setjmp (after_stop);
+#endif
+#if defined (SA_RESTART) || defined (SA_INTERRUPT)
+	saved_sigwinch_hdl = Signal (SIGWINCH, sigwinch_hdl);
 #endif
 	displayed_help = NULL;
 	show_all ();
@@ -1333,7 +1351,10 @@ edit (int n, int r, int c)
 	free_bufs ();
 	set_interrupt_key (intkey);
 #ifdef _POSIX_JOB_CONTROL
-	signal (SIGTSTP, saved_sigtstp_hdl);
-	signal (SIGCONT, saved_sigcont_hdl);
+	Signal (SIGTSTP, saved_sigtstp_hdl);
+	Signal (SIGCONT, saved_sigcont_hdl);
+#endif
+#if defined (SA_RESTART) || defined (SA_INTERRUPT)
+	Signal (SIGWINCH, saved_sigwinch_hdl);
 #endif
 }

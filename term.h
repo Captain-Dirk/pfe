@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -34,7 +34,7 @@ extern int xmax, ymax;
 
 enum ekey_codes
 {
-	EKEY_k1 = 0x101,	/* function keys F1 through F10 */
+	EKEY_k1 = 0x100,	/* function keys F1 through F10 */
 	EKEY_k2,
 	EKEY_k3,
 	EKEY_k4,
@@ -45,18 +45,22 @@ enum ekey_codes
 	EKEY_k9,
 	EKEY_k0,
 
-	EKEY_kl,		/* arrow key left */
+	/* "kl", "kr", "ku", "kd" */
+	EKEY_kl = 0x110,	/* arrow key left */
 	EKEY_kr,		/* arrow key right */
 	EKEY_ku,		/* arrow key up */
 	EKEY_kd,		/* arrow key down */
+	/* "kh", "kH", "kN", "kP" */
 	EKEY_kh,		/* home key */
 	EKEY_kH,		/* home down key */
 	EKEY_kN,		/* next page key */
 	EKEY_kP,		/* previous page key */
+	/* "kb", "kD", "kM", "kI" */
 	EKEY_kb,		/* backspace key */
 	EKEY_kD,		/* delete character key */
 	EKEY_kM,		/* exit insert mode key */
 	EKEY_kI,		/* insert character key */
+	/* "kA", "kE", "kL", "kC" */
 	EKEY_kA,		/* insert line key */
 	EKEY_kE,		/* clear to end of line key */
 	EKEY_kL,		/* delete line key */
@@ -64,6 +68,8 @@ enum ekey_codes
 };
 
 int set_interrupt_key (char ch);
+
+void show_tc_strings (void);
 
 void interactive_terminal (void);
 void system_terminal (void);

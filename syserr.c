@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.7 of 16-Sep-93
+ * This file is version 0.8.8 of 21-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -107,4 +107,32 @@ graceful_exit (int sig)
 	else
 		fprintf (stderr, "\n\nSignal %d received, terminated.\n", sig);
 	exit (1);
+}
+
+/* reliable signal() based on sigaction() ================================== */
+/* this function is taken from W.R.Stevens, Advanced Programming in UNIX === */
+
+Sigfunc
+Signal (int signo, Sigfunc func)
+{
+	struct sigaction act, oact;
+
+	act.sa_handler = func;
+	sigemptyset (&act.sa_mask);
+	act.sa_flags = 0;
+	if (signo == SIGALRM)
+	{
+#	ifdef SA_INTERRUPT
+		act.sa_flags |= SA_INTERRUPT;	/* SunOS */
+#	endif
+	}
+	else
+	{
+#	ifdef SA_RESTART
+		act.sa_flags |= SA_RESTART;	/* SVR4, 4.3+BSD */
+#	endif
+	}
+	if (sigaction (signo, &act, &oact) < 0)
+		return SIG_ERR;
+	return oact.sa_handler;
 }
