@@ -21,7 +21,7 @@ I was able to fix these errors and do the following improvements:
 	- fixed FCONSTANT
 	- file access word set completed
 	- POCKET (-- addr u) added for interactive use of S"
-	- USING and EDITOR deal with read-only files now
+	- USING and EDIT deal with read-only files now
 		hint: Do EMPTY-BUFFERS if you accidentally UPDATEd
 		a block in a readonly file.
 	- EKEY reworked, now returns a distinct code for every key
@@ -29,4 +29,17 @@ I was able to fix these errors and do the following improvements:
 	- better naming of several structure members
 	- history function for commandline is on the way
 
-	- UNTIL now immediate
+0.7.2 -- 0.7.3
+
+	- UNTIL now really immediate.
+	- Block editor: find and replace fixed.
+	- Block editor: stamps changed screens now with LOGNAME
+	  and date/time. Turn feature on/off with ^OS.
+	- Commandline allows recall of one command with ^E now.
+	- Variable LOWER-CASE added. If 0<> "dup" finds "DUP".
+	- Command line option -l defaults LOWER-CASE to TRUE.
+	- ^C at the command line toggles CAPS-mode: lower and
+	  upper case characters are exchanged.
+	  This is for us europeans, where silly standards
+	  govern the behaviour of the caps-lock key.
+	- ^OC in the block editor toggles similar CAPS mode

@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -161,6 +161,7 @@ struct sysvar			/* all FORTH system variables */
 	char	*tib;		/* points to TIB or to EVALUATED string */
 	uCell	ntib;		/* length of string in TIB */
 	uCell	in;		/* input parsing position */
+	Flag	lower_case;	/* do toupper() before dictionary search */
 	Input *	saved_input;	/* links to chain of saved inputs */
 	Except *catch;		/* links to chain of CATCHed words */
 	uCell	span;		/* char count of last EXPECT */
@@ -168,7 +169,7 @@ struct sysvar			/* all FORTH system variables */
 	Cell	out;		/* current output column on screen */
 	Cell	state;		/* interpreting (0) or compiling (-1) */
 	Cell	*locals;	/* number of locals in current def. */
-	char	(*local) [32];	/* number of locals in current def. */
+	char	(*local) [32];	/* names of locals in current def. */
 	Cell *	csp;		/* compiler security, saves sp here */
 	uCell	base;		/* of number i/o conversion */
 	Cell	dpl;		/* position of input decimal point */

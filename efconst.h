@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -59,15 +59,16 @@
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
 #define LD_THREADS	4	/* 2^n is number of threads in words list */
 #define EDITOR_IS	"emacs"	/* preferred editor for text files */
+#define LOWER_CASE	1	/* allow "dup" to match "DUP" */
 
-#define LOGNAME		"duz"	/* if your machine has no env-variable */
+#define LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define ED_TABW		4	/* width of tab steps in block editor */
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.2"
-#define DATE		"29-Jul-93"
+#define VERSION		"0.7.3"
+#define DATE		"30-Jul-93"
 
 #ifdef TRUE
 #undef TRUE

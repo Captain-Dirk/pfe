@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -63,15 +63,29 @@ static blck
 	*blkstk, *blktop, *blksp;
 
 static int
-	row, col,		/* cursor position */
+	row, col;		/* cursor position */
+static char
 	overtype = 0,		/* mode flags */
+	caps = 1,
+	stamp_changed = 1,
 	was_replacing = 0,
 	readonly;
 static char
-	search_str [32] = "",
-	replace_str [32] = "";
-static char
+	search_str [32] = "",	search_history [512],
+	replace_str [32] = "",	replace_history [512],
 	logname [16];		/* for stamp to screen */
+
+static struct lined
+search_lined =
+{
+	search_str,	sizeof search_str,
+	search_history,	sizeof search_history
+},
+replace_lined =
+{
+	replace_str,	sizeof replace_str,
+	replace_history, sizeof replace_history
+};
 
 #define setcursor(R,C)	gotoxy ((C) + 16, (R))
 
@@ -115,6 +129,23 @@ scr_copy (int dst, int src)
 	save_buffers_();
 }
 
+static void
+stamp_screen (void)
+{
+	time_t t;
+	struct tm *tm;
+	char stamp [65];
+	int n;
+
+	time (&t);
+	tm = localtime (&t);
+	n = 64 - 3 - strlen (logname) - 6 - 9;
+	sprintf (stamp, "\\ %*.*s %s %02d:%02d %02d/%02d/%02d",
+		 n, n, &buf [0][2], logname, tm->tm_hour, tm->tm_min,
+		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
+	memcpy (buf [0], stamp, sizeof buf [0]);
+}
+
 
 static void
 writebuf (void)
@@ -123,6 +154,8 @@ writebuf (void)
 
 	if (sys.scr != NOBLK && scr_changed ())
 	{
+		if (stamp_changed)
+			stamp_screen ();
 		blk = (line *)buffer (sys.scr, &dummy);
 		memcpy (blk, buf, sizeof (blck));
 		update_();
@@ -208,7 +241,8 @@ show_help (int row, int col, int n, struct helpline *h)
 	}
 }
 
-struct helpline primary_help [] =
+static struct helpline
+primary_help [] =
 {
 	{  0,  0, "CURSOR MOVE" },
 	{  1,  1, "^E up" },
@@ -222,6 +256,7 @@ struct helpline primary_help [] =
 	{  1, 21, "^W char" },
 	{  2, 21, "^N line" },
 	{  3, 21, "^P quotes ctl" },
+	{  4, 21, "^V toggle overtype" },
 
 	{  0, 40, "DELETE" },
 	{  1, 41, "^H char left" },
@@ -238,9 +273,8 @@ struct helpline primary_help [] =
 	{  5, 61, "^Q... more" },
 	{  6, 61, "^K... more" },
 	{  7, 61, "^U exit editor" },
-};
-
-struct helpline ctrl_q_help [] =
+},
+ctrl_q_help [] =
 {
 	{  0,  0, "cursor move:" },
 	{  1,  1, "E top of block" },
@@ -257,9 +291,8 @@ struct helpline ctrl_q_help [] =
 	{  0, 60, "screen change:" },
 	{  1, 61, "R first" },
 	{  2, 61, "C last" },
-};
-
-struct helpline ctrl_k_help [] =
+},
+ctrl_k_help [] =
 {
 	{  0,  0, "line stack:" },
 	{  1,  1, "X push line" },
@@ -369,6 +402,17 @@ show_snr (void)
 }
 
 static void
+show_options (void)
+{
+	setcursor (12, -15);
+	cprintf ("%c %c %c %c",
+		 caps ? 'C' : ' ',
+		 overtype ? 'O' : 'I',
+		 was_replacing ? 'R' : 'F',
+		 stamp_changed ? 'S' : ' ');
+}
+
+static void
 show_line_stack (void)
 {
 	char buf [65];
@@ -417,6 +461,7 @@ show_all (void)
 	clrscr ();
 	show_frame ();
 	show_snr ();
+	show_options ();
 	show_screen ();
 	show_line_stack ();
 	show_bottom_help (DIM (primary_help), primary_help);
@@ -433,21 +478,18 @@ show_ctl (char c)
 }
 
 static int
-prompt_for (char *prompt, char *p, int n)
+prompt_for (char *prompt, struct lined *l)
 {
-	struct lined l;
-
-	ZERO (l);
-	l.string = p;
-	l.length = n;
 	setcursor (16, -16);
 	reverse ();
-	cprintf ("%15s[%*s]%*s", prompt, n, "", 62 - n, "");
+	cprintf ("%15s[%*s]%*s", prompt,
+		 l->max_length, "",
+		 80 - 17 - l->max_length, "");
 	setcursor (16, 0);
-	lined (&l);
+	lined (l);
 	normal ();
 	show_line_stack ();
-	return l.length;
+	return l->length;
 }
 
 static int
@@ -475,7 +517,7 @@ insertc (char c)
 {
 	char *p = &buf [row][col], *q;
 
-	for (q = ptreol (row); q >= p; q--)
+	for (q = ptreol (row) - 1; q >= p; q--)
 		1 [q] = 0 [q];
 	*p = c;
 }
@@ -583,23 +625,6 @@ deletew (void)
 		while (n && *p == ' ')
 			deletec (), n--;
 	}
-}
-
-static void
-stamp_screen (void)
-{
-	time_t t;
-	struct tm *tm;
-	char stamp [65];
-	int n;
-
-	time (&t);
-	tm = localtime (&t);
-	n = 64 - 3 - strlen (logname) - 6 - 9;
-	sprintf (stamp, "\\ %*.*s %s %02d:%02d %02d/%02d/%02d",
-		 n, n, &buf [0][2], logname, tm->tm_hour, tm->tm_min,
-		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
-	memcpy (buf [0], stamp, sizeof buf [0]);
 }
 
 static void
@@ -809,7 +834,7 @@ search_string (int prompt)
 	l = strlen (search_str);
 	if (prompt || l == 0)
 	{
-		l = prompt_for ("Search: ", search_str, sizeof search_str);
+		l = prompt_for ("Search: ", &search_lined);
 		show_snr ();
 	}
 	if (l == 0)
@@ -848,7 +873,7 @@ replace_string (int prompt)
 	lr = strlen (replace_str);
 	if (prompt || lr == 0)
 	{
-		lr = prompt_for ("Replace: ", replace_str, sizeof replace_str);
+		lr = prompt_for ("Replace: ", &replace_lined);
 		show_snr ();
 	}
 	if (lr == 0)
@@ -902,8 +927,7 @@ do_ctlQ (void)
 		show_screen ();
 		break;
 	case 'L':
-		memcpy (buf, blk, sizeof (blck));
-		show_all_lines (0);
+		show_all ();
 		break;
 	case 'R':
 		changescr (0);
@@ -917,11 +941,13 @@ do_ctlQ (void)
 		if (!search_string (1))
 			bell ();
 		was_replacing = 0;
+		show_options ();
 		break;
 	case 'A':
 		if (!replace_string (1))
 			bell ();
 		was_replacing = 1;
+		show_options ();
 		break;
 	}
 	show_ctl (0);
@@ -973,6 +999,29 @@ do_ctlK (void)
 	show_ctl (0);
 }
 
+static void
+do_ctlO (void)
+{
+	show_ctl ('O');
+	switch (getckey ())
+	{
+	default:
+		bell ();
+	case ' ':
+	case '\033':
+		break;
+	case 'C':
+		caps ^= 1;
+		show_options ();
+		break;
+	case 'S':
+		stamp_changed ^= 1;
+		show_options ();
+		break;
+	}
+	show_ctl (0);
+}
+
 static int
 do_key (char c)
 /* interpretiert Zeichen erster Stufe */
@@ -985,11 +1034,22 @@ do_key (char c)
 	case 'K'-'@':
 		do_ctlK ();
 		break;
+	case 'O'-'@':
+		do_ctlO ();
+		break;
 	case 'P'-'@':
 		c = getch ();
 	default:
-		insertc (c);
-		show_line (row, col);
+		if (overtype)
+		{
+			buf [row][col] = c;
+			cputc (c);
+		}
+		else
+		{
+			insertc (c);
+			show_line (row, col);
+		}
 	case 'D'-'@':
 		if (++col >= 64)
 		{
@@ -1047,6 +1107,10 @@ do_key (char c)
 	case 'Z'-'@':
 		memset (buf, ' ', sizeof (blck));
 		show_screen ();
+		break;
+	case 'V'-'@':
+		overtype ^= 1;
+		show_options ();
 		break;
 	case 'L'-'@':
 		if (!(was_replacing ? replace_string : search_string) (0))
@@ -1122,9 +1186,14 @@ edit (int n, int r, int c)
 	show_all ();
 	for (;;)
 	{
+		int key;
+
 		show_status ();
 		setcursor (row, col);
-		if (do_key (getwskey ()))
+		key = getwskey ();
+		if (caps)
+			key = caps_key (key);
+		if (do_key (key))
 			break;
 	}
 	free_bufs ();

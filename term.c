@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -460,6 +460,18 @@ int
 getekey (void)
 {
 	return get_remap_key (tc2ekey);
+}
+
+int
+caps_key (int key)
+{
+	if (key >= 0x100)
+		return key;
+	if (islower (key))
+		return toupper (key);
+	if (isupper (key))
+		return tolower (key);
+	return key;
 }
 
 

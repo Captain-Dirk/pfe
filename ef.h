@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -92,6 +92,7 @@ extern struct options
 	int	verbose:1,
 		quiet:1,
 		noterm:1,
+		lower:1,
 		debug:1;
 	uCell	total_size;
 	uCell	stack_size;

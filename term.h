@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -63,6 +63,7 @@ int keypressed (void);
 int getch (void);
 int getwskey (void);
 int getekey (void);
+int caps_key (int key);
 
 void _cputc (int c);
 void cputc (char c);

@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -345,6 +345,13 @@ pcode compile_table [] =	/* This table fakes the cfa's of words */
 /*****************************************************************************/
 /* strings								     */
 /*****************************************************************************/
+
+void
+to_upper (char *p, int n)
+{
+	while (--n >= 0)
+		*p = toupper (*p), p++;
+}
 
 char *
 search (char *p1, int u1, char *p2, int u2)
@@ -1167,15 +1174,18 @@ word (char del)
 /* dictionary and words lists						     */
 /*****************************************************************************/
 
+
 /* locals */
 
 int
-find_local (char *name, int len)
+find_local (char *nm, int l)
 {
-	char buf [32];
+	char name [32];
 	int i;
 
-	store_asciiz (name, len, buf, sizeof buf);
+	store_asciiz (name, l, name, sizeof name);
+	if (sys.lower_case)
+		to_upper (name, l);
 	for (i = 0; i < *sys.locals; i++)
 		if (strcmp (name, sys.local [i]) == 0)
 			return *sys.locals - i + 1;
@@ -1183,26 +1193,27 @@ find_local (char *name, int len)
 }
 
 void
-new_local (char *name, int len)
+new_local (char *nm, int l)
 {
-	char buf [32];
-
+	char name [32];		/* save nm from HERE while compiling */
+				/* locals_bar_execution_() */
 	question_comp_();
-	if (len == 0)
+	if (l == 0)
 		return;
-	if (len > 31)
+	if (l > 31)
 		throw (THROW_NAME_TOO_LONG);
+	memcpy (name, nm, l);
+	if (sys.lower_case)
+		to_upper (name, l);
 	if (sys.locals == NULL)
 	{
-		strncpy (buf, name, len);
-		name = buf;
 		COMPILE (locals_bar);
 		sys.locals = (Cell *)sys.dp;
 		COMMA (0);
 	}
-	if (find_local (name, len))
+	if (find_local (name, l))
 		throw (THROW_INVALID_NAME);
-	store_asciiz (name, len, sys.local [(*sys.locals)++], 32);
+	store_asciiz (name, l, sys.local [(*sys.locals)++], 32);
 }
 
 static int
@@ -1291,9 +1302,14 @@ latest (void)
 static char *
 search_thread (char *nm, int l, char *t)
 {
+	char name [32];
+
+	memcpy (name, nm, l);
+	if (sys.lower_case)
+		to_upper (name, l);
 	while (t)
 	{
-		if ((*t & 0x3F) == l && strncmp (nm, t + 1, l) == 0)
+		if ((*t & 0x3F) == l && strncmp (name, t + 1, l) == 0)
 			break;
 		t = *name_to_link (t);
 	}
@@ -1392,6 +1408,8 @@ make_head (char *name, int count, char flags, Wordl *wid)
 	if (find (name, count))
 		outf ("\"%.*s\" is redefined\n", count, name);
 	nf = alloc_string (name, count);
+	if (sys.lower_case)
+		to_upper (nf + 1, *(Byte *)nf);
 	*nf |= 0x80 | flags;
 	hc = wl_hash (name, count);
 	h = (Head *)sys.dp;

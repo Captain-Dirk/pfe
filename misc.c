@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -682,6 +682,7 @@ LISTWORDS (misc) =
 	SV ("R0",		sys.r0),
 	SV ("F0",		sys.f0),
 	CO ("RP@",		r_p_fetch),
+	SV ("LOWER-CASE",	sys.lower_case),
 	CO ("FLIT",		f_literal_execution),
 	CO ("POCKET",		pocket),
 	OC ("WSIZE",		sizeof (Cell)),

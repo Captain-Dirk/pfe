@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -152,10 +152,15 @@ lined (struct lined *l)
 	C = 0;
 	for (L = 0; L < MAX; )
 	{
-		switch (c = getekey ())
+		c = getekey ();
+		if (l->caps)
+			c = caps_key (c);
+		switch (c)
 		{
 		case 'P'-'@':
 			c = getch ();
+			if (l->caps)
+				c = caps_key (c);
 		default:
 			if (c >= 0x100)	/* unsupported function key */
 			{
@@ -180,7 +185,7 @@ lined (struct lined *l)
 		case '\t':
 			if (C < L)
 				do ++C, goright ();
-				while (C < L && C % 8 != 0);
+			while (C < L && C % 8 != 0);
 			break;
 		case 'D'-'@':
 		case EKEY_kr:
@@ -243,13 +248,22 @@ lined (struct lined *l)
 		case 'V'-'@':
 			l->overtype ^= 1;
 			break;
+		case 'C'-'@':
+			l->caps ^= 1;
+			break;
 		case EKEY_ku:
 		case 'E'-'@':
-			back_history (l);
+			if (H)
+				back_history (l);
+			else
+				bell ();
 			break;
 		case EKEY_kd:
 		case 'X'-'@':
-			fwd_history (l);
+			if (H)
+				fwd_history (l);
+			else
+				bell ();
 			break;
 		case EKEY_kh:
 			left (C);
@@ -282,7 +296,7 @@ lined (struct lined *l)
 		}
 	}
  end:	P [L] = '\0';
-	if (L > 0)
+	if (H && L > 0)
 		put_history_string (l, P);
 	memcpy (b, P, L + 1);	/* copy scratchpad to output string */
 	P = b;			/* restore pointer to original area */

@@ -1,4 +1,4 @@
-/* This file is version 0.7.2 of 29-Jul-93 */
+/* This file is version 0.7.3 of 30-Jul-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -73,6 +73,7 @@ struct options option =		/* initialized with defaults */
 	0,			/* verbose */
 	0,			/* quiet */
 	0,			/* debug */
+	LOWER_CASE,		/* lower */
 	0,			/* noterm */
 	TOTAL_SIZE,		/* total_size of system in bytes */
 	STACK_SIZE		/* stack size in cells */
@@ -145,6 +146,7 @@ init0 (void)
 	sys.base = 10;
 	sys.dpl = -1;
 	sys.fprec = 6;
+	sys.lower_case = option.lower;
 	sys.dp = membot.pfa;
 	sys.tib = membot.tib;
 	sys.local = (char (*) [32])membot.stack;
@@ -186,6 +188,7 @@ howto (char *myname)
 		"  -fN\t"	"\tmaximum N simultaneously open files [%d]\n"
 		"  -h\t"	"\tdisplay this message and exit\n"
 		"  -kSIZE"	"\tsize of system in KBytes [%dK]\n"
+		"  -l\t"	"\tallow input of lower case words [%s]\n"
 		"  -rSIZE"	"\tsize of return stack in cells [%d]\n"
 		"  -sSIZE"	"\tsize of stack in cells [%d]\n"
 		"  -v\t"	"\tverbose\n"
@@ -194,6 +197,7 @@ howto (char *myname)
 		option.editor,
 		option.max_files,
 		option.total_size >> 10,
+		option.lower ? "ON" : "OFF",
 		option.ret_stack_size,
 		option.stack_size);
 	exit (1);
@@ -213,7 +217,7 @@ main (int argc, char *argv [])
 			option.blkfile = ++t;
 			break;
 		case 'd':
-			option.debug = 1;
+			option.debug = *++t != '-';
 			break;
 		case 'e':
 			option.editor = ++t;
@@ -227,8 +231,11 @@ main (int argc, char *argv [])
 		case 'k':
 			option.total_size = atoi (++t) << 10;
 			break;
+		case 'l':
+			option.lower = *++t != '-';
+			break;
 		case 'q':
-			option.quiet = 1;
+			option.quiet = *++t != '-';
 			break;
 		case 'r':
 			option.ret_stack_size = atoi (++t);
@@ -237,7 +244,7 @@ main (int argc, char *argv [])
 			option.stack_size = atoi (++t);
 			break;
 		case 'v':
-			option.verbose = 1;
+			option.verbose = *++t != '-';
 			break;
 		}
 	}
