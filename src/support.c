@@ -2,7 +2,7 @@
  * support.c ---	Subroutines for the Forth-System.
  * (duz 09Jul93)
  *
- * $Id: support.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: support.c,v 1.2 1997/04/13 18:42:43 duz Exp $
  */
 
 #include "forth.h"
@@ -1205,12 +1205,12 @@ can_write (File *fid)
 int
 read_file (void *p, uCell *n, File *fid)
 {
-  int m;
+  size_t m;
 
   if (!can_read (fid))
     return EPERM;
   errno = 0;
-  m = fread (p, 1, *n, fid->f);
+  m = (size_t) fread (p, 1, *n, fid->f);
   if (m != *n)
     {
       *n = m;
@@ -1256,7 +1256,8 @@ resize_file (File *fid, long size)
 int
 read_line (char *p, uCell *u, File *fid, Cell *ior)
 {
-  int c, n;
+  int c;
+  uCell n;
 
   if (!can_read (fid))
     return EPERM;

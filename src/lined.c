@@ -2,7 +2,7 @@
  * lined.c ---		Small general purpose line editor.
  * (duz 08Jun93)
  *
- * $Id: lined.c,v 1.1.1.1 1997/01/19 20:28:44 duz Exp $
+ * $Id: lined.c,v 1.2 1997/04/13 18:44:03 duz Exp $
  */
 
 #include "forth.h"
@@ -160,7 +160,7 @@ int
 lined (struct lined *l, char *dflt)
 {
   char *b, buf[0x100];		/* scratchpad to work on */
-  int c, i, display = 0;
+  int c, i, n, display = 0;
 
   b = P, P = buf;		/* switch to scratchpad */
   C = L = 0;
@@ -195,7 +195,7 @@ lined (struct lined *l, char *dflt)
 	    }
 	  if (dflt)
 	    replace_string (l, "");
-	  insertc (l, c);
+	  insertc (l, (char) c);
 	  break;
 	case '\t':
 #if !NO_COMPLETION
@@ -224,7 +224,8 @@ lined (struct lined *l, char *dflt)
 		  c_bell ();
 		  continue;
 		}
-	      for (i = C; i < strlen (cpl); i++)
+	      n = strlen (cpl);
+	      for (i = C; i < n; i++)
 		insertc (l, cpl[i]);
 	      if (c == 1)
 		insertc (l, ' ');

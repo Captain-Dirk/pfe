@@ -3,7 +3,7 @@
  *			miscellaneous useful words.
  * (duz 09Jul93)
  *
- * $Id: misc.c,v 1.2 1997/02/25 04:42:01 duz Exp $
+ * $Id: misc.c,v 1.3 1997/04/13 18:43:41 duz Exp $
  */
 
 #include "forth.h"
@@ -15,6 +15,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 #include <setjmp.h>
 #include <errno.h>
 
@@ -288,7 +289,7 @@ Code (access_array)		/* i1 i2 ... iX addr1 --- addr2 n */
 
   for (;;)
     {
-      if (*p++ <= *sp)
+      if (*p++ <= (uCell) *sp)
 	tHrow (THROW_INDEX_RANGE);
       n += *sp++;
       if (--i <= 0)
@@ -805,7 +806,7 @@ Code (argv)			/* ( n --- addr cnt ) */
 {
   uCell n = *sp++;
 
-  if (n < app_argc)
+  if (n < (uCell) app_argc)
     strpush (app_argv [n]);
   else
     strpush (NULL);
