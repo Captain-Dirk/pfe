@@ -2,7 +2,7 @@
  * signals.c ---	Handle signals.
  * (duz 25Apr94)
  *
- * $Id: signals.c,v 1.1.1.1 1997/01/19 20:28:45 duz Exp $
+ * $Id: signals.c,v 1.2 1998/03/21 11:20:24 duz Exp $
 
 Signal-Klassen, die ich in signal.c aufmache:
 
@@ -150,7 +150,7 @@ static Siginfo siginfo[] =
   SIG (SIGPOLL, Abort, "pollable event (poll)"),
 #endif
 #ifdef SIGPROF
-  SIG (SIGPROF, Abort, "profiling time alarm (setitimer)"),
+  SIG (SIGPROF, Default, "profiling time alarm (setitimer)"),
 #endif
 #ifdef SIGPWR
   SIG (SIGPWR, Default, "power fail/restart"),

@@ -2,7 +2,7 @@
  * support.c ---	Subroutines for the Forth-System.
  * (duz 09Jul93)
  *
- * $Id: support.c,v 1.2 1997/04/13 18:42:43 duz Exp $
+ * $Id: support.c,v 1.3 1998/03/21 11:20:24 duz Exp $
  */
 
 #include "forth.h"
@@ -1709,12 +1709,58 @@ run_forth (Xt xt)		/* Run a forth word from within C-code. */
 #else
 #define NEXT W = *ip++, (*W) ()	/* ip and W are same: register or not */
 #endif
-#ifdef UNROLL_NEXT		/* if it helps */
-      NEXT; NEXT; NEXT; NEXT;	/* do a little loop unrolling for speed */
-      NEXT; NEXT; NEXT; NEXT;
-#else
-      NEXT;			/* on some machines it doesn't do any good */
+
+      /* If it helps,do a little loop unrolling for speed. */
+#ifndef UNROLL_NEXT
+#define UNROLL_NEXT 1
 #endif
+
+#if UNROLL_NEXT > 15
+      NEXT;
+#endif
+#if UNROLL_NEXT > 14
+      NEXT;
+#endif
+#if UNROLL_NEXT > 13
+      NEXT;
+#endif
+#if UNROLL_NEXT > 12
+      NEXT;
+#endif
+#if UNROLL_NEXT > 11
+      NEXT;
+#endif
+#if UNROLL_NEXT > 10
+      NEXT;
+#endif
+#if UNROLL_NEXT >  9
+      NEXT;
+#endif
+#if UNROLL_NEXT >  8
+      NEXT;
+#endif
+#if UNROLL_NEXT >  7
+      NEXT;
+#endif
+#if UNROLL_NEXT >  6
+      NEXT;
+#endif
+#if UNROLL_NEXT >  5
+      NEXT;
+#endif
+#if UNROLL_NEXT >  4
+      NEXT;
+#endif
+#if UNROLL_NEXT >  3
+      NEXT;
+#endif
+#if UNROLL_NEXT >  2
+      NEXT;
+#endif
+#if UNROLL_NEXT >  1
+      NEXT;
+#endif
+      NEXT;			/* on some machines it doesn't do any good */
     }
 }
 
