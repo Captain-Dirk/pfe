@@ -5,23 +5,29 @@
 Um falschen Erwartungen und unerfreulichen Auseinandersetzungen vorzubeugen,
 weise ich auf folgendes hin:
 
-- Dieses Paket ist kein Produkt. Es handelt sich lediglich um eine gewisse
-  Menge von Programm- und Textdateien, als deren Urheber ich Ihnen die
-  Verwendung entsprechen den Regeln der GNU general public license freistelle.
-  Aber es ist Ihre Entscheidung, wenn Sie die Texte in irgendeiner Form
-  verwenden, und ich lehne jede Verantwortung fuer die Folgen ab.
+- Dieses Paket ist kein Produkt. Es handelt sich lediglich um eine
+  gewisse Menge von Programm- und Textdateien, als deren Urheber ich
+  Ihnen die Verwendung entsprechend den Regeln der GNU General Public
+  License für Libraries freistelle. Aber es ist Ihre Entscheidung, wenn
+  Sie die Texte in irgendeiner Form verwenden, und ich lehne jede
+  Verantwortung fuer die Folgen ab.
 
 - Ich habe mich zwar bemueht, eine gewisse Funktionalitaet zu erreichen,
-  aber ich sage nicht zu, dass irgendeine Funktionalitaet tatsaechlich gegeben
-  ist. Wenn Sie eine solche Garantie erwarten, verwenden Sie bitte diese
-  Texte nicht und kaufen Sie irgendwo ein Produkt.
+  die u.a. in der Datei README beschrieben ist, aber ich sage nicht zu,
+  dass irgendeine Funktionalitaet tatsaechlich gegeben ist. Dies ist
+  hier vorbeugend gesagt, falls Sie die Datei `COPYING.LIB' nicht lesen
+  oder nicht verstehen. Im uebrigen gilt das dort gesagte.
+
+- Wenn Sie eine Garantie erwarten, verwenden Sie bitte diese Texte
+  nicht und kaufen Sie irgendwo ein Produkt.
 
 - Nachdem dieses Paket kein Produkt ist, hat es auch keinen Namen.
-  Daher ist es unmoeglich, dass es mit irgendwelchen existierenden Produkt-
-  oder Markennamen in Konflikt geraet.
-  Der Dateiname der Programmdatei wurde von mir ausschliesslich wegen der
-  Einfachheit und Kuerze gewaehlt und weil eine Datei eben einen Namen haben
-  muss, also aus technischen Gruenden. Er kann jederzeit nach Geschmack
-  geaendert werden. Er ist voellig unwesentlich.
+  Daher ist es unmoeglich, dass es mit irgendwelchen existierenden
+  Produkt- oder Markennamen in Konflikt geraet.
+  Der Dateiname der Programmdatei wurde von mir ausschliesslich wegen
+  der Einfachheit und Kuerze gewaehlt und weil eine Datei eben einen
+  Namen haben muss, also aus technischen Gruenden.
+  Er kann jederzeit nach Geschmack geaendert werden.
+  Er ist voellig unwesentlich.
 
 Dirk Zoller

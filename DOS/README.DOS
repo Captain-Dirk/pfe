@@ -78,7 +78,12 @@ installed.  That should be all.
 OS/2:
 .....
 
-I don't have no OS/2 but it should work even without EMX.EXE.
+I don't have no OS/2 but it should work even `EMX.EXE'. Maybe you need
+`EMX.DLL' instead. For full instructions get the package `emxrt.zip'
+e.g. from
+
+	roxi.rz.fht-mannheim.de:/pub/msdos/gnuish/emx-0.8g/emxrt.zip
+
 
 Enjoy!
 Dirk Zoller

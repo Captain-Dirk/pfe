@@ -1,0 +1,350 @@
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ * See the GNU Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.9.0a of 08-Nov-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/pfe-VERSION.tar.gz
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
+/*
+ * debug.c ---	analyze compiled code
+ * (duz 26Aug93)
+ */
+
+#include "sysdep.h"
+
+#include <string.h>
+
+#include "term.h"
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+
+
+/*****************************************************************************/
+/* decompiler								     */
+/*****************************************************************************/
+
+static int locals;
+
+CFA *
+decompile_word (CFA *ip, char *p, Decomp *d)
+{
+  static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0 };
+  CFA xt = *ip++;
+  Semant *s;
+  char *nfa, buf [80];
+
+  s = to_semant (xt);
+  *d = s ? s->decomp : default_style;
+  if (*xt == literal_execution_)
+    {
+      strcpy (p, str_dot (*(Cell *)ip, buf + sizeof buf, sys.base));
+      return ++ip;
+    }
+  if (*xt == locals_bar_execution_)
+    {
+      int i;
+
+      locals += *(Cell *)ip;
+      p += sprintf (p, "LOCALS| ");
+      for (i = locals; --i >= 0; )
+	p += sprintf (p, "<%c> ", 'A' - 1 + locals - i);
+      p += sprintf (p, "| ");
+      return ++ip;
+    }
+  if (*xt == local_execution_)
+    {
+      sprintf (p, "<%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      return ++ip;
+    }
+  if (*xt == to_local_execution_)
+    {
+      sprintf (p, "TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      return ++ip;
+    }
+  if (*xt == plus_to_local_execution_)
+    {
+      sprintf (p, "+TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
+      return ++ip;
+    }
+  if (s == NULL)
+    {
+      nfa = to_name (xt);
+      sprintf (p, *nfa & IMMEDIATE ? "POSTPONE %.*s " : "%.*s ",
+	       *nfa & 0x1F, nfa + 1);
+      return ip;
+    }
+  else
+    nfa = s->name;
+  switch (d->skips)
+    {
+    case SKIPS_CELL:
+    case SKIPS_OFFSET:
+      INC (ip, Cell);
+    default:
+      sprintf (p, "%.*s ", *nfa & 0x1F, nfa + 1);
+      return ip;
+    case SKIPS_DCELL:
+      sprintf (p, "%s. ",
+	       str_d_dot_r (*(dCell *)ip,
+			    buf + sizeof buf, 0, sys.base));
+      INC (ip, dCell);
+      return ip;
+    case SKIPS_FLOAT:
+#if FLOAT_ALIGN > CELL_ALIGN
+      if (!DFALIGNED (ip))
+	ip++;
+#endif
+      sprintf (p, "%g ", *(double *)ip);
+      INC (ip, double);
+      return ip;
+    case SKIPS_STRING:
+      sprintf (p, "%.*s %.*s\" ",
+	       *nfa & 0x1F, nfa + 1,
+	       *(Byte *)ip, (Byte *)ip + 1);
+      ADD (ip, aligned (*(Byte *)ip + 1));
+      return ip;
+    }
+}
+
+void
+decompile (CFA *ip)
+{
+  char buf [0x80];
+  Seman2 *s;
+  Decomp d;
+  int indent = 4;
+
+  cr_();
+  start_question_cr_();
+  spaces (indent);
+  locals = 0;
+  for (;;)
+    {
+      s = (Seman2 *)to_semant (*ip);
+      ip = decompile_word (ip, buf, &d);
+      indent += d.ind_bef;
+      if (d.cr_bef || sys.out + strlen (buf) >= cols)
+	{
+	  if (question_cr ())
+	    break;
+	  spaces (indent);
+	}
+      outs (buf);
+      spaces (d.space);
+      indent += d.ind_aft;
+      if (d.cr_aft)
+	{
+	  if (question_cr ())
+	    break;
+	  spaces (indent);
+	}
+      if (s == &semicolon_semantics)
+	break;
+    }
+}
+
+
+/*****************************************************************************/
+/* debugger								     */
+/*****************************************************************************/
+
+static int debugging, level, maxlevel;
+static void debug_colon_runtime (void);
+static void debug_does_defined_runtime (void);
+
+char
+category (pcode p)
+{
+  if (p == colon_runtime
+   || p == debug_colon_runtime)		return ':';
+  if (p == create_runtime)		return 'v';
+  if (p == constant_runtime)		return 'c';
+  if (p == sysvar_runtime)		return 's';
+  if (p == sysconst_runtime)		return 'c';
+  if (p == vocabulary_runtime)		return 'w';
+  if (p == does_defined_runtime
+   || p == debug_does_defined_runtime)	return 'd';
+  if (p == marker_runtime)		return 'm';
+  /* must be primitive */		return 'p';
+}
+
+static void
+display (CFA *ip)
+{
+  Decomp style;
+  char buf [80];
+  int indent = maxlevel * 2;
+  int width = 32 - indent;
+  int depth = sys.s0 - sp, i;
+
+  for (i = 0; i < depth; i++)
+    {
+      outf ("%10ld ", (long)sp [i]);
+      if (sys.out + 11 >= cols)
+	break;
+    }
+  cr_();
+  decompile_word (ip, buf, &style);
+  outf ("%*s%c %-*.*s", indent, "", category (**ip), width, width, buf);
+}
+
+static void
+interaction (CFA *ip)
+{
+  int c;
+
+  for (;;)
+    {
+      outs ("> ");
+      c = getekey ();
+      backspace_();
+      backspace_();
+      switch (c)
+	{
+	default:
+	  bell ();
+	  continue;
+	case EKEY_kd:
+	case '\r':
+	case 'X'-'@':
+	case 'X':
+	case 'x':
+	  return;
+	case EKEY_kr:
+	case 'D'-'@':
+	case 'D':
+	case 'd':
+	  maxlevel++;
+	  return;
+	case EKEY_kl:
+	case 'S'-'@':
+	case 'S':
+	case 's':
+	  maxlevel--;
+	  return;
+	case 'Q'-'@':
+	case 'Q':
+	case 'q':
+	  throw (THROW_QUIT);
+	case 'H'-'@':
+	case 'H':
+	case 'h':
+	case '?': outf ("\nArrow down, 'X', CR:\texecute word"
+			"\nArrow right, 'D':\tsingle step word"
+			"\nArrow left, 'S':\tfinish word"
+			" w/o single stepping"
+			"\n'Q'\t\t\tQUIT"
+			"\n'?', 'H':\t\tthis message");
+	  display (ip);
+	}
+    }
+}
+
+static void
+single_step (void)
+{
+  spaces (34 - sys.out);
+  for (;;)
+    {
+      if (level <= maxlevel)
+	{
+	  maxlevel = level;
+	  display (ip);
+	  interaction (ip);
+	}
+      w = *ip++;
+      if (*w == colon_runtime ||
+	  *w == debug_colon_runtime ||
+	  *w == does_defined_runtime ||
+	  *w == debug_does_defined_runtime)
+	level++;
+      else if (*w == semicolon_execution_ ||
+	       *w == locals_exit_execution_)
+	if (--level < 0)
+	  {
+	    (**w) ();
+	    return;
+	  }
+      (**w) ();
+    }
+}
+
+static void
+debug_colon_runtime (void)
+{
+  colon_runtime ();
+  if (!debugging)
+    {
+      debugging = 1;
+      level = maxlevel = 0;
+      single_step ();
+      debugging = 0;
+    }
+}
+
+static void
+debug_does_defined_runtime (void)
+{
+  does_defined_runtime ();
+  if (!debugging)
+    {
+      debugging = 1;
+      level = maxlevel = 0;
+      single_step ();
+      debugging = 0;
+    }
+}
+
+Code (debug)
+{
+  CFA xt;
+
+  tick (&xt);
+  if (*xt == colon_runtime)
+    *xt = debug_colon_runtime;
+  else if (*xt == does_defined_runtime)
+    *xt = debug_does_defined_runtime;
+  else
+    throw (THROW_ARG_TYPE);
+}
+
+Code (no_debug)
+{
+  CFA xt;
+
+  tick (&xt);
+  if (*xt == debug_colon_runtime)
+    *xt = colon_runtime;
+  else if (*xt == debug_does_defined_runtime)
+    *xt = does_defined_runtime;
+  else
+    throw (THROW_ARG_TYPE);
+}
+
+
+LISTWORDS (debug) =
+{
+  CO ("DEBUG",		debug),
+  CO ("NO-DEBUG",	no_debug)
+};
+COUNTWORDS (debug, "Debugger words");

@@ -220,7 +220,7 @@ a)
 	- Moving C sources towards the GNU indentation style
 		(GNU-emacs' c-mode with default settings).
 
-0.8.11 -- 0.8.12
+0.8.11 -- 0.9.0
 
 	- Included Kevin Haddock's structure tool. See file `struct.4'.
 	- Ported to DOS and OS/2 using Eberhard Mattes' `emx'-environment.
@@ -232,6 +232,12 @@ a)
 		to support shell scripts like this:
 			#! ./pfe -q
 			1 2 3 4 + + + . BYE
+a)	- Improved fakemake-script by Giorgio Richelli.
+	- Changed directory organization. Sources now in `src'.
+	- Changed directory name for unpacking in DOS.
+	- Fixed a floating point alignment bug on HP-UX.
+	- Block editor:	^KL interprets current line,
+			^KB loads current block.
 
 If I haven't fixed the bug you've seen, please drop a line to
 
