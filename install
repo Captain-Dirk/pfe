@@ -7,9 +7,9 @@ features whereever possible.
 Currently the program is tested by myself with these systems:
 
 	- Linux
-	- FreeBSD 1.1 BETA
+	- FreeBSD 1.1 Release
 	- MS-DOS with emx
-	- AIX 3.2 and AIX 1.2
+	- AIX 3.2.5 and AIX 1.2
 	- HP-UX on 9000/7xx
 	- Ultrix RISC 4.3.1
 
@@ -394,6 +394,10 @@ use the lowest optimization +O1 at first, this works on the systems I
 have access to. +O2 and -O don't work (you get an error-message when
 typing return in pfe). gcc -O2 is faster than c89 +O1 but c89 +O2
 would again be faster than gcc -- if it only worked.
+
+Again due to a compiler bug you must remove the const-keyword in the
+parameter list of function wild_words() in dictnry.c and in the header
+file support.h to compile with HP's compiler.
 
 -duz
 ======================================================================

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -118,9 +120,9 @@ Code (dump)
   start_question_cr_();
   outf ("%*s ", HEXWIDTH, "");
   for (j = 0; j < 16; j++)
-    outf ("%02X ", (uCell)(p + j) & 0x0F);
+    outf ("%02X ", (unsigned)(p + j) & 0x0F);
   for (j = 0; j < 16; j++)
-    outf ("%X", (uCell)(p + j) & 0x0F);
+    outf ("%X", (unsigned)(p + j) & 0x0F);
   for (i = 0; i < n; i += 16, p += 16)
     {
       if (question_cr ())
@@ -203,7 +205,7 @@ Code (bracket_else)
 	  p = word (' ');
 	  if ((len = *(Byte *)p++) == 0)
 	    break;
-	  if (sys.lower_case)
+	  if (LOWER_CASE)
 	    upper (p, len);
 	  if (len == 4 && strncmp (p, "[IF]", 4) == 0)
 	    ++level;

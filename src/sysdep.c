@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -31,6 +33,7 @@
  */
 
 #include <stdlib.h>
+
 #include <unistd.h>
 #ifdef EMX
 # include <io.h>
@@ -109,6 +112,7 @@ memmove (char *d, const char *s, unsigned n)
 /* ========================================================================= */
 
 #include <stdio.h>
+#include <limits.h>
 
 #if defined (XNX386)
 #include <sys/ndir.h>
@@ -123,7 +127,7 @@ rename (const char *source, const char *target)
  * "I'll do it better when I have more time" things. -mte
  */
 {
-  char save_name [PATH_MAX+1];	/* Name of saved file */
+  char save_name [PATH_LENGTH+1]; /* Name of saved file */
 
   if (access(target, 0) == 0)
     {

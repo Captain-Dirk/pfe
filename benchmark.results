@@ -1,9 +1,38 @@
 Some Benchmark results:
 #######################
+(Some of them were submitted by e-mail. Nice idea!)
+
+
+IBM PS/2 (16 MHz 386 DX) with AIX 1.2 and gcc -O2 -fomit-frame-pointer:
+-----------------------------------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 24099ms 
+RUNNING "SIMPLE":    
+TOOK: 9666ms 
+RUNNING "OUTER":     
+TOOK: 29182ms 
+RUNNING "25 FIB":    75025 
+TOOK: 20599ms 
+RUNNING "SEARCHSP":  
+TOOK: 17565ms
+
+
+IBM RS/6000 Mod. 520H with c89 -O3:
+-----------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 3020ms 
+RUNNING "SIMPLE":    
+TOOK: 1300ms 
+RUNNING "OUTER":     
+TOOK: 3600ms 
+RUNNING "25 FIB":    75025 
+TOOK: 2450ms 
+RUNNING "SEARCHSP":  
+TOOK: 2740ms 
+
 
 Linux on 486DX33 box, gcc -O6 -fomit-frame-pointer:
 ---------------------------------------------------
-
 RUNNING "BENCHMARK": 1899 Primes...
 TOOK: 2800ms 
 RUNNING "SIMPLE":    
@@ -14,6 +43,20 @@ RUNNING "25 FIB":    75025
 TOOK: 2260ms 
 RUNNING "SEARCHSP":  
 TOOK: 2280ms 
+
+
+Sparc-Classic:
+--------------
+RUNNING `BENCHMARK': 1899 Primes...
+TOOK: 2870ms
+RUNNING `SIMPLE':
+TOOK: 850ms
+RUNNING `OUTER':
+TOOK: 2330ms
+RUNNING `25 FIB':    75025
+TOOK: 1910ms
+RUNNING `SEARCHSP':
+TOOK: 1370ms
 
 
 HP-UX A.09.01 A 9000/730 with c89 +O1:
@@ -43,32 +86,32 @@ RUNNING "SEARCHSP":
 TOOK: 780ms 
 
 
-IBM RS/6000 Mod. 520H with c89 -O3:
------------------------------------
+OS/2 on 486DX2-66 box, gcc -O6 -fomit-frame-pointer:
+----------------------------------------------------
 RUNNING "BENCHMARK": 1899 Primes...
-TOOK: 3020ms 
-RUNNING "SIMPLE":    
-TOOK: 1300ms 
-RUNNING "OUTER":     
-TOOK: 3600ms 
-RUNNING "25 FIB":    75025 
-TOOK: 2450ms 
-RUNNING "SEARCHSP":  
-TOOK: 2740ms 
+TOOK: 1600ms
+RUNNING "SIMPLE":
+TOOK: 620ms
+RUNNING "OUTER":
+TOOK: 2100ms
+RUNNING "25 FIB":    75025
+TOOK: 1220ms
+RUNNING "SEARCHSP":
+TOOK: 1340ms
 
 
-IBM PS/2 (16 MHz 386 DX) with AIX 1.2 and gcc -O2 -fomit-frame-pointer:
------------------------------------------------------------------------
+DEC Alpha model 300, OSF1.3, gcc
+--------------------------------
 RUNNING "BENCHMARK": 1899 Primes...
-TOOK: 24099ms 
-RUNNING "SIMPLE":    
-TOOK: 9666ms 
-RUNNING "OUTER":     
-TOOK: 29182ms 
-RUNNING "25 FIB":    75025 
-TOOK: 20599ms 
-RUNNING "SEARCHSP":  
-TOOK: 17565ms ok
+TOOK: 799ms
+RUNNING "SIMPLE":
+TOOK: 349ms
+RUNNING "OUTER":
+TOOK: 866ms
+RUNNING "25 FIB":    75025
+TOOK: 649ms
+RUNNING "SEARCHSP":
+TOOK: 999ms
 
 
 DEC Ultrix RISC 4.3 1 with gcc -O6 -fomit-frame-pointer:
@@ -97,3 +140,16 @@ TOOK: 578ms
 RUNNING "SEARCHSP":  
 TOOK: 539ms
 
+
+DEC Alpha model 600, OSF1.3, gcc
+--------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 566ms
+RUNNING "SIMPLE":
+TOOK: 249ms
+RUNNING "OUTER":
+TOOK: 616ms
+RUNNING "25 FIB":    75025
+TOOK: 449ms
+RUNNING "SEARCHSP":
+TOOK: 649ms

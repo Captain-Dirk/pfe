@@ -16,16 +16,18 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
  */
 /*
- * efconst.h ---	constants determining size of system
+ * const.h ---	constants determining size and other parameters of system
  * (duz 09Jul93)
  */
 
@@ -39,9 +41,10 @@
 #define	FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
 #define	RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
 #define	MAX_FILES	0x10	/* maximum number of open files */
-#define	MIN_HOLD	0x200	/* minimum space for <# # #S HOLD #> etc. */
+#define	MIN_HOLD	0x100	/* minimum space for <# # #S HOLD #> etc. */
 #define	MIN_PAD		0x400	/* minimum free space in PAD */
-#define	POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
+#define POCKETS		8	/* number of buffers and */
+#define	POCKET_SIZE	0x100	/* size of buffers for interpretation of S" */
 #define	HISTORY_SIZE	0x1000	/* size of command line history buffer */
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define	LD_LOCALS	5	/* 2^n is number of local variables allowed */
@@ -50,8 +53,10 @@
 #define	PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
 #define	TEXT_COLS	80	/* in case pfe fails determining screen size */
 #define	TEXT_ROWS	25	/* dito */
-#define	LOWER_CASE_ON	1	/* allow "dup" to find "DUP" by default */
 #define	CAPS_ON		0	/* do you like (faked) caps lock by default? */
+#define	LOWER_CASE_ON	1	/* allow "dup" to find "DUP" by default */
+#define LWRCASE_FN_ON	1	/* convert file names to lower case? */
+#define FLOAT_INPUT_ON	1	/* allow input of floating point numbers */
 #define	NO_COMPLETION	0	/* 1 if you don't like completion feature */
 #define	EDITOR		"emacs"	/* preferred editor for text files, */
 				/* env-variable EDITOR overrides this */
@@ -62,10 +67,10 @@
 #if defined (EMX)
 #define	PATH_DELIMITER	';'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'\\'	/* separates directories in a path */
-#define INC_PATHS	".;\\PFE\\INCLUDE"
-#define INC_EXTENSIONS	".4;.4TH;.PFE;.FTH"
+#define INC_PATHS	";\\PFE\\INCLUDE\\"
+#define INC_EXTENSIONS	";.PFE;.4;.4TH;.FTH"
 #define BLK_PATHS	INC_PATHS
-#define BLK_EXTENSIONS	".BLK;.SCR"
+#define BLK_EXTENSIONS	";.BLK;.SCR"
 #define PFERC_FILE	"PFE0.RC"
 #define DEFAULT_BLKFILE	"PFE.BLK"
 #define LLCMD		"DIR"
@@ -73,10 +78,10 @@
 #else
 #define	PATH_DELIMITER	':'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'/'	/* separates directories in a path */
-#define INC_PATHS	".:/usr/local/lib/pfe:~/.pfe"
-#define INC_EXTENSIONS	".4:.4th:.pfe:.fth:.forth"
+#define INC_PATHS	":/usr/local/lib/pfe/:~/.pfe/"
+#define INC_EXTENSIONS	":.pfe:.4:.4th:.fth:.forth"
 #define BLK_PATHS	INC_PATHS
-#define BLK_EXTENSIONS	".blk:.scr"
+#define BLK_EXTENSIONS	":.blk:.scr"
 #define PFERC_FILE	"~/.pferc"
 #define DEFAULT_BLKFILE	"pfe.blk"
 #define LLCMD		"ls -alF"
@@ -117,8 +122,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.6"
-#define	DATE		"28-Jul-94"
+#define	VERSION		"0.9.7"
+#define	DATE		"15-Sep-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

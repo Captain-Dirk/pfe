@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -108,8 +110,9 @@ enum				/* encoding the kind of definition */
   CI_def,			/*  immediate code definition */
   CS_def,			/*  immediate state smart words */
   SV_def,			/*  system variable */
-  SD_def,			/*  dictionary related system variable */
   SC_def,			/*  system constant */
+  DV_def,			/*  dictionary related system variable */
+  DC_def,			/*  dictionary related system constant */
   OC_def,			/*  ordinary constant */
   VO_def,			/*  vocabulary */
   OY_def			/*  the special only vocabulary */
@@ -126,8 +129,9 @@ enum				/* encoding the kind of definition */
 #define CS(NM,SEM)		{ "\102"NM, (pCode)&SEM##_semantics }
 #endif
 #define	SV(NM,VAR)		{ "\103"NM, (pCode)&(VAR) }
-#define	SD(NM,COMPONENT)	{ "\104"NM, (pCode)OFFSET_OF(Dict, COMPONENT) }
-#define	SC(NM,VAR)		{ "\105"NM, (pCode)&(VAR) }
-#define	OC(NM,VAL)		{ "\106"NM, (pCode)(VAL) }
-#define	VO(NM,LIST)		{ "\107"NM, (pCode)(LIST) }
-#define	OY(NM,LIST)		{ "\110"NM, (pCode)(LIST) }
+#define	SC(NM,VAR)		{ "\104"NM, (pCode)&(VAR) }
+#define	DV(NM,COMPONENT)	{ "\105"NM, (pCode)OFFSET_OF(Dict, COMPONENT) }
+#define	DC(NM,COMPONENT)	{ "\106"NM, (pCode)OFFSET_OF(Dict, COMPONENT) }
+#define	OC(NM,VAL)		{ "\107"NM, (pCode)(VAL) }
+#define	VO(NM,LIST)		{ "\110"NM, (pCode)(LIST) }
+#define	OY(NM,LIST)		{ "\111"NM, (pCode)(LIST) }

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -38,6 +40,7 @@
 #include <stdio.h>		/* putchar() */
 #include <stdlib.h>		/* getenv() */
 #include <unistd.h>		/* isatty(), read() and others */
+#include <string.h>		/* strlen() */
 #include <fcntl.h>		/* fcntl() */
 #include <errno.h>		/* EINTR */
 
@@ -570,9 +573,14 @@ nextch (void)
       switch (read (0, &c, 1))
 	{
 	case -1:
-	  if (errno == EAGAIN)
-	    continue;
-	  return -1;
+	  switch (errno)
+	    {
+	    default:
+	      return -1;
+	    case EAGAIN:
+	    case EINTR:
+	      continue;
+	    }
 	case 0:
 	  return -1;
 	default:
@@ -616,8 +624,8 @@ getkey (void)
 
 static int row, col;		/* position of curser as tracked */
 
-static void			/* output character and */
-cputc_(int c)			/* trace the cursor position */
+void				/* output character and */
+cputc_noflush (int c)		/* trace the cursor position */
 {
   putchar (c);
   switch (c)
@@ -645,9 +653,15 @@ cputc_(int c)			/* trace the cursor position */
 }
 
 void
+cflush (void)
+{
+  fflush (stdout);
+}
+
+void
 cputc (int c)
 {
-  cputc_(c);
+  cputc_noflush (c);
   fflush (stdout);
 }
 
@@ -655,16 +669,16 @@ void
 cputs (const char *s)
 {
   while (*s)
-    cputc_(*s++);
+    cputc_noflush (*s++);
   fflush (stdout);
 }
 
 void
 gotoxy (int x, int y)
 {
+  tputs (tgoto (control_string [cm], x, y), 1, ct_putc);
   col = x;
   row = y;
-  tputs (tgoto (control_string [cm], x, y), 1, ct_putc);
 }
 
 void

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -74,6 +76,7 @@ Code (list)
       outf ("%2d: ", i);
       dot_line (*sp, i);
     }
+  space_();
   SCR = *sp++;
 }
 
@@ -95,16 +98,16 @@ code (save_buffers)
 
 Code (thru)
 {
-  Cell i = sp [1];
-  Cell n = sp [0];
-  sp += 2;
-  while (i <= n)
-    load (i++);
+  Cell i, n;
+  for (n = *sp++, i = *sp++; i <= n; i++)
+    load (i);
 }
 
 code (update)
 {
   question_file_open (BLOCK_FILE);
+  if ((int)BLOCK_FILE->n < 0)
+    tHrow (THROW_INVALID_BLOCK);
   BLOCK_FILE->updated = 1;
 }
 

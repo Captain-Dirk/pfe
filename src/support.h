@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -61,9 +63,12 @@ code (key_question);
 
 /* strings ================================================================= */
 
+char *pocket (void);
+int dash_trailing (char *s, int n);
 void lower (char *p, int n);
 void upper (char *p, int n);
-void store_asciiz (const char *src, int n, char *dst, int max);
+char *store_c_string (const char *src, int n, char *dst, int max);
+char *store_filename (const char *src, int n, char *dst, int max);
 char *expand_filename (const char *nm, const char *path,
 		       const char *ext, char *fn);
 char *search (char *p1, int u1, const char *p2, int u2);
@@ -81,7 +86,7 @@ char num2dig (uCell n);
 void hold (char c);
 const char *to_number (const char *p, uCell *n, udCell *d, uCell base);
 int number_question (const char *p, uCell n, dCell *d);
-Flag to_float (char *p, Cell n, double *f);
+int to_float (char *p, Cell n, double *f);
 
 char *str_ud_dot_r (udCell ud, char *p, int w, int base);
 char *str_d_dot_r (dCell d, char *p, int w, int base);
@@ -124,7 +129,7 @@ code (spaces);			/* in core.c */
 void tab (int n);
 void dot_line (Cell blk, Cell line);
 int expect (char *p, Cell n);
-int accept (char *p, int n);
+int aCcept (char *p, int n);
 int question_stop (void);
 int question_cr (void);
 code (start_question_cr);	/* in misc.c */
@@ -137,13 +142,12 @@ File *create_file (const char *p, int n, int mode);
 File *open_file (const char *p, int n, int mode);
 int close_file (File *f);
 fpos_t fsize (FILE *f);
-int reposition_file (fpos_t pos, File *f);
+int reposition_file (File *f, fpos_t pos);
 int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
 int read_line (char *p, uCell *u, File *f, Cell *ior);
 fpos_t file_copy (const char *dst, const char *src, fpos_t limit);
 int file_move (const char *src, const char *dst);
-int lengthen_file (const char *fn, fpos_t n);
 int resize (const char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
 int systemf (const char *s, ...);
@@ -153,7 +157,7 @@ int systemf (const char *s, ...);
 code (query);
 int next_line (void);
 int use_block_file (const char *name, int len);
-void read_write (File *f, char *p, uCell n, Flag readflag);
+void read_write (File *f, char *p, uCell n, int readflag);
 char *buffer (uCell n, int *reload);
 char *block (uCell n);
 int refill (void);
@@ -161,7 +165,7 @@ int refill (void);
 void *save_input (void *p);
 void *restore_input (void *p);
 void source (char **p, int *n);
-int parse (char del, char **p, uCell *l);
+int parse (char del, char **p, uCell *l, int skip);
 char *word (char del);
 
 /* dictionary and words lists ============================================== */

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -266,8 +268,8 @@ LISTWORDS (forth_83) =
   CO ("RESOLVE>",	forward_resolve),
   CO ("BRANCH",		else_execution),
   CO ("?BRANCH",	if_execution),
-  SD ("CONTEXT",	context),
-  SD ("CURRENT",	current),
+  DV ("CONTEXT",	context),
+  DV ("CURRENT",	current),
   /* FORTH-83 controlled reference words */
   CI ("-->",		next_block),
   CO ("INTERPRET",	interpret),
@@ -280,7 +282,7 @@ LISTWORDS (forth_83) =
   CO ("><",		byte_swap),
   CO (">MOVE<",		byte_swap_move),
   CO ("**",		power),
-  SD ("DPL",		dpl),
+  DV ("DPL",		dpl),
   /* FORTH-83 Search order specification and control */
   CO ("SEAL",		seal),
   /* FORTH-83 definition field address conversion operators */

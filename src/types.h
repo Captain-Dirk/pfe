@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -33,6 +35,24 @@
 #define __TYPES_H
 
 #include "config.h"
+
+#ifndef PATH_LENGTH		/* suggested by Andrew Houghton */
+
+# ifdef _POSIX_PATH_MAX
+#   define PATH_LENGTH _POSIX_PATH_MAX
+# else
+#   ifdef MAXPATHLEN
+#     define PATH_LENGTH MAXPATHLEN
+#   else
+#     ifdef PATH_MAX
+#	define PATH_LENGTH PATH_MAX
+#     else
+#	define PATH_LENGTH 256
+#     endif
+#   endif
+# endif
+
+#endif
 
 #ifndef	_SETJMP_H
 #include <setjmp.h>
@@ -51,7 +71,6 @@ typedef struct
 typedef struct
 	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
 
-typedef Cell			Flag;
 typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
 typedef unsigned char		Byte;	/* an 8-bit unsigned number */
 
@@ -61,7 +80,7 @@ typedef pCode *Xt;			/* type of the "execution token" */
 typedef struct { Cell	quot, rem; } fdiv_t;
 typedef struct { uCell	quot, rem; } udiv_t;
 
-typedef struct			/* "map" of a Cell */
+typedef struct				/* "map" of a Cell */
 {
 #if HIGHBYTE_FIRST
 	hCell	hi, lo;
@@ -98,11 +117,12 @@ struct File			/* describes a file */
 	FILE	*f;		/* associated ANSI-C file structure */
 	char	mdstr [4];	/* mode string for fopen() */
 	Cell	mode;		/* mode code for open_file() */
+	Cell	last_op;	/* -1 write, 0 none, 1 read */
 	uCell	size,		/* if block file: size of file in blocks */
 		len,		/* if stream: length of input line */
 		n,		/* block in buffer or source line */
 		updated;	/* if block file: block updated? */
-	char	name [128],	/* file name */
+	char	name [PATH_LENGTH],/* file name */
 		buffer [1024];	/* buffer for block or input line */
 };
 
@@ -139,7 +159,8 @@ struct memory			/* contains memory-map, one of lo/hi */
 	Cell	*stack;		/*  data stack */
 	double	*fstack;	/*  floating point stack */
 	Xt *	*rstack;	/*  return stack */
-	char	*pocket;	/*  POCKET for interactive S" */
+	char	(*pocket	/*  POCKET for interactive S" */
+		 ) [POCKET_SIZE];
 	char	*tib;		/*  TIB */
 	char	*history;	/*  command line history buffer */
 	File	*files;		/*  files */
@@ -206,9 +227,12 @@ struct sysvar			/* all FORTH system variables */
 	Xt	expect;		/* executed by EXPECT */
 	Xt	type;		/* executed by TYPE */
 #endif
-	Flag	lower_case;	/* do toupper() before dictionary search */
+	Cell	lower_case;	/* do toupper() before dictionary search */
+	Cell	lower_case_fn;	/* do tolower() on file names */
 	Cell	redefined_msg;	/* no `"xxx" is redefined' msg if false */
+	Cell	float_input;	/* don't try floating pt input when false */
 	Cell	reset_order;	/* if true: reset search order on ABORT */
+	Cell	pocket;		/* which pocket to use next */
 
 	File *	stdIn;		/* C-library standard files */
 	File *	stdOut;		/* mapped to Forth-files */
@@ -257,6 +281,9 @@ enum
 #define BASE		(sys.base)
 #define PRECISION	(sys.precision)
 #define LOWER_CASE	(sys.lower_case)
+#define LOWER_CASE_FN	(sys.lower_case_fn)
 #define REDEFINED_MSG	(sys.redefined_msg)
+#define FLOAT_INPUT	(sys.float_input)
+#define RESET_ORDER	(sys.reset_order)
 
 #endif

@@ -11,6 +11,7 @@
 \
 \		Changes:
 \
+\
 
 ONLY FORTH DEFINITIONS
 S" FORGET-TT" DROP 1 CHARS - FIND NIP [IF] FORGET-TT [THEN]
@@ -55,7 +56,7 @@ VARIABLE SEED
 : RANDOMIZE	TIME&DATE + + + + + SEED ! ;
 
 : RANDOM	\ max --- n ; return random number < max
-		SEED @ 13 * [ HEX ] 07FFF [ DECIMAL ] AND
+		SEED @ 1103515245 * 12345 + [ HEX ] 07FFF [ DECIMAL ] AND
 		DUP SEED !  SWAP MOD ;
 
 

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -71,11 +73,11 @@
 /* useful shortcuts */
 
 #ifdef OLDCPP
-#define code(X)	void X/**/_(void)	/* declare a primitive */
+#define code(X)		void X/**/_(void)	/* declare a primitive */
 #else
-#define code(X)	void X##_(void)		/* declare a primitive */
+#define code(X)		void X##_(void)		/* declare a primitive */
 #endif
-#define Code(X)	static code (X)		/* declare a primitive local to file */
+#define Code(X)		static code (X)		/* declare a local primitive */
 
 #define NFA		(to_name (w))
 #define CFA		(w)
@@ -110,6 +112,10 @@
 #define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
 #define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))
 #define DOT(N,BUF)	outs (str_dot (N, &(BUF) [sizeof (BUF)], BASE))
+
+/* long <-> dCell conversion macros, won't work on 16 bit machines */
+#define UL2UDC(UL, UDC)	((UDC).hi = 0, (UDC).lo = (UL))
+#define UDC2UL(HI, LO)	(LO)
 
 /* Given a Cell or dCell these macros access the half cell components of it: */
 

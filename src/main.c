@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -94,7 +96,8 @@ struct options option =		/* initialized with defaults */
 {
   CAPS_ON,			/* caps_on */
   LOWER_CASE_ON,		/* lower_case_on */
-  1,				/* lowcfn */
+  LWRCASE_FN_ON,		/* lower_case_fn */
+  FLOAT_INPUT_ON,		/* float_input */
   0,				/* license */
   0,				/* warranty */
   0,				/* quiet */
@@ -117,6 +120,7 @@ struct options option =		/* initialized with defaults */
     ? RET_STACK_SIZE
     : (TOTAL_SIZE >> 4) / sizeof (Cell),
   MAX_FILES,			/* max_files */
+  POCKETS,			/* pockets */
   NULL,				/* save_dict */
   NULL,				/* load_dict */
   PFERC_FILE,			/* pferc_file */
@@ -132,22 +136,26 @@ struct options option =		/* initialized with defaults */
 static void
 howto (void)
 {
-  fprintf (stderr, "%s\n%s\n"
+  fprintf (stderr,
+	   "%s\n%s\n"
 	   "Usage: %s [-bcdefhklrsv] [file]\n"
 	   "  -b FILE"	"\tuse FILE as block device\n"
 	   "  -c\t"	"\tturn on CAPS lock [%s]\n"
-	   "  -D FILE"	"\tbuild dictionary image and exit\n"
 	   "  -d FILE"	"\treload dictionary image from FILE\n"
+	   "  -D FILE"	"\tbuild dictionary image and exit\n"
 	   "  -e NAME"	"\tNAME of preferred ASCII text editor [%s]\n"
-	   "  -fN\t"	"\tmaximum N simultaneously open files [%lu]\n"
+	   "  -E\t"	"\tallow input of floating point numbers [%s]\n"
+	   "  -fN\t"	"\tmaximum N simultaneously open files [%d]\n"
+	   "  -F\t"	"\tconvert file names to lower case [%s]\n"
 	   "  -h\t"	"\tdisplay this message and exit\n"
-	   "  -k SIZE"	"\tSIZE of system in KBytes [%luK]\n"
+	   "  -k SIZE"	"\tSIZE of system in KBytes [%d K]\n"
 	   "  -l\t"	"\tallow input of lower case words [%s]\n"
 	   "  -L\t"	"\tdisplay license\n"
-	   "  -p SIZE"	"\tSIZE of floating point stack in items [%lu]\n"
+	   "  -p SIZE"	"\tSIZE of floating point stack in items [%d]\n"
+	   "  -PN"	"\tnumber of pockets for S\" [%d]\n"
 	   "  -q\t"	"\tsuppress signon message\n"
-	   "  -r SIZE"	"\tSIZE of return stack in cells [%lu]\n"
-	   "  -s SIZE"	"\tSIZE of stack in cells [%lu]\n"
+	   "  -r SIZE"	"\tSIZE of return stack in cells [%d]\n"
+	   "  -s SIZE"	"\tSIZE of stack in cells [%d]\n"
 	   "  -t CxR"	"\ttext screen has C [%d] columns and R [%d] rows\n"
 	   "  -v\t"	"\tverbose\n"
 	   "  -W\t"	"\tdisplay warranty. Of course: Absolutely none.\n"
@@ -157,13 +165,16 @@ howto (void)
 	   _argv [0],
 	   option.caps_on ? "ON" : "OFF",
 	   option.editor,
-	   (unsigned long)option.max_files,
-	   (unsigned long)option.total_size >> 10,
+	   option.float_input ? "ON" : "OFF",
+	   (int)option.max_files,
+	   option.lower_case_fn ? "ON" : "OFF",
+	   (int)option.total_size >> 10,
 	   option.lower_case_on ? "ON" : "OFF",
-	   (unsigned long)option.flt_stack_size,
-	   (unsigned long)option.ret_stack_size,
-	   (unsigned long)option.stack_size,
-	   option.cols, option.rows);
+	   (int)option.flt_stack_size,
+	   (int)option.pockets,
+	   (int)option.ret_stack_size,
+	   (int)option.stack_size,
+	   (int)option.cols, (int)option.rows);
   exit (1);
 }
 
@@ -217,6 +228,8 @@ get_options (int argc, char *argv [])
 	{
 	case 'c': option.caps_on = flag;	continue;
 	case 'l': option.lower_case_on = flag;	continue;
+	case 'F': option.lower_case_fn = flag;	continue;
+	case 'E': option.float_input = flag;	continue;
 	case 'L': option.license = flag;	continue;
 	case 'W': option.warranty = flag;	continue;
 	case 'q': option.quiet = flag;		continue;
@@ -244,6 +257,7 @@ get_options (int argc, char *argv [])
 	case 'e': option.editor = val;			continue;
 	case 'k': option.total_size = atoi (val) << 10;	continue;
 	case 'p': option.flt_stack_size = atoi (val);	continue;
+	case 'P': option.pockets = atoi (val);		continue;
 	case 'r': option.ret_stack_size = atoi (val);	continue;
 	case 's': option.stack_size = atoi (val);	continue;
 	case 'f':
@@ -311,25 +325,22 @@ allocate (void *p, uCell size)
 /* Allocates all memory areas in a continuous buffer at p with given size. */
 {
   void *q = (char *)p + size;
+  typedef char pock_t [POCKET_SIZE];
 #define ALLOC(TYPE,ALIGN,AREA,SIZE) \
   ( \
-   memtop.AREA = (TYPE *)((size_t)q & ~((size_t)(ALIGN) - 1)), \
-   memsiz.AREA = SIZE, \
-   ADD (q, -(SIZE)), \
+   memtop.AREA = (TYPE *) ((size_t)q & ~((size_t)(ALIGN) - 1)), \
+   memsiz.AREA = (SIZE) * sizeof (TYPE), \
+   ADD (q, -(SIZE) * sizeof (TYPE)), \
    membot.AREA = (TYPE *)q \
    )
 
-  ALLOC (File, CELL_ALIGN, files,
-	 (option.max_files + 3) * sizeof (File));
-  ALLOC (char, 1, history, HISTORY_SIZE);
-  ALLOC (char, 1, tib, TIB_SIZE);
-  ALLOC (char, 1, pocket, POCKET_SIZE);
-  ALLOC (Xt *,	CELL_ALIGN, rstack,
-	 option.ret_stack_size * sizeof (Xt *));
-  ALLOC (double, DFLOAT_ALIGN, fstack,
-	 option.flt_stack_size * sizeof (double));
-  ALLOC (Cell, CELL_ALIGN,
-	 stack, option.stack_size * sizeof (Cell));
+  ALLOC (File,	CELL_ALIGN,	files,	option.max_files + 3);
+  ALLOC (char,	1,		history, HISTORY_SIZE);
+  ALLOC (char,	1,		tib,	TIB_SIZE);
+  ALLOC (pock_t, 1,		pocket,	option.pockets);
+  ALLOC (Xt *,	CELL_ALIGN,	rstack,	option.ret_stack_size);
+  ALLOC (double, DFLOAT_ALIGN,	fstack,	option.flt_stack_size);
+  ALLOC (Cell,	CELL_ALIGN,	stack,	option.stack_size);
 #undef ALLOC
 
   if ((char *)q < (char *)p + MIN_PAD + MIN_HOLD + 0x4000)

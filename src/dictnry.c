@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -211,7 +213,7 @@ alloc_parsed_string (char del)
   char *p;
   uCell n;
 
-  parse (del, &p, &n);
+  parse (del, &p, &n, 0);
   return alloc_string (p, (int)n);
 }
 
@@ -382,7 +384,7 @@ wild_words (const Wordl *wl, const char *pattern)
       char *w = *t;
       char **s = name_to_link (w);
       int l = *w++ & 0x1F;
-      store_asciiz (w, l, wbuf, sizeof wbuf);
+      store_c_string (w, l, wbuf, sizeof wbuf);
       if (match (pattern, wbuf))
 	{
 	  if (OUT + 20 - OUT % 20 + 2 + l > cols)
@@ -463,7 +465,7 @@ complete_word (const char *in, int len, char *out, int display)
 	}
     }
   if (cnt)
-    store_asciiz (s, m, out, 32);
+    store_c_string (s, m, out, 32);
   return cnt;
 }
 
@@ -511,37 +513,27 @@ load_words (const Words *wl, Wordl *wid)
 	  h->aux = w->ptr;
 	  h->cfa = ((Semant *)w->ptr)->comp;
 	  ((Semant *)w->ptr)->name = nfa;
-	  break;
+	  continue;
 	case CI_def:
 	  *nfa |= IMMEDIATE;
 	case CO_def:
 	  h->cfa = (pCode)w->ptr;
-	  break;
-	case SV_def:
-	  h->cfa = sysvar_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case SD_def:
-	  h->cfa = dictvar_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case SC_def:
-	  h->cfa = sysconst_runtime;
-	  COMMA (w->ptr);
-	  break;
-	case OC_def:
-	  h->cfa = constant_runtime;
-	  COMMA (w->ptr);
-	  break;
+	  continue;
 	case VO_def:
 	  h->cfa = vocabulary_runtime;
 	  ((preloadList *)w->ptr)->wid = word_list ();
-	  break;
+	  continue;
 	case OY_def:
 	  h->cfa = only_runtime;
 	  ((preloadList *)w->ptr)->wid = word_list ();
-	  break;
+	  continue;
+	case SV_def: h->cfa = sysvar_runtime;	 break;
+	case DV_def: h->cfa = dictvar_runtime;	 break;
+	case DC_def: h->cfa = dictconst_runtime; break;
+	case SC_def: h->cfa = sysconst_runtime;	 break;
+	case OC_def: h->cfa = constant_runtime;	 break;
 	}
+      COMMA (w->ptr);
     }
 #if DEBUG
   if (option.debug)

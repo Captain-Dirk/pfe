@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -96,18 +98,54 @@ getkey (void)			/* for function keys. */
   return c == 0 ? '\377' : c;
 }
 
-void cputc (int c)		{ v_putc (c); }
-void cputs (const char *s)	{ v_puts (s); }
+void
+cputc_noflush (int c)
+{
+  switch (c)
+    {
+    case '\r':			/* v_putc doesn't interpret carriage return */
+      {
+	int x, y;
+	v_getxy (&x, &y);
+	v_gotoxy (0, y);
+	OUT = 0;
+      }
+      break;
+    default:
+      v_putc (c);
+    }
+}
+
+void
+cflush (void)
+{
+}
+
+void
+cputc (int c)
+{
+  cputc_noflush (c);
+}
+
+void
+cputs (const char *s)
+{
+  while (*s)
+    cputc_noflush (*s++);
+}
 
 void gotoxy (int x, int y)	{ v_gotoxy (x, y); }
 void wherexy (int *x, int *y)	{ v_getxy (x, y); }
 
-static void
+static void			/* move cursor in x and y */
 addxy (int x, int y)
 {
   int col, row;
   v_getxy (&col, &row);
-  v_gotoxy (col + x, row + y);
+  col += x;
+  row += y;
+  v_gotoxy (col, row);
+  OUT = col;
 }
 
 void goleft (void)		{ addxy (-1,  0); }

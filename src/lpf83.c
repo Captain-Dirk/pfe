@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -193,7 +195,7 @@ Code (ascii)			/* state smart version of CHAR/[CHAR] */
   char *p;
   uCell n;
 
-  parse (' ', &p, &n);
+  parse (' ', &p, &n, 0);
   if (n == 0)
     tHrow (THROW_INVALID_NAME);
   if (STATE)
@@ -213,7 +215,7 @@ Code (control)			/* like ASCII but returns char - '@' */
   uCell c;
   uCell n;
 
-  parse (' ', &p, &n);
+  parse (' ', &p, &n, 0);
   if (n == 0)
     tHrow (THROW_INVALID_NAME);
   c = *(Byte *)p;

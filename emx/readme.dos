@@ -68,6 +68,7 @@ following environment variable:
 
 Fortunately, if you omit it pfe will crash immediately. As far as
 I understood their meaning is:
+
 	-acm enables the system() call allowing to call external
 	 programs (`EDIT-TEXT', `SYSTEM" DIR"' etc.)
 	-p allows BIOS access for console output
@@ -88,7 +89,7 @@ I don't have OS/2. So I quote Eberhard Mattes' EMXRT.DOC:
 
   2.  Add \emx\bin to PATH
 
-  3.  Reboot<<
+  3.  Reboot <<
 
 Probably if you just want to run pfe (vs. install the whole
 EMX-package with compiler, debugger...) it would suffice if you

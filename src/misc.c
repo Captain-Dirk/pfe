@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -84,13 +86,9 @@ code (question_exec)		/* ?EXEC */
 
 code (question_file)		/* ?FILE */
 {
-  int error = *sp++;
-
-  if (error)
-    {
-      char *msg = strerror (error);
-      tHrow (THROW_ABORT_QUOTE, msg, strlen (msg));
-    }
+  int ior = *sp++;
+  if (ior)
+    tHrow (-256 - ior);
 }
 
 code (question_loading)		/* ?LOADING */
@@ -186,15 +184,31 @@ Code (dup_to_r)			/* DUP>R	dito */
 
 Code (random)			/* RANDOM ( n1 --- n2 ) */
 {				/* returns random number within [0,n1) */
+
+# ifdef BSD			/* BSD has a better random number generator */
+# define rand random		/* than standard unix' rand() */
+# endif
+
   if (*sp == 0)
     *sp = rand ();
   else
     *sp = ummul (*sp, rand () << 1).hi;
+
+# undef rand
 }
 
 Code (srand)			/* SRAND ( n --- ) */
 {
+#ifdef BSD
+  srandom (*sp++);
+#else
   srand (*sp++);
+#endif
+}
+
+Code (under_plus)		/* n1 n2 --- n1+n2 n2 */
+{				/* same as TUCK + SWAP */
+  sp [1] += sp [0];
 }
 
 
@@ -244,6 +258,7 @@ Code (plus_to)
 }
 COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
 	   SKIPS_CELL, DEFAULT_STYLE);
+
 
 /*****************************************************************************/
 /* data structures							     */
@@ -355,11 +370,12 @@ Code (source_line)		/* SOURCE-LINE (--- n) */
     }
 }
 
-code (pocket)			/* POCKET (--- addr u) */
-{				/* returns string from last interactive S" */
-  sp -= 2;
-  sp [1] = (Cell)membot.pocket + 1;
-  sp [0] = *(Byte *)membot.pocket;
+code (pocket)			/* POCKET ( n --- addr u) */
+{				/* returns string in the specified pocket */
+  int n = *sp;
+  sp -= 1;
+  sp [1] = (Cell)membot.pocket [n] + 1;
+  sp [0] = *(Byte *)membot.pocket [n];
 }
 
 Code (wl_hash)			/* WL-HASH (addr len -- n) */
@@ -604,7 +620,7 @@ Code (expand_fn)		/* EXPAND-FN */
   int len = sp [1];
   char buf [0x100];
 
-  store_asciiz (nm, len, buf, sizeof buf);
+  store_filename (nm, len, buf, sizeof buf);
   expand_filename (buf, option.incpaths, option.incext, fn);
   sp++;
   sp [1] = (Cell)fn;
@@ -722,7 +738,7 @@ Code (system_quote)
       char *p;
       uCell l;
 
-      parse ('"', &p, &l);
+      parse ('"', &p, &l, 0);
       *--sp = systemf ("%.*s", l, p);
     }
 }
@@ -757,13 +773,14 @@ LISTWORDS (misc) =
   CO ("?STACK",		question_stack),
   CO ("TOGGLE",		toggle),
   CO ("LATEST",		latest),
-  SD ("LAST",		last),
+  DV ("LAST",		last),
   SV ("OUT",		OUT),
-  SD ("HLD",		hld),
+  DV ("HLD",		hld),
   SV ("R0",		sys.r0),
   SV ("S0",		sys.s0),
   CO ("SMUDGE",		smudge),
   CO ("UNSMUDGE",	unsmudge),
+
   /* words without pedigree */
   CO ("UD.R",		u_d_dot_r),
   CO ("UD.",		u_d_dot),
@@ -773,11 +790,14 @@ LISTWORDS (misc) =
   CO ("DUP>R",		dup_to_r),
   CO ("RANDOM",		random),
   CO ("SRAND",		srand),
+  CO ("UNDER+",		under_plus),
+
   /* more local variables */
   CS ("+TO",		plus_to),
   /* data structures */
   CO ("BUILD-ARRAY",	build_array),
   CO ("ACCESS-ARRAY",	access_array),
+
   /* more comparision */
   CO ("0<=",		zero_less_equal),
   CO ("0>=",		zero_greater_equal),
@@ -787,12 +807,22 @@ LISTWORDS (misc) =
   CO ("U>=",		u_greater_equal),
   CO ("UMIN",		u_min),
   CO ("UMAX",		u_max),
+
   /* implementation */
+  OC ("EXCEPTION_MAGIC",EXCEPTION_MAGIC),
+  OC ("INPUT_MAGIC",	INPUT_MAGIC),
+  OC ("DEST_MAGIC",	DEST_MAGIC),
+  OC ("ORIG_MAGIC",	ORIG_MAGIC),
+  OC ("LOOP_MAGIC",	LOOP_MAGIC),
+  OC ("CASE_MAGIC",	CASE_MAGIC),
+  OC ("OF_MAGIC",	OF_MAGIC),
   CO ("FLIT",		f_literal_execution),
   SV ("F0",		sys.f0),
   SV ("LOWER-CASE",	LOWER_CASE),
+  SV ("LOWER-CASE-FN",	LOWER_CASE_FN),
   SV ("REDEFINED-MSG",	REDEFINED_MSG),
-  SD ("APPLICATION",	application),
+  SV ("FLOAT-INPUT",	FLOAT_INPUT),
+  DV ("APPLICATION",	application),
   CO ("SOURCE-LINE",	source_line),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
@@ -814,6 +844,7 @@ LISTWORDS (misc) =
   CO (".PFE-DATE",	dot_pfe_date),
   CO ("LICENSE",	license),
   CO ("WARRANTY",	warranty),
+
   /* vectorized i/o */
   SV ("*EMIT*",		sys.emit),
   SV ("*EXPECT*",	sys.expect),
@@ -824,6 +855,7 @@ LISTWORDS (misc) =
   CO ("(KEY)",		paren_key),
   CO ("(TYPE)",		paren_type),
   CO ("STANDARD-I/O",	standard_io),
+
   /* more advanced screen control */
   SC ("ROWS",		rows),
   SC ("COLS",		cols),
@@ -845,7 +877,8 @@ LISTWORDS (misc) =
   CO ("REVERSE",	reverse),
   CO ("-REVERSE",	minus_reverse),
   CO ("NORMAL",		normal),
-  /* setting function keys on commandline: */
+
+  /* EKEY return codes for function keys: */
   OC ("K-LEFT",		EKEY_kl),
   OC ("K-RIGHT",	EKEY_kr),
   OC ("K-UP",		EKEY_ku),
@@ -865,6 +898,7 @@ LISTWORDS (misc) =
   OC ("K9",		EKEY_k9),
   OC ("K10",		EKEY_k0),
   CS ("EXECUTES",	executes),
+
   /* editors and system hooks: */
   SC ("STDIN",		sys.stdIn),	/* --- fid */
   SC ("STDOUT",		sys.stdOut),	/* --- fid */

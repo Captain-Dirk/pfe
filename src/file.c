@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -45,66 +47,71 @@ Code (bin)
 
 Code (close_file)
 {
-  *sp = close_file ((File *)*sp) ? errno : 0;
+  File *fid = (File *)sp [0];
+  sp [0] = close_file (fid) ? errno : 0;
 }
 
 Code (create_file)
 {
-  sp [2] = (Cell)create_file ((char *)sp [2], sp [1], sp [0]);
-  sp++;
-  sp [0] = sp [1] ? 0 : errno;
+  char *fn = (char *)sp [2];	/* c-addr, name */
+  uCell u = sp [1];		/* length of name */
+  Cell fam = sp [0];		/* file access mode */
+  File *fid = create_file (fn, u, fam);
+
+  sp += 1;
+  sp [1] = (Cell)fid;
+  sp [0] = fid ? 0 : errno;
 }
 
 Code (delete_file)
 {
-  char fn [128];
+  char *fn = (char *)sp [1];	/* c-addr, name */
+  uCell u = sp [0];		/* length of name */
+  char fnz [PATH_LENGTH];	/* to store name in ascii-z format */
 
-  store_asciiz ((char *)sp [1], sp [0], fn, sizeof fn);
-  *++sp = remove (fn) ? errno : 0;
+  sp += 1;
+  store_filename (fn, u, fnz, sizeof fnz);
+  sp [0] = remove (fnz) ? errno : 0;
 }
 
 Code (file_position)
 {
-  long pos;
-  dCell *d;
+  File *fid = (File *)sp [0];	/* file-id */
+  fpos_t pos = ftell (fid->f);
+  udCell ud;
 
-  pos = ftell (((File *)*sp)->f);
   sp -= 2;
-  d = (dCell *)&sp [1];
   if (pos != -1)
     {
-      d->lo = pos;
-      d->hi = 0;
-      *sp = 0;
+      UL2UDC (pos, ud);
+      sp [0] = 0;		/* ior */
     }
   else
     {
-      d->lo = d->hi = -1;
-      *sp = errno;
+      ud.lo = ud.hi = -1;
+      sp [0] = errno;		/* ior */
     }
+  *(udCell *)&sp [1] = ud;	/* ud */
 }
 
 Code (file_size)
 {
-  dCell d;
-  fpos_t size;
-  FILE *f = ((File *)*sp)->f;
+  File *fid = (File *)sp [0];	/* fileid */
+  fpos_t size = fsize (fid->f);
+  udCell ud;
 
-  clearerr (f);
-  size = fsize (f);
   sp -= 2;
-  d.hi = 0;
-  if (size != (fpos_t)-1)
+  if (size != -1)
     {
-      d.lo = size;
-      *sp = 0;
+      UL2UDC (size, ud);
+      sp [0] = 0;		/* ior */
     }
   else
     {
-      d.lo = 0;
-      *sp = errno;
+      ud.lo = ud.hi = -1;
+      sp [0] = errno;		/* ior */
     }
-  *(dCell *)&sp [1] = d;
+  *(udCell *)&sp [1] = ud;	/* ud */
 }
 
 Code (include_file)
@@ -114,78 +121,97 @@ Code (include_file)
 
 Code (included)
 {
-  char *fn;
-  int n;
-
-  fn = (char *)sp [1];
-  n = sp [0];
+  char *fn = (char *)sp [1];	/* c-addr, name */
+  uCell u = sp [0];		/* length of name */
   sp += 2;
-  included (fn, n);
+  included (fn, u);
 }
 
 Code (open_file)
 {
-  sp [2] = (Cell)open_file ((char *)sp [2], sp [1], sp [0]);
-  sp++;
-  sp [0] = sp [1] ? 0 : errno;
+  char *fn = (char *)sp [2];	/* c-addr, name */
+  uCell u = sp [1];		/* length of name */
+  Cell fam = sp [0];		/* file access mode */
+  File *fid = open_file (fn, u, fam);
+
+  sp += 1;
+  sp [1] = (Cell)fid;
+  sp [0] = fid ? 0 : errno;
 }
 
 Code (read_file)
 {
-  char *p = (char *)sp [2];
-  sp [2] = sp [1];
-  sp [1] = read_file (p, (uCell *)&sp [2], (File *)sp [0]);
-  sp++;
+  char *c_addr = (char *)sp [2];
+  uCell u = sp [1];
+  File *fid = (File *)sp [0];
+  Cell r = read_file (c_addr, &u, fid);
+
+  sp += 1;
+  sp [1] = u;
+  sp [0] = r;
 }
 
 Code (read_line)
 {
-  uCell n = sp [1];
-  sp [1] = read_line ((char *)sp [2], &n, (File *)sp [0], &sp [0]);
-  sp [2] = n;
+  char *c_addr = (char *)sp [2];
+  uCell u = sp [1];
+  File *fid = (File *)sp [0];
+  Cell ior;
+  int r = read_line (c_addr, &u, fid, &ior);
+
+  sp [2] = u;
+  sp [1] = r;
+  sp [0] = ior;
 }
 
 Code (reposition_file)
 {
-  dCell d = *(dCell *)&sp [1];
+  File *fid = (File *)sp [0];
+  fpos_t pos = UDC2UL (sp [1], sp [2]);
 
-  sp [2] = reposition_file (d.lo, (File *)sp [0]);
   sp += 2;
+  sp [0] = reposition_file (fid, pos);
 }
 
 Code (resize_file)
 {
-  File *f = (File *)*sp++;
-  dCell d = *(dCell *)sp;
-  int r;
+  File *fid = (File *)sp [0];
+  fpos_t size = UDC2UL (sp [1], sp [2]);
 
-  r = resize_file (f, d.lo);
-  ++sp;
-  if (r)
-    f->size = d.lo / BPBUF, *sp = 0;
+  sp += 2;
+  if (resize_file (fid, size))
+    fid->size = size / BPBUF, *sp = 0;
   else
     *sp = errno;
 }
 
 Code (write_file)
 {
-  sp [2] = write_file ((char *)sp [2], sp [1], (File *)sp [0]);
+  char *c_addr = (char *)sp [2];
+  uCell u = sp [1];
+  File *fid = (File *)sp [0];
+
   sp += 2;
+  sp [0] = write_file (c_addr, u, fid);
 }
 
 Code (write_line)
 {
-  FILE *f = ((File *)sp [0])->f;
-  write_file_();
-  putc ('\n', f);
+  char *c_addr = (char *)sp [2];
+  uCell u = sp [1];
+  File *fid = (File *)sp [0];
+
+  sp += 2;
+  if ((sp [0] = write_file (c_addr, u, fid)) == 0)
+    putc ('\n', fid->f);
 }
 
 Code (file_status)
 {
-  char fn [0x100];
+  char fn [PATH_LENGTH];
   int mode;
 
-  store_asciiz ((char *)sp [1], sp [0], fn, sizeof fn);
+  store_filename ((char *)sp [1], sp [0], fn, sizeof fn);
   mode = file_access (fn);
   if (mode == -1)
     {
@@ -201,16 +227,16 @@ Code (file_status)
 
 Code (flush_file)
 {
-  File *f = (File *)sp [0];
+  File *fid = (File *)sp [0];
 
-  if (BLOCK_FILE == f)
+  if (BLOCK_FILE == fid)
     {
       save_buffers_();
       sp [0] = 0;
     }
   else
     {
-      if (fflush (f->f))
+      if (fflush (fid->f))
 	sp [0] = errno;
       else
 	sp [0] = 0;
@@ -221,8 +247,8 @@ Code (rename_file)
 {
   char oldnm [80], newnm [80];
 
-  store_asciiz ((char *)sp [3], sp [2], oldnm, sizeof oldnm);
-  store_asciiz ((char *)sp [1], sp [0], newnm, sizeof newnm);
+  store_filename ((char *)sp [3], sp [2], oldnm, sizeof oldnm);
+  store_filename ((char *)sp [1], sp [0], newnm, sizeof newnm);
   sp += 3;
   *sp = rename (oldnm, newnm) ? errno : 0;
 }

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -82,10 +84,10 @@ Code (paren)
     {
     case -1:
     case 0:
-      parse (')', &p, &n);
+      parse (')', &p, &n, 0);
       break;
     default:
-      while (!parse (')', &p, &n) && refill ());
+      while (!parse (')', &p, &n, 0) && refill ());
       break;
     }
 }
@@ -374,7 +376,7 @@ Code (abs)
 
 Code (accept)
 {
-  sp [1] = accept ((char *)sp [1], sp [0]);
+  sp [1] = aCcept ((char *)sp [1], sp [0]);
   sp += 1;
 }
 
@@ -439,7 +441,7 @@ Code (char)
   char *p;
   uCell n;
 
-  parse (' ', &p, &n);
+  parse (' ', &p, &n, 1);
   if (n == 0)
     tHrow (THROW_INVALID_NAME);
   *--sp = *(Byte *)p;
@@ -625,16 +627,16 @@ Code (environment_query)
       { "TOOLS-EXT",		FALSE },
       { "SEARCH-ORDER",		TRUE },
       { "SEARCH-ORDER-EXT",	TRUE },
-      { "WORDLISTS",		INT_MAX },
+      { "WORDLISTS",		ORDER_LEN },
       { "STRING",		TRUE },
       { "STRING-EXT",		TRUE },
       /* pfe extensions: */
       { "HOST-SYSTEM",		(Cell)HOST_SYSTEM },
     };
-  char buf [30];
+  char buf [32];
   int i;
 
-  store_asciiz ((char *)sp [1], sp [0], buf, sizeof buf);
+  store_c_string ((char *)sp [1], sp [0], buf, sizeof buf);
   if (LOWER_CASE)
     upper (buf, sp [0]);
   for (i = 0; i < DIM (env); i++)
@@ -956,15 +958,16 @@ Code (s_quote)
     }
   else
     {
-      char *p;
+      char *p, *q;
       uCell n;
 
-      parse ('"', &p, &n);
-      if (n > 255)
-	n = 255;
-      memcpy (membot.pocket + 1, p, n);
-      membot.pocket [0] = n;
-      pocket_();
+      p = pocket ();
+      parse ('"', &q, &n, 0);
+      if (n > 255) n = 255;
+      *p++ = n;
+      memcpy (p, q, n);
+      *--sp = (Cell)p;
+      *--sp = n;
     }
 }
 COMPILES (s_quote, s_quote_execution,
@@ -1137,11 +1140,11 @@ Code (dot_paren)
     {
     case -1:
     case 0:
-      parse (')', &p, &n);
+      parse (')', &p, &n, 0);
       type (p, n);
       break;
     default:
-      while (!parse (')', &p, &n))
+      while (!parse (')', &p, &n, 0))
 	{
 	  type (p, n);
 	  if (!refill ())
@@ -1336,7 +1339,7 @@ code (of_execution)
   if (sp [0] == sp [1])		/* tos equals second? */
     sp += 2, ip++;		/* yes: drop both, don't branch */
   else
-    sp += 1, BRANCH; /* no: drop top, branch */
+    sp += 1, BRANCH;		/* no: drop top, branch */
 }
 Code (of)
 {
@@ -1362,10 +1365,10 @@ Code (parse)
     {
     case -1:
     case 0:
-      parse (delim, (char **)&sp [1], (uCell *)&sp [0]);
+      parse (delim, (char **)&sp [1], (uCell *)&sp [0], 0);
       break;
     default:
-      while (!parse (delim, (char **)&sp [1], (uCell *)&sp [0])
+      while (!parse (delim, (char **)&sp [1], (uCell *)&sp [0], 0)
 	     && refill ());
       break;
     }
@@ -1386,6 +1389,7 @@ Code (restore_input)
   if (*sp++ != sizeof (Iframe) / sizeof (Cell))
     tHrow (THROW_ARG_TYPE);
   sp = (Cell *)restore_input (sp);
+  *--sp = 0;
 }
 
 Code (roll)

@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -50,6 +52,7 @@
 #endif
 
 static int debugging, level, maxlevel;
+static long opcounter;
 static short locals [10];
 
 static Xt *
@@ -143,16 +146,13 @@ decompile_word (Xt *ip, char *p, Decomp *d)
 }
 
 static void
-decompile_rest (Xt *ip)
+decompile_rest (Xt *ip, int nl, int indent)
 {
   char buf [0x80];
   Seman2 *s;
   Decomp d;
-  int indent = 4, nl = 0;
 
-  cr_();
   start_question_cr_();
-  spaces (indent);
   for (;;)
     {
       s = (Seman2 *)to_semant (*ip);
@@ -239,13 +239,14 @@ decompile (char *nfa, Xt xt)
     {
       outs (": ");
       dot_name (nfa);
-      decompile_rest ((Xt *)TO_BODY (xt));
+      cr_();
+      decompile_rest ((Xt *)TO_BODY (xt), 1, 4);
     }
   else if (*xt == does_defined_runtime ||
 	   *xt == debug_does_defined_runtime)
     {
       outs ("DOES> ");
-      decompile_rest (((Xt **)xt) [-1]);
+      decompile_rest (((Xt **)xt) [-1], 0, 4);
     }
   else
     {
@@ -278,14 +279,20 @@ category (pCode p)
 }
 
 static void
+prompt_col (void)
+{
+  spaces (24 - OUT);
+}
+
+static void
 display (Xt *ip)
 {
   Decomp style;
   char buf [80];
   int indent = maxlevel * 2;
-  int width = 32 - indent;
   int depth = sys.s0 - sp, i;
 
+  prompt_col ();
   for (i = 0; i < depth; i++)
     {
       outf ("%10ld ", (long)sp [i]);
@@ -294,7 +301,7 @@ display (Xt *ip)
     }
   cr_();
   decompile_word (ip, buf, &style);
-  outf ("%*s%c %.*s", indent, "", category (**ip), width, buf);
+  outf ("%*s%c %s", indent, "", category (**ip), buf);
 }
 
 static void
@@ -304,50 +311,75 @@ interaction (Xt *ip)
 
   for (;;)
     {
+      display (ip);
+
+      prompt_col ();
       outs ("> ");
       c = getekey ();
-      c = c < ' ' ? c + '@' : toupper (c);
       backspace_();
       backspace_();
+      if (isalpha (c)) c = tolower (c);
+
       switch (c)
 	{
 	default:
 	  bing ();
 	  continue;
-	case EKEY_kd:
-	case 'M':
-	case 'J':
-	case 'X':
-	  return;
 	case EKEY_kr:
-	case 'D':
+	case 'd':
+	case 'l':
 	  maxlevel++;
 	  return;
+	case EKEY_kd:
+	case '\r':
+	case '\n':
+	case 'k':
+	case 'x':
+	  return;
 	case EKEY_kl:
-	case 'S':
+	case 's':
+	case 'j':
 	  maxlevel--;
 	  return;
-	case 'Q':
+	case 'q':
+	  outf ("\nQuit!");
 	  debugging = 0;
 	  tHrow (THROW_QUIT);
-	case 'L':
-	  decompile (to_name (*ip), *ip);
-	  display (ip);
+	case ' ':
+	  switch (category (**ip))
+	    {
+	    default:
+	      decompile (to_name (*ip), *ip);
+	      break;
+	    case ':':
+	      cr_();
+	      decompile_rest ((Xt *)TO_BODY (*ip), 1, 4);
+	      break;
+	    case 'd':
+	      outs ("\nDOES>");
+	      decompile_rest ((Xt *)(*ip) [-1], 0, 4);
+	      break;
+	    }
+	  cr_();
 	  continue;
-	case 'H':
-	case '?': outf ("\nArrow down, 'X', CR\t"
-			"execute word"
-			"\nArrow right, 'D'\t"
-			"single step word"
-			"\nArrow left, 'S'\t\t"
-			"finish word w/o single stepping"
-			"\n'L'\t\t\t"
-			"SEE word to be executed"
-			"\n'Q'\t\t\t"
-			"QUIT"
-			"\n'?', 'H'\t\t"
-			"this message");
-	  display (ip);
+	case 'r':
+	  opcounter = 0;
+	  outf ("\nOperation counter reset\n");
+	  continue;
+	case 'c':
+	  outf ("\n%ld Forth operations\n", opcounter);
+	  continue;
+	case 'h':
+	case '?':
+	  outf ("\nDown,  'x', 'k', CR\t""execute word"
+		"\nRight, 'd', 'l'\t\t"	"single step word"
+		"\nLeft,  's', 'j'\t\t"	"finish word w/o single stepping"
+		"\nSpace\t\t\t"		"SEE word to be executed"
+		"\n'C'\t\t\t"		"display operation counter"
+		"\n'R'\t\t\t"		"reset operation counter"
+		"\n'Q'\t\t\t"		"QUIT"
+		"\n'?', 'H'\t\t"	"this message"
+		"\n");
 	  continue;
 	}
     }
@@ -364,6 +396,7 @@ debug_call_word (void)
   else if (*w == semicolon_execution_ ||
 	   *w == locals_exit_execution_)
     level--;
+  opcounter++;
   (**w) ();
 }
 
@@ -371,8 +404,10 @@ static void
 debug_on (void)
 {
   debugging = 1;
+  opcounter = 0;
   call_word = debug_call_word;
   level = maxlevel = 0;
+  outf ("\nSingle stepping, type 'h' or '?' for help\n");
 }
 
 void
@@ -382,16 +417,14 @@ debug_off (void)
   call_word = normal_call_word;
 }
 
-static void			/* modfied inner interpreter for */
+static void			/* modified inner interpreter for */
 single_step (void)		/* single stepping */
 {
-  spaces (34 - OUT);
   while (level >= 0)
     {
       if (level <= maxlevel)
 	{
 	  maxlevel = level;
-	  display (ip);
 	  interaction (ip);
 	}
       w = *ip++;
@@ -451,7 +484,6 @@ Code (no_debug)
   else
     tHrow (THROW_ARG_TYPE);
 }
-
 
 LISTWORDS (debug) =
 {

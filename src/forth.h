@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -32,12 +34,12 @@
 #ifndef __FORTH_H
 #define __FORTH_H
 
-#ifndef FILE
-#include <stdio.h>
-#endif
-
 #ifndef __CONFIG_H
 #include "config.h"
+#endif
+
+#ifndef FILE
+#include <stdio.h>
 #endif
 
 #ifndef __CONST_H
@@ -82,7 +84,8 @@ extern struct options		/* this aggregate communicates command line */
 {				/* options to the rest of the program */
 	int	caps_on:1,	/* exchange lower and upper case chars */
 		lower_case_on:1,/* make lower case words find upper case */
-		lowcfn:1,	/* lower case file names */
+		lower_case_fn:1,/* convert file names to lower case? */
+		float_input:1,	/* disables floating point input when false */
 		license:1,	/* show license string at startup */
 		warranty:1,	/* show warranty string at startup */
 		quiet:1,	/* no messages */
@@ -96,6 +99,7 @@ extern struct options		/* this aggregate communicates command line */
 	uCell	flt_stack_size;
 	uCell	ret_stack_size;
 	uCell	max_files;
+	uCell	pockets;
 	char *	save_dict;	/* dictionary image to build or NULL */
 	char *	load_dict;	/* dictionary image to load or NULL */
 	char *	pferc_file;	/* normally "~/.pferc" */

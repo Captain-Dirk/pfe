@@ -16,16 +16,16 @@
 \maketitle
 
 \abstract{Es wird eine Implementation des draft proposed American
-National Standard (dpANS) für die Sprache Forth beschrieben. Das
-beschriebene System hat den Arbeitsnamen \pfe, setzt den dpANS
-vollständig um und ist selbst in ANSI-C geschrieben, so daß es leicht
-portabel ist auf verschiedene Rechnerumgebungen. Obwohl das System den
-aktuellen Standard realisiert, ist der Ansatz in vieler Hinsicht
-traditionell und so einfach wie möglich. Dieses Papier erläutert
-einige der De"-sign"-ent"-schei"-dun"-gen, die dabei zu treffen waren,
-und gibt Hinweise zum Einsatz und zur Portierung von
-\pfe.\footnote{\pfe\ kann per anonymous ftp bezogen werden: {\sf
-roxi.rz.fht-mannheim.de:/pub/unix/languages/forth/pfe-x.x.x.tar.gz}}}
+  National Standard (dpANS) für die Sprache Forth beschrieben. Das
+  beschriebene System hat den Arbeitsnamen \pfe, setzt den dpANS
+  vollständig um und ist selbst in ANSI-C geschrieben, so daß es
+  leicht portabel ist auf verschiedene Rechnerumgebungen. Obwohl das
+  System den aktuellen Standard realisiert, ist der Ansatz in vieler
+  Hinsicht traditionell und so einfach wie möglich. Dieses Papier
+  erläutert einige der De"-sign"-ent"-schei"-dun"-gen, die dabei zu
+  treffen waren, und gibt Hinweise zum Einsatz und zur Portierung von
+  \pfe.\footnote{\pfe\ kann per anonymous ftp bezogen werden:
+      roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-x.x.x.tar.gz}}
 
 
 \section{Ziele}
@@ -62,26 +62,26 @@ Plattformen wie möglich -- und das heißt zuallererst auf UNIX -- zur
 Verfügung stehen.
 
 \pfe\ läuft z.Z.\ auf verschiedenen UNIX-Derivaten\footnote{bisher
-sind erprobt: Linux, AIX 3.2x, HP-UX 8.x, Domain-OS, Sun-OS, Ultrix
-4.3 RISC, Irix.} sowie auf DOS (ab 386) und OS/2 ab 2.0. Anpassungen
+  sind erprobt: Linux, AIX 3.2x, HP-UX 8.x, Domain-OS, Sun-OS, Ultrix
+  4.3 RISC, Irix.} sowie auf DOS (ab 386) und OS/2 ab 2.0. Anpassungen
 an weitere 32-Bit-Systeme, deren C-Compiler gewisse UNIX-ähliche
 Funktionen in der Library haben,\footnote{In erster Näherung kann man
-vermuten, daß \pfe\ mit geringem Aufwand portabel ist auf ein System,
-wenn dort auch GNU-C läuft.} dürften einfach sein. Seit fig-Forth ist
-kein freies Forth-System mehr so gleichartig auf so vielen
-verschiedenen Rechnern gelaufen.
+  vermuten, daß \pfe\ mit geringem Aufwand portabel ist auf ein
+  System, wenn dort auch GNU-C läuft.} dürften einfach sein. Seit
+fig-Forth ist kein freies Forth-System mehr so gleichartig auf so
+vielen verschiedenen Rechnern gelaufen.
 
 \paragraph{Vertrautheit} Damit ein zur Verfügung stehendes System
 aber auch benutzt wird, müssen sich potentielle Benutzer darin
 wohlfühlen. In \pfe\ wurde deshalb einiger Aufwand getrieben, den
 interaktiven ``Look and feel'' von Forth-Systemen auf typischen
-Einplatzsystemen (PC, Atari,\dots) trotz der Portabilität zu
-erhalten. So wird eine Tastatureingabe nicht einfach mit der
-C-Funktion {\sl gets()\/} abgeholt, sondern das Verhalten von {\tt
-EXPECT} nachgebildet. Die Kommandozeile erlaubt das Zurückholen und
-das Edieren alter Eingaben.  Cursor-Positionierung und Text-Attribute
-sind möglich, Funktionstasten können mit Forth-Worten belegt werden
-und ein vollständiger Block-Editor ist integriert.
+Einplatzsystemen (PC, Atari,\dots) trotz der Portabilität zu erhalten.
+So wird eine Tastatureingabe nicht einfach mit der C-Funktion {\sl
+  gets()\/} abgeholt, sondern das Verhalten von {\tt EXPECT}
+nachgebildet. Die Kommandozeile erlaubt das Zurückholen und das
+Edieren alter Eingaben.  Cursor-Positionierung und Text-Attribute sind
+möglich, Funktionstasten können mit Forth-Worten belegt werden und ein
+vollständiger Block-Editor ist integriert.
 
 Zum Wohlfühlen in einem System gehört auch, daß es vertraut ist.
 Deshalb wurden bekannte Worte, die nicht den Weg in den Standard
@@ -109,7 +109,7 @@ Portabilität stehen:
 \item ein Assembler
 \item die Fähigkeit, Maschinencode zu erzeugen
 \item die Fähigkeit, Libraries aufzurufen.\footnote{Speziell für Linux
-existiert eine Lösung von Kevin Haddock.}
+    existiert eine Lösung von Kevin Haddock.}
 \item Multitasking
 \end{itemize}
 
@@ -137,8 +137,8 @@ die Tiefen der Exception-Behandlung einzulesen.
 
 Im Gegensatz zu Forth ist modernes C eine streng typisierte
 Sprache\footnote{Wer's nicht glaubt, versuche einmal ein größeres
-Programm {\em ohne Warnungen\/} durch mehrere verschiedene
-ANSI-C-Compiler zu bringen.}. Forth macht zwar keinen Unterschied
+  Programm {\em ohne Warnungen\/} durch mehrere verschiedene
+  ANSI-C-Compiler zu bringen.}. Forth macht zwar keinen Unterschied
 zwischen Adresse und ganzer Zahl, muß aber diese Laxheit ausgleichen
 durch präzisere Forderungen an das Verhältnis der wenigen elementaren
 Typen zueinander.
@@ -184,8 +184,8 @@ gewählte erklärt und begründet werden. Dazu wird das Modell einer
 virtuellen Maschine herangezogen, das vom Forth-79 Standard
 definiert\footnote{vgl.\ \cite{dpans} S.\ 193} aber auch schon in
 fig-Forth verwendet wurde.\footnote{eine detaillierte Diskussion
-dieser virtuellen Maschine und ihrer Grund"-opera"-tio"-nen realisiert
-auf verschiedenen CPUs findet sich in \cite{zech} S.\ 27}
+  dieser virtuellen Maschine und ihrer Grund"-opera"-tio"-nen
+  realisiert auf verschiedenen CPUs findet sich in \cite{zech} S.\ 27}
 
 Der dpANS erwähnt die virtuelle Maschine nicht mehr. Er stellt sich
 auf einen abstrakteren Standpunkt und redet über die verschiedenen
@@ -249,13 +249,13 @@ von Primitives -- die elementaren Grundoperationen der virtuellen
 Maschine realisiert:
 \begin{description}
 \item[next] eine gewisse Menge (je weniger, desto besser) von
-Maschinenbefehlen, die zum nächsten auszuführenden Primitive
-springen. Wohlgemerkt ist das im klassischen Forth {\em kein\/}
-Unterprogrammsprung, sondern ein Weiterspringen, von dem es keine
-Rückkehr gibt. Die Kontrolle über den Programmfluß wird durch die
-anderen Grundoperationen ausgeübt. Mit den Registern der virtuellen
-Maschine und einem Hilfsregister $X$ läßt sich die Aktion {\sl next\/}
-so beschreiben:
+  Maschinenbefehlen, die zum nächsten auszuführenden Primitive
+  springen. Wohlgemerkt ist das im klassischen Forth {\em kein\/}
+  Unterprogrammsprung, sondern ein Weiterspringen, von dem es keine
+  Rückkehr gibt. Die Kontrolle über den Programmfluß wird durch die
+  anderen Grundoperationen ausgeübt. Mit den Registern der virtuellen
+  Maschine und einem Hilfsregister $X$ läßt sich die Aktion {\sl
+    next\/} so beschreiben:
 \[
 \begin{array}{rcl}
   W & \leftarrow & (IP) \\
@@ -266,9 +266,9 @@ so beschreiben:
 \end{array}
 \]
 \item[nest] ist der zunächst von einer :-Definition ausgeführte Code.
-Legt den Instruction-Pointer {\sl IP} auf dem Return-Stack ab und
-setzt den {\sl IP} auf den Beginn des Datenfeldes der aktuell
-ausgeführten Definition:
+  Legt den Instruction-Pointer {\sl IP} auf dem Return-Stack ab und
+  setzt den {\sl IP} auf den Beginn des Datenfeldes der aktuell
+  ausgeführten Definition:
 \[
 \begin{array}{rcl}
   RP & \leftarrow & RP - \mbox{1 Cells} \\
@@ -280,8 +280,8 @@ ausgeführten Definition:
 {\sl Next} führt nun das erste Wort aus der Liste von Worten aus, die
 das compilierte High-Level-Wort ausmachen.
 \item[unnest] Umkehrfunktion von {\sl nest}, kehrt zum rufenden Wort
-zurück indem der von {\sl nest} gesicherte Wert vom Return-Stack
-zurückgeholt wird:
+  zurück indem der von {\sl nest} gesicherte Wert vom Return-Stack
+  zurückgeholt wird:
 \[
 \begin{array}{rcl}
   IP & \leftarrow & (RP) \\
@@ -290,11 +290,12 @@ zurückgeholt wird:
 \end{array}
 \]
 \item[does] Mit {\sl nest} verwandt ist eine Funktion der virtuellen
-Maschine zur Unterstützung von {\tt CREATE...DOES>}-Definitionen. Ein
-mit einem Definitionswort {\sf DEF} definiertes Wort {\sf W} muß im
-Sinne einer high-level De"-fi"-ni"-tion compilierten Code ausführen,
-der aber nicht im Datenfeld des Wortes {\sf W} steht, sondern irgendwo
-anders, vorzugsweise innerhalb des Wortes {\sf DEF}.
+  Maschine zur Unterstützung von {\tt CREATE...DOES>}-Definitionen.
+  Ein mit einem Definitionswort {\sf DEF} definiertes Wort {\sf W} muß
+  im Sinne einer high-level De"-fi"-ni"-tion compilierten Code
+  ausführen, der aber nicht im Datenfeld des Wortes {\sf W} steht,
+  sondern irgendwo anders, vorzugsweise innerhalb des Wortes {\sf
+    DEF}.
 \end{description}
 
 Nur auf die Operation {\sl unnest\/} hat der Programmierer direkten
@@ -310,7 +311,7 @@ Assembler benutzt.
 
 Wir werden einen C-Compiler nicht dazu bewegen können, unsere in C
 geschriebenen Primitives mit Befehlen entsprechend der {\sl
-next\/}-Operation abzuschließen, wie man das in einer
+  next\/}-Operation abzuschließen, wie man das in einer
 Assembler-Implementation macht. Außerdem können wir ihn nicht dazu
 überreden, irgendwo einfach hinzuspringen, ohne sich um die Rückkehr
 zu kümmern.
@@ -319,8 +320,8 @@ Ruft er ein als C-Funktion definiertes Primitive auf, wird er
 sicherlich auf einem Unterprogramm-Sprung bestehen. Dem Primitive wird
 er entsprechend einen Unterprogramm-Rücksprung anfügen. Der innere
 Interpreter wird in erster Näherung\footnote{Die {\sl
-W\/}-Systemvariable wird hier ebenso ignoriert wie mögliche Lösungen
-für die Operationen {\sl nest/unnest\/}} zu einer Schleife:
+    W\/}-Systemvariable wird hier ebenso ignoriert wie mögliche
+  Lösungen für die Operationen {\sl nest/unnest\/}} zu einer Schleife:
 
 \begin{verbatim}
 for (;;) (*ip++) ();
@@ -339,9 +340,9 @@ Unterprogramm-Sprungs wieder auf.
 einzelne Primitive nicht zu einer C-Funktion machen. Daraus folgt, daß
 alle Primitives Teil einer einzigen C-Funktion sein müssen. Dies führt
 zur ``giant switch''-Lösung: Hierbei werden der innere Interpreter und
-die Realisierung aller Worte in eine einzige C-Funktion
-geschrieben. Diese C-Funktion besteht im wesentlichen aus einem {\sl
-switch\/}-Statement.  Compilierte Forth-Worte sind Listen von Codes,
+die Realisierung aller Worte in eine einzige C-Funktion geschrieben.
+Diese C-Funktion besteht im wesentlichen aus einem {\sl
+  switch\/}-Statement.  Compilierte Forth-Worte sind Listen von Codes,
 deren jeder einen Zweig in dem {\sl switch\/}-statement auswählt. Der
 innere Interpreter sieht unvollständig ungefähr so aus:
 \begin{verbatim}
@@ -386,13 +387,13 @@ for (;;) (**ip++) ();
 Daraus und aus der angestrebten Traditionalität ergibt sich eine
 vorläufige Struktur für den Kopf einer Funktion im Dictionary:
 \begin{center}
-\begin{tabular}{|c|}	   \hline
-Countbyte		\\ \hline
-Name			\\ \hline
-Link			\\ \hline
-CFA			\\ \hline
-Body			\\
-$\cdots$		\\ \hline
+\begin{tabular}{|c|}       \hline
+Countbyte               \\ \hline
+Name                    \\ \hline
+Link                    \\ \hline
+CFA                     \\ \hline
+Body                    \\
+$\cdots$                \\ \hline
 \end{tabular}
 \end{center}
 Wie üblich werden also Name und Realisierung eines Wortes beieinander
@@ -407,10 +408,9 @@ compilierten Adressen zu interpretieren beginnt: {\sl nest}.
 
 Wie kommt die Runtime-Funktion {\sl nest} zu dem Body der Funktion,
 von der aus sie aufgerufen wurde? Sie kann ihn etwas trickreich aus
-{\sl IP} schließen: \verb$ip = &ip [-1][1]$ (mit einigen
-Type-Casts). Besser man erleichtert ihr diese Aufgabe indem man im
-inneren Interpreter die Variable {\sl W} der virtuellen Maschine
-einführt:
+{\sl IP} schließen: \verb$ip = &ip [-1][1]$ (mit einigen Type-Casts).
+Besser man erleichtert ihr diese Aufgabe indem man im inneren
+Interpreter die Variable {\sl W} der virtuellen Maschine einführt:
 \begin{quote}
 \begin{verbatim}
 for (;;)
@@ -438,24 +438,24 @@ Ein weiteres Problem ergibt sich mit Definitionsworten. Wie gesagt ist
 für alle Definitionsworte der Code in der CFA eines von ihnen
 definierten Wortes derselbe. Das Datenfeld beginnt zwingend
 unmittelbar hinter der CFA. Wo also kann vermerkt werden, {\it von
-welchem} Definitionswort ein Wort definiert
+  welchem} Definitionswort ein Wort definiert
 wurde?\footnote{Assembler-Implementationen generieren hier zur
-Laufzeit ein paar Maschinenbefehle, die in die CFA als ausführbarer
-Code eingetragen werden, und die in den high-level Code überleiten,
-der die Laufzeit-Semantik des Definitionswortes bereitstellt. Eine
-C-Implementation kann das nicht.} Die wenig befriedigende Lösung
+  Laufzeit ein paar Maschinenbefehle, die in die CFA als ausführbarer
+  Code eingetragen werden, und die in den high-level Code überleiten,
+  der die Laufzeit-Semantik des Definitionswortes bereitstellt. Eine
+  C-Implementation kann das nicht.} Die wenig befriedigende Lösung
 besteht in der Einführung eines weiteren Zeigers {\tt aux} in den Kopf
 jeder Definition, der im Fall einer von einem Definitionswort
 definierten Definition diese Information enthalten kann:
 \begin{center}
-\begin{tabular}{|c|}	   \hline
-Countbyte		\\ \hline
-Name			\\ \hline
-Link			\\ \hline
-Aux			\\ \hline
-CFA			\\ \hline
-Body			\\
-$\cdots$		\\ \hline
+\begin{tabular}{|c|}       \hline
+Countbyte               \\ \hline
+Name                    \\ \hline
+Link                    \\ \hline
+Aux                     \\ \hline
+CFA                     \\ \hline
+Body                    \\
+$\cdots$                \\ \hline
 \end{tabular}
 \end{center}
 Dieser Zeiger hilft glücklicherweise auch bei anderen Gelegenheiten:
@@ -463,7 +463,7 @@ Er stellt z.B.\ den Zusammenhang her zwischen der compilierten
 Laufzeitsemantik von Kontrollstrukturen und der Definition, die diese
 Laufzeitsemantik compiliert hat. Dadurch kann der Decompiler {\tt SEE}
 zu einem compilierten {\tt ?BRANCH} entscheiden, ob er von einem {\tt
-IF} oder einem {\tt WHILE} her stammt und eine entsprechend
+  IF} oder einem {\tt WHILE} her stammt und eine entsprechend
 strukturierte Ausgabe erzeugen.
 
 \subsection{Das Dictionary}
@@ -475,9 +475,9 @@ beieinander befinden. Moderne Implementationen zeigen eine starke
 Tendenz, diesen Bereich aufzuteilen in Symboltabelle, einen Bereich
 für Maschinencode und einen für High-level-Definitionen und statisch
 allozierten Speicher.\footnote{Die Motive dafür sind teilweise
-unseriös: Wenn es nämlich vor allem darum geht, einer ebenso
-misratenen wie verbreiteten Speicherarchitektur ein bißchen mehr Raum
-abzuringen.}
+  unseriös: Wenn es nämlich vor allem darum geht, einer ebenso
+  misratenen wie verbreiteten Speicherarchitektur ein bißchen mehr
+  Raum abzuringen.}
 
 \pfe\ -- traditionell wie es ist -- bleibt bei der einen großen
 Struktur für Namen und Daten. Lediglich der vom C-Compiler erzeugte
@@ -491,7 +491,7 @@ ihn ohne größeres Kopfzerbrechen über Bord werfen könnte. Die Liste
 ist allerdings -- weitgehend transparent -- aufgeteilt wird in mehrere
 ``Threads'', wovon einer durch eine Hash-Funktion auf dem Namen des
 Wortes ausgewählt wird.\footnote{Diese Lösung habe ich in einem
-CSI-Forth gesehen.} Man könnte andersherum sagen: Das Dictionary ist
+  CSI-Forth gesehen.} Man könnte andersherum sagen: Das Dictionary ist
 eine kleine Hash-Tabelle mit großem linear verkettetem
 Überlaufbereich. Es bedarf keiner komplizierteren Ansätze: Die so
 erreichte Geschwindigkeit der Dictionary-Suche ist voll befriedigend.
@@ -525,75 +525,79 @@ Dem C-Programmierer bietet der Rest des Systems folgendes
 Programmiermodell:
 \begin{description}
 \item[Datentypen:] Mit den Objekten aus Sicht von Forth kompatible
-Objekte in C sind als die folgenden {\tt typedefs} bekannt:
+  Objekte in C sind als die folgenden {\tt typedefs} bekannt:
 \begin{description}
-\item[\tt Cell] eine Einheit auf dem Stack, Integer-Typ mit Vorzeichen,
-zuweisungskompatibel mit Zeigertypen.
-\item[\tt uCell] eine Einheit auf dem Stack, Integer-Typ ohne Vorzeichen.
+\item[\tt Cell] eine Einheit auf dem Stack, Integer-Typ mit
+  Vorzeichen, zuweisungskompatibel mit Zeigertypen.
+\item[\tt uCell] eine Einheit auf dem Stack, Integer-Typ ohne
+  Vorzeichen.
 \item[\tt dCell] eine doppelt genaue Zahl mit Vorzeichen, {\tt struct}
-bestehend aus {\tt Cell hi} und {\tt uCell lo}.
+  bestehend aus {\tt Cell hi} und {\tt uCell lo}.
 \item[\tt udCell] wie {\tt dCell}, vorzeichenlos.
 \item[\tt void (*pcode) (void)] ist ein Zeiger auf eine ein Primitive
-realisierende C-Funktion, die also der Gestalt {\tt void primitive
-(void)} ist. Zur Vermeidung von Namenskollisionen enden die Namen
-all dieser C-Funktionen in einem Tiefstrich. Zur Erleichterung der
-Definition gibt es das Makro {\tt code(NAME)}, das den Funktionskopf
-\verb$void NAME_(void)$ erzeugt. Im Kopf jedes Wortes steht ein solcher
-Zeiger auf die auszuführende Funktion.
-\item[\tt pcode *CFA] ist der Typ des Execution Tokens, ein Zeiger auf die
-Position im Kopf eines Wortes, wo der Zeiger auf dieas Wort
-realisierende C-Funktion steht.
+  realisierende C-Funktion, die also der Gestalt {\tt void primitive
+    (void)} ist. Zur Vermeidung von Namenskollisionen enden die Namen
+  all dieser C-Funktionen in einem Tiefstrich. Zur Erleichterung der
+  Definition gibt es das Makro {\tt code(NAME)}, das den Funktionskopf
+  \verb$void NAME_(void)$ erzeugt. Im Kopf jedes Wortes steht ein
+  solcher Zeiger auf die auszuführende Funktion.
+\item[\tt pcode *CFA] ist der Typ des Execution Tokens, ein Zeiger auf
+  die Position im Kopf eines Wortes, wo der Zeiger auf dieas Wort
+  realisierende C-Funktion steht.
 \end{description}
 
-\item[Register der virtuellen Maschine] sind global deklarierte C-Variablen:
+\item[Register der virtuellen Maschine] sind global deklarierte
+  C-Variablen:
 \begin{description}
 \item[\tt Cell *sp] Daten-Stackpointer
 \item[\tt CFA *ip] Instruktionszeiger. Zeigt in die Liste compilierter
-Worte, deren jedes jeweils genau das Execution Token, also ein Zeiger
-des Typs {\tt CFA} ist.
-\item[\tt CFA **rp] Der Return-Stack dient zur Sicherung des {\tt ip}, der
-Stapelzeiger ist also ein Zeiger auf den Typ des {\tt ip}.
+  Worte, deren jedes jeweils genau das Execution Token, also ein
+  Zeiger des Typs {\tt CFA} ist.
+\item[\tt CFA **rp] Der Return-Stack dient zur Sicherung des {\tt ip},
+  der Stapelzeiger ist also ein Zeiger auf den Typ des {\tt ip}.
 \item[\tt CFA w] Das W-Register der virtuellen Maschine, hier kann ein
-Primitive seine eigene CFA ablesen. Zugriff auf den Body des Wortes
-über {\tt ({\it typ} *)\&w[1]}.
+  Primitive seine eigene CFA ablesen. Zugriff auf den Body des Wortes
+  über {\tt ({\it typ} *)\&w[1]}.
 \end{description}
 
 \item[Systemvariablen] Weil die Art der Speicherung der
-Systemvariablen sich ändern könnte, gibt es zum Zugriff auf die in
-Forth definierten Systemvariablen Makros mit nahenliegenden Namen.
-So kann in C-Funktionen z.B.\ auf den DP unter dem Namen \verb$DP$
-zugegriffen werden usw.
+  Systemvariablen sich ändern könnte, gibt es zum Zugriff auf die in
+  Forth definierten Systemvariablen Makros mit nahenliegenden Namen.
+  So kann in C-Funktionen z.B.\ auf den DP unter dem Namen \verb$DP$
+  zugegriffen werden usw.
 
 \item[Funktionen] Das System enthält hunderte von C-Funktionen, wovon
-natürlich nicht jede in ihrer jetzigen Form garantiert -- oder gar
-dokumentiert -- werden kann. Beispiele:
+  natürlich nicht jede in ihrer jetzigen Form garantiert -- oder gar
+  dokumentiert -- werden kann. Beispiele:
 \begin{description}
 \item[\tt void abortq (char *fmt, ...);] gibt -- mit den Fähigkeiten
-von printf() ausgestattet -- eine Fehlermeldung aus und führt
-\verb$-2 THROW$ aus.
+  von printf() ausgestattet -- eine Fehlermeldung aus und führt
+  \verb$-2 THROW$ aus.
 \item[\tt void type (char *s, Cell n)] gibt eine Zeichenkette wie
-\verb$TYPE$ aus.
+  \verb$TYPE$ aus.
 \item[\tt char *word (char del)] wie das Forth-Wort \verb$WORD$, liest
-ein Wort aus dem Eingabestrom in den Speicher ab {\tt HERE} und
-übergibt diese Stelle als Funktionsergebnis.
+  ein Wort aus dem Eingabestrom in den Speicher ab {\tt HERE} und
+  übergibt diese Stelle als Funktionsergebnis.
 \item[\tt void run\_forth (CFA xt);] führt ein beliebiges (auch
-High-level) Forth Wort aus. Enthält den inneren Interpreter.
+  High-level) Forth Wort aus. Enthält den inneren Interpreter.
 \end{description}
 
 \item[Makros] erleichtern die Anpassung von C an Forth sehr, weil sich
-darin viele der notwendigen Type-Casts verbergen lassen. Einige Beispiele:
+  darin viele der notwendigen Type-Casts verbergen lassen. Einige
+  Beispiele:
 \begin{description}
-\item[\tt POP(T,P,X)] liest ein Objekt des Typs {\tt T} über den Zeiger
-{\tt P} in die Variable {\tt X}, unabhängig von den tatsächlichen
-Typen der Operanden. Erhöht {\tt P} entsprechend.
+\item[\tt POP(T,P,X)] liest ein Objekt des Typs {\tt T} über den
+  Zeiger {\tt P} in die Variable {\tt X}, unabhängig von den
+  tatsächlichen Typen der Operanden. Erhöht {\tt P} entsprechend.
 \item[\tt PUSH(T,X,P)] Umkehrung zu {\tt POP}, schreibt ein Objekt
-{\tt X} des Typs {\tt T} in einen zu kleineren Adressen hin wachsenden
-Stapel mit Stapelzeiger {\tt P}.
-\item[\tt RPUSH(X)] legt ein Objekt der Größe einer Cell auf den Return-Stack.
+  {\tt X} des Typs {\tt T} in einen zu kleineren Adressen hin
+  wachsenden Stapel mit Stapelzeiger {\tt P}.
+\item[\tt RPUSH(X)] legt ein Objekt der Größe einer Cell auf den
+  Return-Stack.
 \item[\tt RPOP(X)] holt eine Cell vom Return-Stack.
 \item[\tt FLAG(X)] macht aus {\tt X} ein Forth-Flag, also 0 bzw.\ -1.
 \item[\tt COMMA(X)] schreibt das Objekt {\tt X} der Größe 1 Cell ins
-Dictionary.
+  Dictionary.
 \end{description}
 
 \end{description}
@@ -606,8 +610,8 @@ C-Funktionen münden, die die Gestalt von Forth-Primitives haben, also
 mit dem Makro {\tt Code ({\it name})} deklariert sind. Diese
 Primitives werden in eine Wortliste zusammengefaßt, die beim System
 registriert wird\footnote{Zur Zeit durch Eintrag in die Tabellen
-innerhalb der Funktion {\tt preload\_dictionary()} in der Datei {\tt
-dictnry.c}} und so beim Start von \pfe\ mit ins Dictionary geladen
+  innerhalb der Funktion {\tt preload\_dictionary()} in der Datei {\tt
+    dictnry.c}} und so beim Start von \pfe\ mit ins Dictionary geladen
 wird.
 
 Vollständiges Beispiel:
@@ -632,18 +636,18 @@ COUNTWORDS (your, "Your kernel extensions");
 \end{verbatim}
 \end{small}
 
-Das Makro {\tt LISTWORDS} deklariert eine Wort"-lis"-ten-Struk"-tur, die zu
-Initialisieren ist mithilfe der Makros:
+Das Makro {\tt LISTWORDS} deklariert eine Wort"-lis"-ten-Struk"-tur,
+die zu Initialisieren ist mithilfe der Makros:
 \begin{center}
 \begin{tabular}{lp{4cm}}
-\tt CO(NM,PCODE)	& gewöhnliches Wort \\
-\tt CI(NM,PCODE)	& immediate Wort \\
-\tt CS(NM,SEM)		& Compiler Erweiterung \\
-\tt SV(NM,VAR)		& Systemvariable \\
-\tt SC(NM,VAR)		& Forth-Konstante, deren Wert aus
-			  einer Variablen stammt \\
-\tt OC(NM,VAL)		& normale Konstante \\
-\tt VO(NM,RUNTM)	& {\tt WORDLIST} \\
+\tt CO(NM,PCODE)        & gewöhnliches Wort \\
+\tt CI(NM,PCODE)        & immediate Wort \\
+\tt CS(NM,SEM)          & Compiler Erweiterung \\
+\tt SV(NM,VAR)          & Systemvariable \\
+\tt SC(NM,VAR)          & Forth-Konstante, deren Wert aus
+                          einer Variablen stammt \\
+\tt OC(NM,VAL)          & normale Konstante \\
+\tt VO(NM,RUNTM)        & {\tt WORDLIST} \\
 \end{tabular}
 \end{center}
 Das Makro {\tt COUNTWORDS} zählt schlicht die Anzahl Worte in der
@@ -656,18 +660,18 @@ Liste und stellt sie zur Einbindung bereit.
 Zeit scheint Bedarf an einem solchen System zu bestehen. Allerdings
 setzen die eingangs begründeten Design-Prinzipien der Entwicklung
 Grenzen. Was sich nicht mit überschaubarem Aufwand und portabel machen
-läßt, wird nicht mit Priorität behandelt. Es bleiben als {\em denkbare}
-Entwicklungsrichtungen:
+läßt, wird nicht mit Priorität behandelt. Es bleiben als {\em
+  denkbare} Entwicklungsrichtungen:
 \begin{itemize}
 \item Bereitstellung eines Metacompilers auf \pfe. Nicht mit dem Ziel
-\pfe\ selbst damit zu übersetzen, sondern um es als
-Entwicklungsplattform für Mikro"-con"-trol"-ler-Pro"-gram"-mie"-rung
-einsetzen zu können.
+  \pfe\ selbst damit zu übersetzen, sondern um es als
+  Entwicklungsplattform für Mikro"-con"-trol"-ler-Pro"-gram"-mie"-rung
+  einsetzen zu können.
 \item Einbindung in eine grafische Benutzeroberfläche, evtl.\ das
-X-Window-System.
+  X-Window-System.
 \item Bereitstellung einfacher Grafikbefehle
 \item Nuetzliche Eigenschaften, wie z.B.\ die Speicherung compilierter
-Module.
+  Module.
 \item Multitasking.
 \item Bessere Unterstützung von noch mehr Rechnern.
 \end{itemize}
@@ -675,18 +679,18 @@ Module.
 
 \begin{thebibliography}{99}
 
-  \bibitem{dpans} American National Standards Institute: {\sl draft
+\bibitem{dpans} American National Standards Institute: {\sl draft
     proposed\/} American National Standard for Information Systems --
   Programming Languages -- Forth (X3J14 dpANS-6 -- June 30, 1993)
 
-  \bibitem{fig} Forth Interest Group: {\sl fig-FORTH Installation
+\bibitem{fig} Forth Interest Group: {\sl fig-FORTH Installation
     Manual, Glossary, Model, Editor\/}, Version 1.3, San Carlos, CA,
   1980
 
-  \bibitem{forth83} FORTH Standards Team: {\sl FORTH-83 Standard\/},
+\bibitem{forth83} FORTH Standards Team: {\sl FORTH-83 Standard\/},
   Mountain View, CA, 1983
 
-  \bibitem{zech} Zech, Ronald: {\sl Die Programmiersprache Forth\/},
+\bibitem{zech} Zech, Ronald: {\sl Die Programmiersprache Forth\/},
   München: Franzis, 1983
 
 \end{thebibliography}

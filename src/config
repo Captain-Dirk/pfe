@@ -82,15 +82,15 @@ case $system in
 	echo "# Linux version."
 	echo "SYSTEM=	Linux"
 	case `uname --machine` in
-	  i486) echo "CCANS=	gcc -m486 -pipe -Wall -ansi -pedantic"
-		echo "CCENV=	gcc -m486 -pipe -Wall"
+	  i486) echo "CCANS=	gcc -m486 -pipe -Wall"
+		echo "CCENV=	$(CCANS)"
 	  	;;
-	  *)	echo "CCANS=	gcc -Wall -ansi -pedantic"
-		echo "CCENV=	gcc"
+	  *)	echo "CCANS=	gcc -Wall"
+		echo "CCENV=	$(CCANS)"
 		;;
 	esac
 	echo "OPTS=	"
-	echo "OPTIM=	-O6 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	-N"
@@ -104,7 +104,7 @@ case $system in
 	echo "CCANS=	gcc -m486 -pipe -Wall -ansi -pedantic"
 	echo "CCENV=	gcc -m486 -pipe -Wall"
 	echo "OPTS=	-DBSD"
-	echo "OPTIM=	-O6 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	-static"
@@ -118,7 +118,7 @@ case $system in
 	echo "CCANS=	gcc -m486 -Wall -ansi -pedantic"
 	echo "CCENV=	gcc -m486 -Wall"
 	echo "OPTS=	"
-	echo "OPTIM=	-O6 -fomit-frame-pointer"
+	echo "OPTIM=	-O2 -fomit-frame-pointer"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
@@ -134,7 +134,7 @@ case $system in
                 echo "CCANS=    gcc"
                 echo "CCENV=    gcc"
                 echo "OPTS=     "
-                echo "OPTIM=    -O6 -fomit-frame-pointer"
+                echo "OPTIM=    -O2 -fomit-frame-pointer"
                 echo "DEBUG=    -g"
                 echo "STRIP=    -s"
                 echo "LFLAGS=   "
@@ -269,6 +269,8 @@ OBJECTS =	$(ANSOBJ) $(ENVOBJ)
 HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
 		compiler.h dblsub.h term.h lined.h config.h
 
+all:		pfe
+
 pfe:		$(OBJECTS)
 		$(CCENV) $(LDFLAGS) -o pfe $(OBJECTS) $(LIBS) -lm
 		rm version.o
@@ -281,6 +283,8 @@ $(ENVOBJ):	$(HEADERS)
 
 clean:
 		rm -rf pfe core *.o *~ #*#
+
+new:		clean all
 
 veryclean:	clean
 		rm -f config.* makefile*
@@ -377,12 +381,12 @@ fi
 
 # check for stpcpy:
 ###################
-
-if grep stpcpy $INCDIR/string.h >/dev/null 2>&1
-then :
-else
-  echo "#define stpcpy(DST,SRC) (strcpy(DST,SRC) + strlen(SRC))"
-fi
+#
+#if grep stpcpy $INCDIR/string.h >/dev/null 2>&1
+#then :
+#else
+#  echo "#define stpcpy(DST,SRC) (strcpy(DST,SRC) + strlen(SRC))"
+#fi
 
 # check for strdup:
 ###################

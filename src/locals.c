@@ -16,10 +16,12 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.6 of 28-Jul-94
+ * This file is version 0.9.7 of 15-Sep-94
  * Check for the latest version of this package via anonymous ftp at
- *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/forth/pfe-VERSION.tar.gz
+ *	roxi.rz.fht-mannheim.de:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	sunsite.unc.edu:/pub/languages/forth/pfe-VERSION.tar.gz
+ * or	ftp.cygnus.com:/pub/forth/pfe-VERSION.tar.gz
+ *
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -79,7 +81,7 @@ find_local (char *nm, int l)	/* returns index i to access local variable */
   char name [32];
   int i;
 
-  store_asciiz (nm, l, name, sizeof name);
+  store_c_string (nm, l, name, sizeof name);
   if (LOWER_CASE)
     upper (name, l);
   for (i = 0; i < *sys.locals; i++)
@@ -113,7 +115,7 @@ paren_local (char *nm, int l)
     upper (nm, l);
   if (sys.locals == NULL)
     {
-      store_asciiz (nm, l, sys.local [0], 32);
+      store_c_string (nm, l, sys.local [0], 32);
       compile1 ();
       sys.locals = (Cell *)DP;
       COMMA (1);
@@ -122,7 +124,7 @@ paren_local (char *nm, int l)
     {
       if (find_local (nm, l))
 	tHrow (THROW_INVALID_NAME);
-      store_asciiz (nm, l, sys.local [(*sys.locals)++], 32);
+      store_c_string (nm, l, sys.local [(*sys.locals)++], 32);
     }
 }
 
