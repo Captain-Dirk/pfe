@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.2 of 16-Aug-93
+ * This file is version 0.8.3 of 18-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -50,7 +50,7 @@
 #endif
 
 #ifdef LACKS_TERMCAP
-#include "termcap.h"
+#include "termcap.h"			/* our private replacement version */
 #else
 #include <termcap.h>
 #endif

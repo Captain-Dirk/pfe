@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.2 of 16-Aug-93
+ * This file is version 0.8.3 of 18-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * sysdep.c ---	put here any definitions, missing in your system
+ * sysdep.c ---	put here any definitions missing in your system
  * (duz 05Aug93)
  */
 
@@ -75,6 +75,7 @@ additional_initializations (void)
 
 #include <stdio.h>
 #include <limits.h>
+
 void
 additional_initializations (void)
 {
@@ -93,9 +94,18 @@ void
 additional_initializations (void)
 {
 }
+
+/* ========================================================================= */
+#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
+/* ========================================================================= */
+
+void
+additional_initializations (void)
+{
+}
+
 /* ========================================================================= */
 #endif
-/* ========================================================================= */
 #ifdef LACKS_AH_TRIG
 /* ========================================================================= */
 
@@ -114,53 +124,51 @@ double atanh (double n)
 
 /* ========================================================================= */
 #endif
-/* ========================================================================= */
 #ifdef LACKS_MEMMOVE
 /* ========================================================================= */
 
-/*
- *	Slow but hopefully functional replacement for memmove
- */
-void memmove(char *d, char *s, const unsigned n)
+void
+memmove (char *d, const char *s, int n)
 {
 	if (s > d)
 	{
-		while (n-- > 0)
+		while (--n >= 0)
 			*d++ = *s++;
 	}
 	else
 	{
-		s += n - 1;
-		d += n - 1;
-		while (n-- > 0)
-			*d-- = *s--;
+		while (--n >= 0)
+			d [n] = s [n];
 	}
 }
 
 /* ========================================================================= */
 #endif
-/* ========================================================================= */
 #ifdef LACKS_ATEXIT
 /* ========================================================================= */
 
-static void (*exit_function)() = NULL;
+typedef (*atexit_fp) (void);
+static atexit_fp atexitfun [10];
+static int atexitfuns = 0;
 
-void atexit(void (*ex_func)(void))
+void atexit (atexit_fp fun)
 {
-	exit_function = ex_func;
+	atexitfun [atexitfuns++] = fun;
 }
-#undef exit
 
-void trick_exit(int n)
+void
+trick_exit (int n)
 {
-	if (NULL != exit_function)
-		(*exit_function)();
-	exit(n);
+	int i;
+
+	for (i = atexitfuns; --i >= 0; )
+		(*atexitfun [i]) ();
+	#undef exit /* use the real one now: */
+	exit (n);
 }
 
 /* ========================================================================= */
 #endif
-/* ========================================================================= */
 #ifdef LACKS_RENAME
 /* ========================================================================= */
 
@@ -198,6 +206,7 @@ rename (const char *source, const char *target)
 		unlink (save_name);
 	return 0;
 }
+
 /* ========================================================================= */
 #endif
 /* ========================================================================= */

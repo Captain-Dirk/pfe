@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.2 of 16-Aug-93
+ * This file is version 0.8.3 of 18-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -35,6 +35,7 @@
 #include <string.h>
 #include <setjmp.h>
 #include <errno.h>
+#include <sys/time.h>			/* i -tho */
 
 #include "term.h"
 #include "forth.h"
@@ -44,11 +45,6 @@
 /*****************************************************************************/
 /* vectorized I/O							     */
 /*****************************************************************************/
-
-PROVIDE_CFA (paren_emit);
-PROVIDE_CFA (paren_expect);
-PROVIDE_CFA (paren_key);
-PROVIDE_CFA (paren_type);
 
 Code (paren_emit)
 {
@@ -74,6 +70,11 @@ Code (paren_type)
 	type ((char *)sp [1], sp [0]);
 	sp += 2;
 }
+
+PROVIDE_CFA (paren_emit);
+PROVIDE_CFA (paren_expect);
+PROVIDE_CFA (paren_key);
+PROVIDE_CFA (paren_type);
 
 code (standard_io)
 {
@@ -266,6 +267,16 @@ Code (vocs)			/* VOCS */
 /* more comparision operators						     */
 /*****************************************************************************/
 
+Code (zero_less_equal)
+{
+	*sp = FLAG (*sp <= 0);
+}
+
+Code (zero_greater_equal)
+{
+	*sp = FLAG (*sp >= 0);
+}
+
 Code (less_equal)
 {
 	sp [1] = FLAG (sp [1] <= sp [0]);
@@ -440,6 +451,15 @@ Code (question_xy)		/* ?XY (-- x y) */
 /*****************************************************************************/
 /* hooks to editors and os services					     */
 /*****************************************************************************/
+
+Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
+{
+	struct timeval tv;
+	struct timezone tz;
+
+	gettimeofday (&tv, &tz);
+	*--sp = (uCell)(tv.tv_sec * 1000000UL + tv.tv_usec);
+}
 
 Code (using)
 {
@@ -626,6 +646,8 @@ LISTWORDS (misc) =
 	CO ("DUP>R",		dup_to_r),
 	CO ("VOCS",		vocs),
 /* more comparision */
+	CO ("0<=",		zero_less_equal),
+	CO ("0>=",		zero_greater_equal),
 	CO ("<=",		less_equal),
 	CO (">=",		greater_equal),
 	CO ("U<=",		u_less_equal),
@@ -675,6 +697,7 @@ LISTWORDS (misc) =
 	CO ("-REVERSE",		minus_reverse),
 	CO ("NORMAL",		normal),
 /* the editors and system hooks: */
+	CO ("U-SEC",		u_sec),	/* i -tho */
 	SC ("BLOCK-FILE",	BLKF),
 	CO ("USING",		using),
 	CO ("USING-NEW",	using_new),

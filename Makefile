@@ -3,18 +3,24 @@
 # (duz 11Aug93)
 #==============================================================================
 
-  NAME =	pfe#		# name of executable
+NAME =		pfe
+
+#==============================================================================
+# Select system:
+#==============================================================================
 
   FINAL =	1		# remove comment after debugging
 
-# LINUX =	1		# comment out other systems than your's
-  AIX3 =	1
-# HPUX =	1
+# comment out other systems than your's:
+  LINUX =	1		# PC clone running dos/replace
+# AIX3 =	1		# IBM RS 6000 running AIX 3.x
+# HPUX =	1		# HP 9000/730 running HP-UX
 # SYSVR2 =	1
 # XNX386 = 	1		# SCO XENIX 386 with gcc 1.37
+# IRIX =	1		# IRIX (SGI machines) 4.0.x
 
 
-# If your make knows no conditionals, just kill inappropriate lines!
+# If your make knows no conditionals, try the `fakemake' script!
 
 ifdef LINUX
   SYSTEM =	LINUX
@@ -34,21 +40,35 @@ ifdef AIX3
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
-ifdef SYSVR2
-  SYSTEM =	SYSVR2
-  CC =		gcc
-  OPTIMIZE = 	-O
-  DEBUG =	-g
-  STRICT =	
-  STRIPPED =
-  LIBS =	-lm -lcurses
-endif
 ifdef HPUX
   SYSTEM =	HPUX
   CC =		c89
   OPTIMIZE =	+O3
   DEBUG =	-g
   STRICT =
+  STRIPPED =	-s
+  LIBS =	-lm -lcurses
+endif
+ifdef SYSVR2
+  SYSTEM =	SYSVR2
+  CC =		gcc
+  OPTIMIZE = 	-O
+  DEBUG =	-g
+  STRICT =
+  STRIPPED =
+  LIBS =	-lm -lcurses
+endif
+ifdef XNX386
+  SYSTEM =	XNX386
+  CC =		gcc
+  OPTIMIZE =	-O
+  DEBUG =	-g
+  STRICT =
+  STRIPPED =
+  LIBS =	-lm -ltinfo -lmalloc
+endif
+ifdef IRIX
+  SYSTEM =	IRIX
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
@@ -72,11 +92,6 @@ OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
 
 HEADERS =	forth.h const.h types.h macros.h preload.h \
 		support.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
-
-OTHER =		COPYING.LIB README INSTALL CHANGES TODO LIES.MICH \
-		test.4 test sieve.blk fakemake Makefile.dist
-
-UTILS =		trallala finish 
 
 SUBDIR =	$(NAME)-$(VERSION)
 

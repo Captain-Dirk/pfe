@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.2 of 16-Aug-93
+ * This file is version 0.8.3 of 18-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -32,7 +32,7 @@
 #include "sysdep.h"
 
 #include <time.h>
-#include <unistd.h>		/* sleep() */
+#include <unistd.h>		/* sleep() bzw. usleep() */
 #include "term.h"
 #include "support.h"
 
@@ -78,7 +78,11 @@ Code (emit_question)
 
 Code (ms)
 {
+#ifdef LACKS_USLEEP			/* ib -tho */
 	sleep ((*sp++ + 999) / 1000);
+#else
+	usleep (*sp++ * 1000);
+#endif
 }
 
 Code (time_and_date)

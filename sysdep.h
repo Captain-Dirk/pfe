@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.2 of 16-Aug-93
+ * This file is version 0.8.3 of 18-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/ef-VERSION.tar.z
@@ -28,7 +28,7 @@
  * sysdep.h ---	missing declarations in your system
  *
  *		This file is included from every source module
- *		in the first first place.
+ *		in the very first place.
  *		Insert any missing declarations HERE!
  *
  * (duz 26Jul93)
@@ -54,6 +54,8 @@
  *			allows you to catch SIG_KILL). The program tries to
  *			do a graceful_exit() on arrival.
  *
+ * These constants CAN be given according to your system's capabilities:
+ *
  * LACKS_TERMIOS	define if your system has no `tcsetattr()'
  * LACKS_TERMCAP	define if your system has no <termcap.h>
  * LACKS_ATEXIT		some older system don't have atexit, try to emulate it
@@ -63,7 +65,8 @@
  *			you should get them e.g. from GNU lib)
  * LACKS_MEMMOVE	this will compile implementation of memmove if
  *			you don't have one and you don't trust your memcpy
- * LACKS_STRERROR	define this if you dont have strerror()
+ * LACKS_STRERROR	define this if you don't have strerror()
+ * LACKS_USLEEP		define this if you don't have usleep() in unistd.h
  */
 
 #ifndef __SYSDEP_H
@@ -190,6 +193,24 @@ typedef unsigned long fpos_t;
 #define LACKS_TERMIOS
 #define LACKS_TERMCAP
 #define LACKS_MEMMOVE
+
+/* ========================================================================= */
+#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu      */
+/* ========================================================================= */
+
+#define BIG_ENDIAN	1
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
+
+#define LACKS_TERMCAP
 
 /* ========================================================================= */
 #endif

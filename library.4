@@ -1,0 +1,23 @@
+\
+\ library.4 ---	several system extensions, that are more easyly done in Forth.
+\		Feel free to add your good ideas to this file!
+\
+\ (duz 17Aug93)
+\
+
+\ =============================================================================
+\ more on blocks and loading
+\ =============================================================================
+
+: +THRU		\ first last --- \ dito, relative block numbers
+		SWAP BLK @ + SWAP BLK @ + THRU ;
+
+\ I want to define things like INDEX here when I find the time (duz).
+
+
+\ =============================================================================
+\ more on search order
+\ =============================================================================
+
+: SET-WORDLIST	\ wid --- \ adds the given word list to the search order
+		>R GET-ORDER R> SWAP 1+ SET-ORDER ;
