@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -104,7 +104,7 @@ search (char *p1, int u1, char *p2, int u2)
 	u1 -= u2;
 	for (;;)
 	{
-		char *p = memchr (p1, *(Byte *)p2, u1 + 1);
+		char *p = (char *)memchr (p1, *(Byte *)p2, u1 + 1);
 		if (p == NULL)
 			return NULL;
 		if (memcmp (p, p2, u2) == 0)
@@ -576,7 +576,7 @@ create_file (char *p, int n, int mode)
 	if ((f->f = fopen (f->name, f->mdstr)) == NULL)
 		return NULL;
 	f->size = 0;
-	f->n = -1;
+	f->n = (unsigned)-1;
 	return f;
 }
 
@@ -592,7 +592,7 @@ open_file (char *p, int n, int mode)
 	if ((f->f = fopen (f->name, f->mdstr)) == NULL)
 		return NULL;
 	f->size = fsize (f->f) / BPBUF;
-	f->n = -1;
+	f->n = (unsigned)-1;
 	return f;
 }
 
@@ -1086,7 +1086,7 @@ word_list (void)
 }
 
 void
-forget (void *above)
+forget (char *above)
 {
 	Wordl *wl;
 
@@ -1103,7 +1103,7 @@ forget (void *above)
 	/* unchain word lists above above */
 	while (sys.voclk >= (Wordl *)above)
 		sys.voclk = sys.voclk->prev;
-	sys.dp = above;
+	sys.dp = (Byte *)above;
 	if (sys.current >= (Wordl *)above)
 		throw (THROW_CURRENT_DELETED);
 }
@@ -1489,9 +1489,11 @@ load_words (struct words *wl, Wordl *wid)
 		fp = fp * 37 + (uCell)h->cfa * 7 + (uCell)&h->cfa;
 	}
 	finger_print = fp;
+#	if DEBUG
 	if (option.debug)
 		outf ("preloaded %3d words of %s\n",
 		      wl->n, wl->name);
+#	endif
 	return wl->n;
 }
 
@@ -1904,7 +1906,8 @@ throw_code_explanation [] =
 *pfe_throw_code_explanation [] =
 {
 	/* -2048 */ "no or not matching binary image",
-	/* -2049 */ "binary image too big"
+	/* -2049 */ "binary image too big",
+	/* -2050 */ "out of memory",
 };
 
 

@@ -7,9 +7,16 @@ sufficient documentation.
 
 I tried to make porting as easy as possible by using ANSI-C features
 whereever possible.
+
 Currently the system is tested by myself under Linux, AIX 3.2 and HP-UX.
 Others ran it successfully on SGI running IRIX, DEC Alpha running OSF/1,
 Xenix 386 and Intel based System V systems.
+
+Please check the end of this file, where system specific sections
+describe how to work around compiler bugs and the like. If no system
+specific section for your system exists either there is nothing special
+to worry about or noone ever encountered any problems running pfe on
+your kind of box.
 
 Please check the following files:
 
@@ -47,3 +54,88 @@ ok!
 THIS IS AN EARLY "BETA"-RELEASE. PLEASE CHECK FOR THE LATEST VERSION.
 
 Hope you like it!
+
+=======================================================================
+
+IRIX SGI installation.
+======================
+
+Sean Conner reports the  following problem and fix of problem related
+to SGI machines:
+
+> NOTE:  There have been some problems with the SGI port. If you are
+> compiling the system under IRIX 4.0.1 and using the supplied C compiler,
+> then you have to define SGIFIX.  Any later release, or using gcc, will
+> avoid this problem.			spc@pineal.math.fau.edu
+
+(diffs to pfe-0.8.6)
+
+=====Makefile=====
+89a90,96
+>   #####################################################
+>   # Due to a compiler bug in 4.0.1, if you use 4.0.1 cc
+>   # then you need to use the line with -DSGIFIX.  This is
+>   # ONLY WITH CC UNDER 4.0.1.  If you are using gcc, then
+>   # you don't need the fix.	spc@pineal.math.fau.edu
+>   ######################################################
+> 
+90a98,103
+>   # CC =	cc
+>   # CC = 	gcc
+>   CC =		cc -DSGIFIX
+>   OPTIMIZE =	-O
+>   DEBUG =	-g
+>   STRICT =
+=====support.c=====
+169a170,187
+> /*******************************************************************
+> * NOTE: Because of a compiler bug in 4.0.1 of the SGI C compiler,
+> * 	This stupid little routine has to be included for u_d_mul()
+> *	to work properly.  This bug, is of course, fixed for 4.0.5,
+> *	but we (where I work) can't afford to get the upgrade (at least
+> *	yet), so this patch is here for that.
+> *	
+> *	But, if you have gcc running under 4.0.1, it will compile this
+> *	correctly, so you don't need the fix in that case.  Since I
+> *	really don't like gcc all that much, I need to use this.
+> *
+> *			spc@pineal.math.fau.edu
+> *********************************************************************/
+> 
+> #ifdef SGIFIX
+>   void sgifix(uCell hi,uCell lo) { uCell c1 = hi; uCell c2 = lo; }
+> #endif
+> 
+178a197,199
+> #       ifdef SGIFIX
+> 	  sgifix(ud->hi,ud->lo);
+> #	endif
+
+======================================================================
+
+HP-UX installation
+==================
+
+Until recently pfe had no problem compiling and running on a
+HP 9000/730 with HP-UX A.09.01 A using the c89 compiler that comes
+with that system and the best optimization method `+O3'.
+
+For reasons beyond my comprehension, this environment suddenly
+causes nothing but trouble:
+
+	- It dies immediately when optimization +O3 is turned on.
+
+	- With c89 -g it runs but reports a SIGSEGV from inside
+	  a malloc()-call when invoking the block editor.
+
+	- Using #include <malloc.h> instead #include <stdlib.h>
+	  and -lmalloc was a cure to similar problems on other
+	  systems (IRIX) but didn't change anything on the HP.
+
+I don't know if the installation of that machine is somehow
+disturbed right now. I use it only casually.
+Using compiled with gcc 2.3.3 pfe still runs fine on it.
+
+Any hints from HP wizards are welcome.
+The error appears in 4ed.c function alloc_bufs().
+

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * eftypes.h ---	data types and structures for ef
+ * types.h ---	data types and structures for pfe
  * (duz 09Jul93)
  */
 
@@ -140,21 +140,21 @@ struct Except
 struct memory			/* contains memory-map, one of lo/hi */
 {				/* each start/end of: */
 	Byte	*pfa;		/*  dictionary */
-	char	*pocket;	/*  POCKET for interactive S" */
-	char	*tib;		/*  TIB */
-	char	*history;	/*  command line history buffer */
 	Cell	*stack;		/*  data stack */
 	double	*fstack;	/*  floating point stack */
 	CFA *	*rstack;	/*  return stack */
+	char	*pocket;	/*  POCKET for interactive S" */
+	char	*tib;		/*  TIB */
+	char	*history;	/*  command line history buffer */
 	File	*files;		/*  files */
 };
 
 struct memsiz			/* size of allocated memory areas */
 {				/* in items of type stored there */
-	uCell	pfa,	pocket,
-		tib,	history,
-		stack,	fstack,
-		rstack,	files;
+	uCell	pfa,	stack,
+		fstack,	rstack,
+		pocket,	tib,
+		history,files;
 };
 
 struct sysvar			/* all FORTH system variables */

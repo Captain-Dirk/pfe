@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -200,6 +200,53 @@ Code (srand)			/* SRAND ( n --- ) */
 
 
 /*****************************************************************************/
+/* more local variables							     */
+/*****************************************************************************/
+
+code (plus_to_execution)	/* add to current contents of inline */
+{				/* following VALUE */
+	*TO_BODY (*ip++) += *sp++;
+}
+
+code (plus_to_local_execution)	/* add to current value of local variable */
+{
+	lp [(Cell)*ip++] += *sp++;
+}
+
+Code (plus_to)
+{
+	char *p;
+	int l, n;
+	CFA cfa;
+
+	if (sys.state)
+	{
+		p = word (' ');
+		l = *(Byte *)p++;
+		if (sys.locals && (n = find_local (p, l)) != 0)
+		{
+			compile2 ();
+			COMMA (n);
+		}
+		else
+		{
+			if ((p = find (p, l)) == NULL)
+				throw (THROW_UNDEFINED);
+			compile1 ();
+			COMMA (name_from (p));
+		}
+	}
+	else
+	{
+		tick (&cfa);
+		*TO_BODY (cfa) = *sp++;
+	}
+}
+COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
+	   SKIPS_CELL, DEFAULT_STYLE);
+
+
+/*****************************************************************************/
 /* more comparision operators						     */
 /*****************************************************************************/
 
@@ -288,7 +335,7 @@ Code (w_plus_store)		/* W+! */
 
 Code (paren_forget)		/* (FORGET) (addr ---) */
 {				/* forgets everything above addr */
-	forget ((void *)*sp++);
+	forget ((char *)*sp++);
 }
 
 Code (tab)			/* TAB (n --) jump to next divisible column */
@@ -298,7 +345,9 @@ Code (tab)			/* TAB (n --) jump to next divisible column */
 
 code (backspace)		/* BACKSPACE (--) reverse of SPACE */
 {
-	outs ("\b \b");
+	goleft ();
+	outc (' ');
+	goleft ();
 }
 
 Code (question_stop)		/* ?STOP (-- flag) check for 'q' pressed */
@@ -330,15 +379,9 @@ code (close_all_files)		/* CLOSE-ALL-FILES */
 		}
 }
 
-code (dot_version)
-{
-	fputs (	"A portable Forth environment written in C. "
-		"Version "VERSION" of "DATE"", stdout);
-}
-
 code (dot_memory)
 {
-	printf ("Dictionary space:    %7ld Bytes, in use: %7ld Bytes\n"
+	outf ("\nDictionary space:    %7ld Bytes, in use: %7ld Bytes\n"
 		"Stack space:         %7ld cells\n"
 		"Floating stack space:%7ld floats\n"
 		"Return stack space:  %7ld cells\n",
@@ -348,6 +391,10 @@ code (dot_memory)
 		(long)(memsiz.fstack / sizeof (double)),
 		(long)(memsiz.rstack / sizeof (void *)));
 }
+
+Code (dot_version)	{ outs (version_string); }
+Code (license)		{ outs (license_string); }
+Code (warranty)		{ outs (warranty_string); }
 
 
 /*****************************************************************************/
@@ -659,6 +706,8 @@ LISTWORDS (misc) =
 	CO ("DUP>R",		dup_to_r),
 	CO ("RANDOM",		random),
 	CO ("SRAND",		srand),
+/* more local variables */
+	CS ("+TO",		plus_to),
 /* more comparision */
 	CO ("0<=",		zero_less_equal),
 	CO ("0>=",		zero_greater_equal),
@@ -686,8 +735,10 @@ LISTWORDS (misc) =
 	CO ("START?CR",		start_question_cr),
 	CO ("?CR",		question_cr),
 	CO ("CLOSE-ALL-FILES",	close_all_files),
-	CO (".VERSION",		dot_version),
 	CO (".MEMORY",		dot_memory),
+	CO (".VERSION",		dot_version),
+	CO ("LICENSE",		license),
+	CO ("WARRANTY",		warranty),
 /* VECTORIZED I/O */
 	SV ("*EMIT*",		sys.emit),
 	SV ("*EXPECT*",		sys.expect),

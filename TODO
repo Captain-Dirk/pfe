@@ -10,17 +10,13 @@ number of this package to 1.0:
   - provide a test-suite that ensures proper operation of those
     hundreds of words
 
-  - configurable function keys for the command line
-
   - more features to the block editor
 
-  - a debugger
-
-  - ability to save a system state
+  - more features for the debugger
 
   - ability to save a set of compiled words
 
-  - some documentation
+  - some more documentation
 
 
 2. Long term projects / plans / ideas:

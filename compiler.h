@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -116,6 +116,7 @@ code (locals_bar_execution);
 code (locals_exit_execution);
 code (local_execution);
 code (to_local_execution);
+code (plus_to_local_execution);
 
 code (semicolon_execution);
 code (literal_execution);

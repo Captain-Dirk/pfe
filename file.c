@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -212,11 +212,12 @@ Code (flush_file)
 
 Code (rename_file)
 {
-	char old [80], new [80];
-	store_asciiz ((char *)sp [3], sp [2], old, sizeof old);
-	store_asciiz ((char *)sp [1], sp [0], old, sizeof old);
+	char oldnm [80], newnm [80];
+
+	store_asciiz ((char *)sp [3], sp [2], oldnm, sizeof oldnm);
+	store_asciiz ((char *)sp [1], sp [0], newnm, sizeof newnm);
 	sp += 3;
-	*sp = rename (old, new) ? errno : 0;
+	*sp = rename (oldnm, newnm) ? errno : 0;
 }
 
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -31,6 +31,7 @@
 
 #include "sysdep.h"
 
+#include <malloc.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -160,7 +161,7 @@ query_termcap (void)
 
 	if (ttype == NULL || tgetent (tcent, ttype) <= 0)
 		return 0;
-	tctop = tcbuf = malloc (strlen (tcent));
+	tctop = tcbuf = (char *)malloc (strlen (tcent));
 
 #ifndef LACKS_TERMCAP
 {
@@ -338,7 +339,7 @@ keypressed (void)
 	unsigned char c;	/* place to read the character */
 
 	if (nxch != NOCH)
-		return 1;	/* char from previos _haskey_() */
+		return 1;	/* char from previos keypressed() */
 	if (read (0, &c, 1) != 1)
 		return 0;
 	nxch = c;
@@ -480,10 +481,29 @@ cputc (char c)			/* the character is written immediately */
 	fflush (stdout);
 }
 
+#ifdef LINUX
+
+static int
+printable (int c)
+{
+	return	isprint (c) ||
+		c == 'Ä' || c == 'Ö' || c == 'Ü' ||
+		c == 'ä' || c == 'ö' || c == 'ü' || c == 'ß' ||
+		c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú' ||
+		c == 'à' || c == 'è' || c == 'ì' || c == 'ò' || c == 'ù' ||
+		c == 'É';
+}
+
+#else
+
+#define printable(C)	isprint (c)
+
+#endif
+
 void				/* write character to screen */
 cputc_printable (char c)	/* ensure visible result */
 {
-	if (isprint (c))
+	if (printable (c))
 		cputc (c);
 	else
 	{
@@ -529,10 +549,10 @@ wherexy (int *x, int *y)
 	*y = ypos;
 }
 
-void goleft (void)		{ ct_puts (le, 1); }
-void goright (void)		{ ct_puts (nd, 1); }
-void goup (void)		{ ct_puts (up, 1); }
-void godown (void)		{ ct_puts (dO, 1); }
+void goleft (void)		{ ct_puts (le, 1); --xpos; }
+void goright (void)		{ ct_puts (nd, 1); ++xpos; }
+void goup (void)		{ ct_puts (up, 1); --ypos; }
+void godown (void)		{ ct_puts (dO, 1); ++ypos; }
 
 void home (void)		{ ct_puts (ho, 1); xpos = ypos = 0; }
 void clrscr (void)		{ ct_puts (cl, ymax); home (); }

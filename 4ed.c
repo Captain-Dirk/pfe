@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -31,8 +31,8 @@
 
 #include "sysdep.h"
 
-#include <stdio.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <string.h>
 #include <ctype.h>
 #include <time.h>
@@ -1205,7 +1205,8 @@ do_key (char c)
 		show_options ();
 		break;
 	case 'L'-'@':
-		if (!(was_replacing ? replace_string : search_string) (0))
+		if (!was_replacing ? replace_string (0)
+				   : search_string (0))
 			bell ();
 		break;
 	case 'R'-'@':
@@ -1237,22 +1238,29 @@ do_key (char c)
 }
 
 static void
-alloc_bufs (int ls, int bs)
-{
-	buf = malloc (sizeof (blck));
-	linestk = malloc (sizeof *linestk * ls);
-	linesp = linetop = linestk + ls;
-	blkstk = malloc (sizeof *blkstk * bs);
-	blksp = blktop = blkstk + bs;
-}
-
-static void
 free_bufs (void)
 {
-	free (buf);
-	free (linestk);
-	free (blkstk);
+	if (buf)	free (buf);
+	if (linestk)	free (linestk);
+	if (blkstk)	free (blkstk);
 }
+
+static int
+alloc_bufs (int ls, int bs)
+{
+	buf = (line *)malloc (sizeof (blck));
+	linestk = (line *)malloc (sizeof *linestk * ls);
+	blkstk = (blck *)malloc (sizeof *blkstk * bs);
+	if (!buf || !linestk || !blkstk)
+	{
+		free_bufs ();
+		return 0;
+	}
+	linesp = linetop = linestk + ls;
+	blksp = blktop = blkstk + bs;
+	return 1;
+}
+
 
 #ifdef _POSIX_JOB_CONTROL
 
@@ -1297,7 +1305,8 @@ edit (int n, int r, int c)
 		readonly = 0;
 		break;
 	}
-	alloc_bufs (32, 10);
+	if (!alloc_bufs (32, 10))
+		throw (THROW_OUT_OF_MEMORY);
 	sys.scr = NOBLK;
 	changescr (n);
 	row = r;

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -252,7 +252,7 @@ Code (represent)
 		sign = FALSE;
 	if (f != 0)
 	{
-		log = floor (log10 (f)) + 1;
+		log = (int)floor (log10 (f)) + 1;
 		f *= pow10 (-log);
 		if (f + 0.501 * pow10 (-u) >= 1) /* +.5 fails with Linux */
 			f /= 10, log++;

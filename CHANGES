@@ -151,11 +151,24 @@ a)
 0.8.5 -- 0.8.6
 
 	- Simple debugger: Say `DEBUG XYZ' and further executions
-	  of `XYZ' will be done single stepping. Works with Colon-
-	  definitions and `DOES>'-defined words.
-	  Type '?' or 'H' at the debugger prompt to see available keys.
-	- Added file `lpf83.c' and put some compatibility to
-	  Laxen&Perry's F83 there.
+		of `XYZ' will be done single stepping. Works with Colon-
+		definitions and DOES>-defined words.
+		Type '?' or 'H' at the debugger prompt to see available keys.
+		Use `NO-DEBUG XYZ' to restore `XYZ' to normal.
+	- Added file `lpf83.c' to provide some compatibility to
+		Laxen&Perry's F83. Moved some definitions to that file and
+		added some more.
+
+0.8.6 -- 0.8.7
+
+	- Fixed `RENAME'-bug.
+	- Several slight changes to make it acceptable to a C++-compiler.
+	- Added `+TO'.
+	- More (shell) command line options.
+	- Begun with man-page. Have a look at `pfe.1' with
+		nroff -t -man pfe.1 | more
+	- changed INSTALL, system specific hints for SGI and HP
+
 
 If I haven't fixed the bug you've seen, please drop a line to
 
@@ -169,9 +182,13 @@ There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
 	- Saving and reloading the dictionary will not work on every machine.
-	- Debugger lacks advanced features.
-	- Block editor dies on HP9000/730 and maybe on other machines too.
-	  There seems to be something wrong with malloc(), but I didn't find
-	  the reason yet.
+	- Processing of (shell) command line options could be better.
+	- Job control is not yet fully understood by myself.
+		You can suspend pfe. But if you suspend an editor
+		lauched with a system()-call from inside pfe, something
+		strange happens (on Linux), on AIX you can't suspend that
+		editor at all. Any hint is appreciated!
+	- Using it in an xterm on Linux Backspace doesn't work.
+	  On the AIX 3.2 machine it's ok. So this might be a Linux problem?
 
 Thanks for your patience. -- Dirk Zoller

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -42,15 +42,22 @@ struct word			/* describe a word for registration */
 
 struct words			/* describes the set of words */
 {				/* a module loads into the dictionary */
-	int n;
-	struct word *w;
-	char *name;
+	int n;			/* how many words? */
+	struct word *w;		/* pointer to vector of words */
+#	if DEBUG
+	char *name;		/* name of word set */
+#	endif
 };
 
 #define LISTWORDS(SET)\
 	struct word SET##_word []
+#if DEBUG
 #define COUNTWORDS(SET,NAME)\
 	struct words SET##_words = { DIM (SET##_word), SET##_word, NAME }
+#else
+#define COUNTWORDS(SET,NAME)\
+	struct words SET##_words = { DIM (SET##_word), SET##_word }
+#endif
 
 enum				/* encoding the kind of definition */
 {				/* i.e. which runtime to fill into the cfa: */

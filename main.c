@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -31,6 +31,7 @@
 
 #include "sysdep.h"
 
+#include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -63,10 +64,11 @@ struct sysvar sys;		/* all other FORTH variables */
 
 struct options option =		/* initialized with defaults */
 {
-	0,			/* verbose */
-	0,			/* quiet */
-	0,			/* debug */
+	PREFER_CAPS,		/* capson */
 	LOWER_CASE,		/* lower */
+	0,			/* debug */
+	0,			/* quiet */
+	0,			/* verbose */
 	0,			/* noterm */
 	TOTAL_SIZE,		/* total_size of system in bytes */
 	STACK_SIZE		/* stack size in cells */
@@ -104,7 +106,7 @@ init_accept_lined (void)
 	accept_lined.history_max = memsiz.history;
 	accept_lined.complete = complete_dictionary;
 	accept_lined.executes = exec;
-	accept_lined.caps = 1;
+	accept_lined.caps = option.capson;
 }
 
 /* Initialisierungen ====================================================== */
@@ -123,48 +125,84 @@ allocate (void *p, uCell size)
 /* verteilt den gegebenen Speicher an die einzelnen Speicherbereiche */
 {
 	void *q = (char *)p + size;
-#	define ALLOC(AREA,SIZE) ( \
-		memtop.AREA = q, memsiz.AREA = SIZE, ADD (q, -(SIZE)), \
-		membot.AREA = q)
+#	define ALLOC(TYPE,AREA,SIZE) (\
+		memtop.AREA = (TYPE *)q, memsiz.AREA = SIZE, ADD (q, -(SIZE)),\
+		membot.AREA = (TYPE *)q)
 
-	ALLOC (files, option.max_files * sizeof (File));
-	ALLOC (history, HISTORY_SIZE);
-	ALLOC (tib, TIB_SIZE);
-	ALLOC (pocket, POCKET_SIZE);
-	ALLOC (rstack, option.ret_stack_size * sizeof (Cell));
-	ALLOC (fstack, option.flt_stack_size * sizeof (double));
-	ALLOC (stack, option.stack_size * sizeof (Cell));
+	ALLOC (File,	files,	option.max_files * sizeof (File));
+	ALLOC (char,	history,HISTORY_SIZE);
+	ALLOC (char,	tib,	TIB_SIZE);
+	ALLOC (char,	pocket,	POCKET_SIZE);
+	ALLOC (CFA *,	rstack,	option.ret_stack_size * sizeof (CFA *));
+	ALLOC (double,	fstack,	option.flt_stack_size * sizeof (double));
+	ALLOC (Cell,	stack,	option.stack_size * sizeof (Cell));
 #	undef ALLOC
 
 	if ((char *)q < (char *)p + MIN_PAD + MIN_HOLD + 0x4000)
 		fatal ("impossible memory map");
-	membot.pfa = p;
-	memtop.pfa = q;
+	membot.pfa = (Byte *)p;
+	memtop.pfa = (Byte *)q;
 	memsiz.pfa = (char *)q - (char *)p;
 	init_accept_lined ();
 }
 
+char version_string [] =
+	"A portable Forth environment written in C. "
+	"Version "VERSION" of "DATE"";
+
+char copyright_string [] =
+	"\nCopyright Dirk Uwe Zoller 1993.";
+
+char license_string [] =
+	"\n"
+	"\nThis program is free software; you can redistribute it and/or"
+	"\nmodify it under the terms of the GNU Library General Public"
+	"\nLicense as published by the Free Software Foundation; either"
+	"\nversion 2 of the License, or (at your option) any later version. ";
+
+char warranty_string [] =
+	"\n"
+ 	"\nThis program is distributed in the hope that it will be useful,"
+	"\nbut WITHOUT ANY WARRANTY; without even the implied warranty of"
+	"\nMERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU"
+	"\nLibrary General Public License for more details."
+	"\n"
+	"\nYou should have received a copy of the GNU Library General Public"
+	"\nLicense along with this program; if not, write to the Free Software"
+	"\nFoundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA. ";
+
+
 static void
 howto (void)
 {
-	fprintf (stderr,
-		"Usage: %s [-befhkrsv] [file]\n"
+	fprintf (stderr, "%s\n%s\n"
+		"Usage: %s [-bcdefhklrsv] [file]\n"
 		"  -bFILE"	"\tuse FILE as block device\n"
+		"  -c\t"	"\tturn on CAPS lock [%s]\n"
 		"  -dFILE"	"\treload dictionary from FILE\n"
 		"  -eNAME"	"\tNAME of preferred editor [%s]\n"
 		"  -fN\t"	"\tmaximum N simultaneously open files [%lu]\n"
 		"  -h\t"	"\tdisplay this message and exit\n"
 		"  -kSIZE"	"\tSIZE of system in KBytes [%luK]\n"
 		"  -l\t"	"\tallow input of lower case words [%s]\n"
+		"  -L\t"	"\tdisplay license\n"
+		"  -pSIZE"	"\tSIZE of floating point stack in items [%lu]\n"
+		"  -q\t"	"\tsuppress signon message\n"
 		"  -rSIZE"	"\tSIZE of return stack in cells [%lu]\n"
 		"  -sSIZE"	"\tSIZE of stack in cells [%lu]\n"
 		"  -v\t"	"\tverbose\n"
-		"the given file is loaded initially\n\n",
+		"  -W\t"	"\tdisplay warranty."
+				" Of course: Absolutely none.\n"
+		"Turn option off by appending \"-\" to the letter.\n"
+		"The given file is loaded initially.\n\n",
+		version_string, copyright_string,
 		argv0,
+		option.capson ? "ON" : "OFF",
 		option.editor,
 		(unsigned long)option.max_files,
 		(unsigned long)option.total_size >> 10,
 		option.lower ? "ON" : "OFF",
+		(unsigned long)option.flt_stack_size,
 		(unsigned long)option.ret_stack_size,
 		(unsigned long)option.stack_size);
 	exit (1);
@@ -180,18 +218,18 @@ abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
 	{
 	default:	s = sigmsg (sig);
 			throw (-2, s, strlen (s));
-#ifdef SIGSEGV
+#	ifdef SIGSEGV
 	case SIGSEGV:	throw (THROW_INVALID_MEMORY);
-#endif
-#ifdef SIGBUS
+#	endif
+#	ifdef SIGBUS
 	case SIGBUS:	throw (THROW_ADDRESS_ALIGNMENT);
-#endif
-#ifdef SIGINT
+#	endif
+#	ifdef SIGINT
 	case SIGINT:	throw (THROW_USER_INTERRUPT);
-#endif
-#ifdef SIGFPE
+#	endif
+#	ifdef SIGFPE
 	case SIGFPE:	throw (THROW_FLOATING_POINT);
-#endif
+#	endif
 	}
 }
 
@@ -227,16 +265,17 @@ install_signal_handlers (void)
 		signal (sigs_to_abort [i], abort_on_sig);
 	for (i = 0; i < DIM (sigs_to_quit); i++)
 		signal (sigs_to_quit [i], graceful_exit);
-#ifdef _POSIX_JOB_CONTROL
+#	ifdef _POSIX_JOB_CONTROL
 	signal (SIGCONT, sigcont_hdl);
 	signal (SIGTSTP, sigtstp_hdl);
-#endif
+#	endif
 }
 
-void
+int
 main (int argc, char *argv [])
 {
 	char *t;
+	int lic = 0, war = 0;
 
 	additional_initializations ();
 	argv0 = *argv++;
@@ -246,6 +285,9 @@ main (int argc, char *argv [])
 		{
 		case 'b':
 			option.blkfile = ++t;
+			break;
+		case 'c':
+			option.capson = *++t != '-';
 			break;
 		case 'd':
 			option.binfile = ++t;
@@ -270,8 +312,16 @@ main (int argc, char *argv [])
 		case 'l':
 			option.lower = *++t != '-';
 			break;
+		case 'L':
+			lic = 1;
+			option.quiet = 0;
+			break;
+		case 'p':
+			option.flt_stack_size = atoi (++t);
+			break;
 		case 'q':
-			option.quiet = *++t != '-';
+			if (!lic && !war)
+				option.quiet = *++t != '-';
 			break;
 		case 'r':
 			option.ret_stack_size = atoi (++t);
@@ -282,20 +332,30 @@ main (int argc, char *argv [])
 		case 'v':
 			option.verbose = *++t != '-';
 			break;
+		case 'W':
+			war = 1;
+			option.quiet = 0;
+			break;
 		}
 	}
 	if (argc)
 		option.incfile = *argv;
 	install_signal_handlers ();
-	t = getmem ((size_t)option.total_size);
+	t = (char *)getmem ((size_t)option.total_size);
 	if (!option.quiet)
 	{
-		dot_version_();
-		outf ("\n\nHi there, enjoy Forth!\n\n");
+		outs (version_string);
+		outs (copyright_string);
+		if (!lic || !war)
+			outs (" Please enter LICENSE and WARRANTY.");
+		if (lic) outs (license_string);
+		if (war) outs (warranty_string);
+		outs ("\n\nTo quit say BYE.\n\nHi there, enjoy Forth!\n");
 	}
 	if (!prepare_terminal ())
 	{
-		fputs ("Warning: screen control not operating!\n", stderr);
+		fputs (	"Warning: unknown terminal, "
+			"no advanced features available!\n", stderr);
 		option.noterm = 1;
 	}
 	interactive_terminal ();
@@ -303,4 +363,5 @@ main (int argc, char *argv [])
 	allocate (t, option.total_size);
 	cold ();
 	do_abort ();
+	return 0;
 }

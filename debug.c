@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.6 of 08-Sep-93
+ * This file is version 0.8.7 of 16-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -28,6 +28,8 @@
  * debug.c ---	analyze compiled code
  * (duz 26Aug93)
  */
+
+#include "sysdep.h"
 
 #include <string.h>
 
@@ -79,6 +81,11 @@ decompile_word (CFA *ip, char *p, Decomp *d)
 		sprintf (p, "TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
 		return ++ip;
 	}
+	if (*xt == plus_to_local_execution_)
+	{
+		sprintf (p, "+TO <%c> ", 'A' + 1 + locals - *(Cell *)ip);
+		return ++ip;
+	}
 	if (s == NULL)
 	{
 		nfa = to_name (xt);
@@ -97,7 +104,7 @@ decompile_word (CFA *ip, char *p, Decomp *d)
 		return ip;
 	case SKIPS_DCELL:
 		sprintf (p, "%s. ", str_d_dot_r (*(dCell *)ip,
-					buf + sizeof buf, 0, sys.base));
+				buf + sizeof buf, 0, sys.base));
 		INC (ip, dCell);
 		return ip;
 	case SKIPS_FLOAT:
@@ -206,7 +213,10 @@ interaction (CFA *ip)
 
 	for (;;)
 	{
+		outs ("> ");
 		c = getekey ();
+		backspace_();
+		backspace_();
 		switch (c)
 		{
 		default:
@@ -309,8 +319,8 @@ Code (debug)
 
 	tick (&xt);
 	if (*xt == colon_runtime)
-		*xt = debug_colon_runtime;	else
-	if (*xt == does_defined_runtime)
+		*xt = debug_colon_runtime;
+else	if (*xt == does_defined_runtime)
 		*xt = debug_does_defined_runtime;
 	else
 		throw (THROW_ARG_TYPE);
@@ -322,8 +332,8 @@ Code (no_debug)
 
 	tick (&xt);
 	if (*xt == debug_colon_runtime)
-		*xt = colon_runtime;	else
-	if (*xt == debug_does_defined_runtime)
+		*xt = colon_runtime;
+else	if (*xt == debug_does_defined_runtime)
 		*xt = does_defined_runtime;
 	else
 		throw (THROW_ARG_TYPE);

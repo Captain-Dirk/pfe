@@ -1,0 +1,284 @@
+.TH PFE 1 "12 Septemer 1993" \" -*- nroff -*-
+
+.SH NAME
+
+pfe \- Portable Forth Environment
+
+.SH SYNOPSIS
+
+\fBpfe\fR [-hlqv] [-bFILE] [-dFILE] [-eEDITOR] [-fN] [-kKB] [-rN]
+[-sN] [filename]
+
+.SH DESCRIPTION
+
+\fBpfe\fR is a programming environment for the programming language
+Forth. Forth is a highly interactive, stack oriented language well
+suited for technical applications. Writing a program in Forth means
+extending the language until a "word" in the language is the solution
+of the problem.
+
+\fBpfe\fR is nonstandard in that it claims to conform to the draft
+proposed American National Standard for the programming language
+Forth. In all other respects it conforms to this new standard. All
+word sets mentioned in the standard including their extensions are
+built into \fBpfe\fR and are immediately available. The only missing
+words are those related to the assembler. Being portable, \fBpfe\fR
+has no built-in assembler.
+
+Additionally \fBpfe\fR is compatible to the FORTH 83 Standard and has
+several words built in that stem from the FIG Forth model. The goal
+is to be familiar.
+
+\fBpfe\fR is free software; you can distribute it and/or modify it
+under the terms of the GNU General Public License for Libraries as
+published by the Free Software Foundation.  The author has no plans
+for turning \fBpfe\fR into a commercial or share-ware product.
+\fBpfe\fR is available over the Internet by anonymous FTP from
+\fIroxi.rz.fht-mannheim.de\fR, file:
+\fIpub/unix/languages/pfe-?.?.?.tar.gz\fR.
+
+.SH OPTIONS
+
+\fBpfe\fR recognizes the following command line options:
+.IP "\fB-c\fR"
+Caps lock turned on initially.
+.IP "\fB-h\fR"
+Help: Displays a help message and exits.
+.IP "\fB-q\fR"
+Quiet: Suppress signon message.
+.IP "\fB-v\fR"
+Verbose: Summarize memory usage on startup.
+.IP "\fB-l\fR"
+Lower case: Accept lower case input of Forth words.
+.IP "\fB-bFILE\fR"
+The given file is used as block device.
+.IP "\fB-dFILE\fR"
+Load a saved dictionary from FILE.
+.IP "\fB-eNAME\fR"
+Use NAME as editor for text files.
+.IP "\fB-fN\fR"
+N is maximum number of simultaneously open files.
+.IP "\fB-kSIZE\fR"
+Allocate SIZE KB for all buffers.
+.IP "\fB-rN\fR"
+N is size of return stack in Cells.
+.IP "\fB-sN\fR"
+N is size of data stack in Cells.
+.PP
+The defaults for these options are selectable at compile time and
+depend on your installation. The \fI-h\fR option shows the actual
+settings. Turn an option off by appending a '-' to the letter.
+
+.SH DESCRIPTION
+
+To start \fBpfe\fR type \fBpfe\fR. Now you can interactively type in
+Forth commands. To finish \fBpfe\fR and return to the OS shell, type
+in \fBBYE\fR.
+
+.SS The Forth Command Line
+
+Basically \fBpfe\fR is case significant. You must enter built-in Forth
+words in all upper case. You can define words in lower or upper case
+at your option but \fIMyWord\fR and \fImyword\fR are two different
+words.
+
+For compatibility with other \- case insignificant \- Forth
+implementations say \fILOWER-CASE ON\fR or use the option \fI-l\fR.
+This causes \fBpfe\fR to convert all words to upper case prior to
+dictionary search and thus permits input of lower case forth words.
+
+To make input of upper case text easier, a caps lock mode is supplied.
+The \fBpfe\fR command line exchanges lower and upper case characters
+by default. You can toggle this caps lock mode by pressing Ctrl-C on
+the command line.
+
+The \fBpfe\fR command line remembers your old input lines and you can
+recall them using the arrow up (or ^E) and arrow down (or ^X) keys.
+Editing the command line is possible with the arrow left/right (^S/^D)
+keys. Delete characters with your terminal's delete character key or
+with ^G. Toggle insert mode with your terminal's insert character key
+or with ^V.
+
+The \fBpfe\fR command line completes partially entered Forth words by
+comparing them to all words in the dictionary (not only those in the
+search order). Press the Tab-key to complete a word partially typed
+in. If the completion is unique, a space is appended. If no completion
+is possible the bell rings. This might have been disabled at compile
+time. Check your installation if it doesn't work.
+
+.SS Special Keys and Signals
+
+\fBpfe\fR puts the terminal in a kind of raw mode. All signals are
+handled by the program and most of them lead to the normal Forth error
+handling, i.e. the execution of a \fITHROW\fR which can be caught by a
+Forth program using \fICATCH\fR.
+
+Consequently you can't quit from \fBpfe\fR with the interrupt key. You
+can use it however to break out of endless loops and to return to the
+Forth command line when you lost control over your Forth program.
+.IP \fB^U\fR
+raises a SIGINT which is mapped inside \fBpfe\fR to \fI-28 THROW\fR
+meaning "user interrupt" and breaks any running Forth program. Returns
+to the Forth input loop if not caught by \fICATCH\fR.
+.IP \fB^\e\fR
+raises a SIGQUIT and is equivalent to \fIBYE\fR. No core dump is
+generated.
+.IP \fB^Z\fR
+suspends \fIpfe\fR and jumps back to your shell if that shell supports
+job control.
+.PP
+These keys might have been changed at compile time. Check your
+installation if they don't work as described.
+
+.SS Terminal Facilities Available
+\fBpfe\fR tries to retrieve the neccessary informations to control the
+terminal using calls to the termcap library. If this fails a message
+is displayed after startup. Otherwise the following words to control
+the screen are available:
+.IP \fBHIGHLIGHT\fR 12
+Sets your terminal's best standout mode sending the "so" string.
+.IP \fB-HIGHLIGHT\fR
+Resets your terminal's standout mode sending the "se" string.
+.IP \fBUNDERLINE\fR
+Underlined text on, sends the "us" string.
+.IP \fB-UNDERLINE\fR
+Underline text off, sends the "ue" string.
+.IP \fBINTENSITY\fR
+Brighter text than normal, sending the "md" string.
+.IP \fB-INTENSITY\fR
+Normal text sending termcap's "me" string.
+.IP \fBBLINKING\fR
+Blinking text sending termcap's "mb" string.
+.IP \fB-BLINKING\fR
+Normal text sending termcap's "me" string.
+.IP \fBREVERSE\fR
+Reversed video on, sends termcap's "mr" string.
+.IP \fB-REVERSE\fR
+Normal text sending termcap's "me" string.
+.IP \fBNORMAL\fR
+Normal text sending termcap's "me" string.
+.PP
+Note that due to limitations of the termcap library not every feature
+can be turned on and off individually. The \fIHIGHLIGHT\fR mode is
+probably the same as either \fIINTENSITY\fR or \fIREVERSE\fR. This
+depends on your terminals capabilities and how accurate they are
+described in \fI/etc/termcap\fR.
+.IP "\fBAT-XY ( col row ---)\fR" 12
+Moves the cursor to the specified position.
+.IP \fBHOME\fR
+Moves the cursor to the upper left corner of the display.
+.IP \fBCLS\fR
+Clears the screen.
+.IP \fBCLREOL\fR
+Clears from the cursor position to the end of the current line.
+.IP "\fB?XY ( -- col row)\fR"
+Returns the actual cursor position.
+.IP "\fBXMAX ( -- col)\fR"
+Returns the number of columns on your screen.
+.IP "\fBYMAX ( -- row)\fR"
+Returns the number of rows on your screen.
+.PP
+Note: Since there is no way to retrieve the current cursor position
+from the terminal using methods of the termcap library, the cursor
+position is tracked inside \fBpfe\fR. The cursor position is initially
+unknown. So when using \fI?XY\fR do an \fIAT-XY\fR, a \fICLS\fR or a
+\fIHOME\fR at least once before. The cursor position is tracked by all
+\fBpfe\fR output operators but if a system call is executed, it gets
+lost. Same remedy.
+
+.SS Return codes of \fIEKEY\fR
+\fIEKEY\fR checks for all function keys defined in \fI/etc/termcap\fR
+and returns codes > 255 if one of them is received. For the function
+keys F1 through F10 the constants \fIK1\fR, \fIK2\fR, ..., \fIK10\fR
+are defined.
+
+.TS
+center;
+l c c c.
+Key	termcap	Code	CONSTANT
+=
+F1	"k1"	257	K1
+\...	...	...	...
+F9	"k9"	265	K9
+F10	"k0"	266	K10
+arrow left	"kl"	267	
+arrow right	"kr"	268	
+arrow up	"ku"	269	
+arrow down	"kd"	270	
+home	"kh"	271	
+home down	"kH"	272	
+next page	"kN"	273	
+previous page	"kP"	274	
+backspace	"kb"	275	
+delete character	"kD"	276	
+exit insert mode	"kM"	277	
+insert character	"kI"	278	
+insert line	"kA"	279	
+clear to end of line	"kE"	280	
+delete line	"kL"	281	
+clear screen	"kC"	282	
+.TE
+
+Usually those function keys send strings starting with the escape
+character ASCII 27. Therefore if the escape-key of the keyboard is
+pressed \fIEKEY\fR consumes it silently and checks if it forms a
+function key string together with the next keys pressed. If so,
+\fIEKEY\fR returns the code for that function key, otherwise it
+returns 27 and the following characters are spooled out on subsequent
+calls to \fIEKEY\fR.
+
+.SS DATA STRUCTURES
+\fBpfe\fR's internals are designed very traditionally. The data
+structures are similar to those chosen by FIG Forth and maybe even
+elder implementations.
+
+\fBpfe\fR uses one contiguous memory area allocated at startup. The
+size of that area is determined by the command line option \fI-k\fR.
+The area is divided in the following parts (from low to high memory):
+.IP "\fBDictionary\fR"
+All definitions including their names are located here.
+.IP "\fBData stack\fR"
+The size of the data stack is determined by the command line option
+\fI-s\fR. The stack grows from high addresses towards low
+addresses. The bottom of the data stack, i.e. the highest address of
+the data stack area, is stored in the variable \fIS0\fR.
+.IP "\fBFloating point stack\fR"
+The floating point stack is separated from the data stack. It's size
+is controlled by the command line option \fI-p\fR. It's bottom
+(highest address) can be found in the variable \fIF0\fR.
+.IP "\fBReturn stack\fR"
+The size of the return stack is controlled by the command line option
+\fI-r\fR. It's bottom (highest address) can be found in the variable
+\fIR0\fR.
+.IP "\fBPOCKET\fR"
+This area (1 KB if not changed at compile time) holds the string, that
+was found by the latest interpretive execution of \fIS"\fR. Retrieve
+it with \fIPOCKET COUNT\fR.
+.IP "\fBTIB\fR"
+This area (256 Bytes if not changed at compile time) holds the latest
+command string entered in response to \fIQUERY\fR.
+.IP "\fBHistory buffer\fR"
+This area (4 KB if not changed at compile time) is used to store
+entered (Forth-) command lines in order to have them available for the
+history function.
+.IP "\fBFiles and blocks\fR"
+For every potentially open file (count controlled by the command line
+option \fI-f\fR) a 1 KB buffer plus some administrative information is
+allocated here. If the file is used as block device, the one KB buffer
+is the only block buffer in use. Otherwise the buffer is used as line
+buffer for \fIINCLUDED\fR.
+
+.SH FILES
+\fBpfe\fR relies heavily on termcap functions. If on your installation
+the keyboard doesn't work as described, please check if the function
+keys are described correctly in \fI/etc/termcap\fR
+
+.SH BUGS
+Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR.
+
+.SH AUTHOR
+\fBpfe\fR was written 1993 by Dirk Uwe Zoller, Mannheim, Germany.
+Please direct any comments to:
+
+.ce 1
+duz@roxi.rz.fht-mannheim.de
