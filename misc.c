@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -30,6 +30,11 @@
  */
 
 #include "sysdep.h"
+#include "term.h"
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "dblsub.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -38,11 +43,74 @@
 #include <time.h>
 #include <sys/time.h>		/* i -tho */
 
-#include "term.h"
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
-#include "dblsub.h"
+
+#ifdef LINUX
+
+/*****************************************************************************/
+/* Linux shared library calls -- KAH 930824				     */
+/*****************************************************************************/
+
+code (uselibrary)
+{
+  *sp = uselib((char *)*sp);
+}
+
+void
+call_c (pcode *sub)
+/*
+ * Kevin: whenever C refuses to do a cast, simply get a pointer to
+ * the object, cast the pointer and refer to the object pointed to now.
+ * This is perfectly ANSI compliant :-)) -- duz
+ */
+{
+  int i, high, low, result_type;
+  udCell *tmp;
+  control_word x = *(control_word *)sp++;
+
+  i = x.nargs;
+  result_type = x.restype;
+  tmp = (udCell *)fp;
+  while (i--)
+    {
+      switch (x.argtype)
+	{
+	case DYN_LONGINT:
+	  cpush (*sp++);
+	case DYN_INTEGER:
+	  cpush (*sp++);
+	  break;
+	case DYN_LONGFLOAT:
+	  cpush (tmp->hi);
+	case DYN_FLOAT:
+	  cpush (tmp++->lo);
+	}
+      *(uCell *)&x >>= 2;
+    }
+  exec (sub, high, low);
+  switch (result_type)
+    {
+    case DYN_INTEGER:
+      *--sp = low;
+      break;
+    case DYN_LONGINT:
+      *--sp = low;
+      *--sp = high;
+      break;
+    case DYN_FLOAT:
+      lowfresult (*--tmp);
+      break;
+    case DYN_LONGFLOAT:
+      lowfresult (*--tmp);
+      highfresult (*--tmp);
+    }
+}
+
+code (call_c)
+{
+  call_c ((pcode *)*sp++);
+}
+
+#endif
 
 
 /*****************************************************************************/
@@ -721,6 +789,11 @@ Code (reload)
 
 LISTWORDS (misc) =
 {
+#ifdef LINUX
+/* SHARED LIBRARIES */
+	CO ("CALL-C",		call_c),
+	CO ("USELIBRARY",	uselibrary),
+#endif
 /* FIG-FORTH */
 	OC ("0",		0),
 	OC ("1",		1),

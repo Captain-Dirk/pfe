@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -67,13 +67,12 @@ extern struct memory
 extern struct memsiz
 	memsiz;			/* size of each area in cells */
 
-extern Cell *	sp;		/* the stack pointer */
-extern double *	fp;		/* the floating point stack pointer */
-extern Cell *	lp;		/* pointer to local variables */
-extern CFA **	rp;		/* the return stack pointer */
-extern CFA *	ip;		/* the instruction pointer */
-extern CFA	w;		/* used inside the inner interpreter */
-				/* points to data area of any EXECUTEd word */
+ext_reg_ip CFA *	ip the_reg_ip; /* the instruction pointer */
+ext_reg_w  CFA		w  the_reg_w;  /* used inside the inner interpreter */
+ext_reg_sp Cell *	sp the_reg_sp; /* the stack pointer */
+ext_reg_rp CFA **	rp the_reg_rp; /* the return stack pointer */
+ext_reg_lp Cell *	lp the_reg_lp; /* pointer to local variables */
+ext_reg_fp double *	fp the_reg_fp; /* the floating point stack pointer */
 
 extern struct sysvar sys;	/* all other FORTH variables */
 
@@ -94,6 +93,7 @@ extern struct options
 	char *	editor;
 	char *	blkfile;
 	char *	incfile;
+	int	cols, rows;
 }
 option;
 
@@ -105,5 +105,6 @@ extern char	version_string [],
 code (dot_memory);
 
 void additional_initializations (void);
+
 
 #endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -152,60 +152,60 @@ tccode [][3] =			/* to termcap data base */
 static int
 query_termcap (void)
 {
-	int	i;
-	char	*ttype = getenv ("TERM"),
-		*tcbuf,		/* for tgetstr() */
-		*tctop;
+  int i;
+  char *ttype = getenv ("TERM"),
+       *tcbuf,		/* for tgetstr() */
+       *tctop;
 
 #ifndef LACKS_TERMCAP
-	char tcent [2048], *pc;
-	tmode t;
+  char tcent [2048], *pc;
+  tmode t;
 
-	if (ttype == NULL || tgetent (tcent, ttype) <= 0)
-		return 0;
-	tctop = tcbuf = (char *)malloc (strlen (tcent));
-	pc = tgetstr ("pc", &tctop);
-	if (pc != NULL)
-		PC = *pc, tctop = tcbuf;
-	else
-		PC = 0;
-	get_tmode (0, &t);
-	ospeed = t.c_cflag & CBAUD;
+  if (ttype == NULL || tgetent (tcent, ttype) <= 0)
+    return 0;
+  tctop = tcbuf = (char *)malloc (strlen (tcent));
+  pc = tgetstr ("pc", &tctop);
+  if (pc != NULL)
+    PC = *pc, tctop = tcbuf;
+  else
+    PC = 0;
+  get_tmode (0, &t);
+  ospeed = t.c_cflag & CBAUD;
 #else
-	if (ttype == NULL || tgetent (NULL, ttype) <= 0)
-		return 0;
-	tctop = tcbuf = (char *)malloc (2048);
+  if (ttype == NULL || tgetent (NULL, ttype) <= 0)
+    return 0;
+  tctop = tcbuf = (char *)malloc (2048);
 #endif
 
-	rows = tgetnum ("co");
-	cols = tgetnum ("li");
-	/* read all termcap strings we need: */
-	for (i = 0; i < DIM (tccode); i++)
-		tcstring [i] = tgetstr (tccode [i], &tctop);
-	/* these are defined inside the termcap-library for use by tgoto(): */
-	BC = tcstring [bc];
-	UP = tcstring [up];
-	/* don't remap the backspace key if it sends backspace: */
-	if (strcmp (tcstring [kb], "\b") == 0)
-		tcstring [kb] = NULL;
-	return 1;
+  rows = tgetnum ("co");
+  cols = tgetnum ("li");
+  /* read all termcap strings we need: */
+  for (i = 0; i < DIM (tccode); i++)
+    tcstring [i] = tgetstr (tccode [i], &tctop);
+  /* these are defined inside the termcap-library for use by tgoto(): */
+  BC = tcstring [bc];
+  UP = tcstring [up];
+  /* don't remap the backspace key if it sends backspace: */
+  if (strcmp (tcstring [kb], "\b") == 0)
+    tcstring [kb] = NULL;
+  return 1;
 }
 
 void
 show_tc_strings (void)
 {
-	int i;
-	char *p;
+  int i;
+  char *p;
 
-	for (i = 0; i < DIM (tccode); i++)
-	{
-		cprintf ("\n\"%s\"=", tccode [i]);
-		if (NULL != (p = tcstring [i]))
-			while (*p)
-				cputc_printable (*p++);
-		else
-			cputs ("undefined");
-	}
+  for (i = 0; i < DIM (tccode); i++)
+    {
+      cprintf ("\n\"%s\"=", tccode [i]);
+      if (NULL != (p = tcstring [i]))
+	while (*p)
+	  cputc_printable (*p++);
+      else
+	cputs ("undefined");
+    }
 }
 
 
@@ -214,19 +214,19 @@ show_tc_strings (void)
 static void			/* set file associated with fd to */
 waitchar (int fd)		/* "wait for character" */
 {
-	int flags;
+  int flags;
 
-	flags = fcntl (fd, F_GETFL, 0);
-	fcntl (fd, F_SETFL, flags & ~O_NDELAY);
+  flags = fcntl (fd, F_GETFL, 0);
+  fcntl (fd, F_SETFL, flags & ~O_NDELAY);
 }
 
 static void			/* set file associated with fd to */
 no_waitchar (int fd)		/* "don't wait for character" */
 {
-	int flags;
+  int flags;
 
-	flags = fcntl (fd, F_GETFL, 0);
-	fcntl (fd, F_SETFL, flags | O_NDELAY);
+  flags = fcntl (fd, F_GETFL, 0);
+  fcntl (fd, F_SETFL, flags | O_NDELAY);
 }
 
 #define	C_IFLAGS_OFF	(ICRNL | IGNBRK | IGNCR | INLCR | ISTRIP | IXOFF)
@@ -243,19 +243,19 @@ static int saved_fcntl [3];
 static void
 init_tmode (void)
 {
-	tmode t;
+  tmode t;
 
-	get_tmode (0, &t);
-	saved_tmode = t;
-	t.c_iflag &= ~C_IFLAGS_OFF; t.c_iflag |= C_IFLAGS_ON;
-	t.c_oflag &= ~C_OFLAGS_OFF; t.c_oflag |= C_OFLAGS_ON;
-	t.c_lflag &= ~C_LFLAGS_OFF; t.c_lflag |= C_LFLAGS_ON;
-	t.c_cc [VMIN] = 1;
-	t.c_cc [VTIME] = 0;
-	t.c_cc [VINTR] = INTR_KEY;
-	t.c_cc [VQUIT] = QUIT_KEY;
-	t.c_cc [VSUSP] = SUSP_KEY;
-	intra_tmode = t;
+  get_tmode (0, &t);
+  saved_tmode = t;
+  t.c_iflag &= ~C_IFLAGS_OFF; t.c_iflag |= C_IFLAGS_ON;
+  t.c_oflag &= ~C_OFLAGS_OFF; t.c_oflag |= C_OFLAGS_ON;
+  t.c_lflag &= ~C_LFLAGS_OFF; t.c_lflag |= C_LFLAGS_ON;
+  t.c_cc [VMIN] = 1;
+  t.c_cc [VTIME] = 0;
+  t.c_cc [VINTR] = INTR_KEY;
+  t.c_cc [VQUIT] = QUIT_KEY;
+  t.c_cc [VSUSP] = SUSP_KEY;
+  intra_tmode = t;
 }
 
 int
@@ -263,20 +263,20 @@ set_interrupt_key (char ch)
 /* if ch != 0 enables SIGINT on key ch, else disables SIGINT */
 /* returns old break key */
 {
-	tmode t;
-	char old;
+  tmode t;
+  char old;
 
-	if (!isatty (0))
-		return -1;
-	get_tmode (0, &t);
-	if (ch)
-		t.c_iflag |= BRKINT;
-	else
-		t.c_iflag &= ~BRKINT;
-	old = t.c_cc [VINTR];
-	t.c_cc [VINTR] = ch;
-	set_tmode (0, &t);
-	return old;
+  if (!isatty (0))
+    return -1;
+  get_tmode (0, &t);
+  if (ch)
+    t.c_iflag |= BRKINT;
+  else
+    t.c_iflag &= ~BRKINT;
+  old = t.c_cc [VINTR];
+  t.c_cc [VINTR] = ch;
+  set_tmode (0, &t);
+  return old;
 }
 
 #ifdef TIOCGWINSZ		/* handle change of win size if available */
@@ -284,16 +284,16 @@ set_interrupt_key (char ch)
 static void
 winchg_hdl (int sig)
 {
-	struct winsize size;
+  struct winsize size;
 
-	if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
-	{
-		Signal (sig, winchg_hdl);
-		rows = size.ws_row;
-		cols = size.ws_col;
-		xmax = size.ws_xpixel;
-		ymax = size.ws_ypixel;
-	}
+  if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
+    {
+      Signal (sig, winchg_hdl);
+      rows = size.ws_row;
+      cols = size.ws_col;
+      xmax = size.ws_xpixel;
+      ymax = size.ws_ypixel;
+    }
 }
 
 #else
@@ -305,40 +305,38 @@ winchg_hdl (int sig)
 void				/* set the terminal to interactive */
 interactive_terminal (void)
 {
-	if (!isatty (0))
-		return;
-	set_tmode (0, &intra_tmode);
-	no_waitchar (0);
+  if (!isatty (0))
+    return;
+  set_tmode (0, &intra_tmode);
+  no_waitchar (0);
 }
 
 void				/* resets terminal state to */
 system_terminal (void)		/* as it was before */
 {
-	int fd;
+  int fd;
 
-	if (!isatty (0))
-		return;
-	set_tmode (0, &saved_tmode);
-	for (fd = 0; fd < 3; fd++)
-		fcntl (fd, F_SETFL, saved_fcntl [fd]);
+  if (!isatty (0))
+    return;
+  set_tmode (0, &saved_tmode);
+  for (fd = 0; fd < 3; fd++)
+    fcntl (fd, F_SETFL, saved_fcntl [fd]);
 }
 
 int				/* prepares usage of all other functions. */
 prepare_terminal (void)		/* call only once at startup */
 {
-	int fd;
+  int fd;
 
-	if (!isatty (0))	/* no terminal? */
-		return 0;
-	for (fd = 0; fd < 3; fd++)
-		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
-	init_tmode ();
-	if (!query_termcap ())
-		return 0;
-	winchg_hdl (SIGWINCH);
-	if (rows == 0) rows = 25;
-	if (cols == 0) cols = 80;
-	return 1;
+  if (!isatty (0))		/* no terminal? */
+    return 0;
+  for (fd = 0; fd < 3; fd++)
+    saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
+  init_tmode ();
+  if (!query_termcap ())
+    return 0;
+  winchg_hdl (SIGWINCH);
+  return 1;
 }
 
 
@@ -358,23 +356,23 @@ nextch (void)
  * Read a single character from standard input.
  */
 {
-	unsigned char c = 0;
-	int err;
+  unsigned char c = 0;
+  int err;
 
-	if (nxch != NOCH)
-	{
-		c = (unsigned char)nxch;
-		nxch = NOCH;
-	}
-	else
-	{
-		waitchar (0);
-		err = read (0, &c, 1);
-		no_waitchar (0);
-		if (err == -1)
-			return -1;
-	}
-	return c;
+  if (nxch != NOCH)
+    {
+      c = (unsigned char)nxch;
+      nxch = NOCH;
+    }
+  else
+    {
+      waitchar (0);
+      err = read (0, &c, 1);
+      no_waitchar (0);
+      if (err == -1)
+	return -1;
+    }
+  return c;
 }
 
 int
@@ -384,24 +382,24 @@ keypressed (void)
  * Returns: 1 if char available, 0 if not
  */
 {
-	unsigned char c;	/* place to read the character */
+  unsigned char c;		/* place to read the character */
 
-	if (nxch != NOCH)
-		return 1;	/* char from previos keypressed() */
-	if (read (0, &c, 1) != 1)
-		return 0;
-	nxch = c;
-	return 1;
+  if (nxch != NOCH)
+    return 1;			/* char from previos keypressed() */
+  if (read (0, &c, 1) != 1)
+    return 0;
+  nxch = c;
+  return 1;
 }
 
 int
 getch (void)
 {
-	int c;
+  int c;
 
-	do c = nextch ();
-	while (c == -1 && errno == EINTR);
-	return c;
+  do c = nextch ();
+  while (c == -1 && errno == EINTR);
+  return c;
 }
 
 
@@ -416,62 +414,62 @@ static unsigned char
 static int
 get_remap_key (unsigned char *tcreplace [])
 {
-	int i, n, m;
+  int i, n, m;
 
-	if (keyptr)
-		if (*keyptr == '\0')
-			keyptr = NULL;
-		else
-			return *keyptr++;
-	n = 0;
-	for (;;)
+  if (keyptr)
+    if (*keyptr == '\0')
+      keyptr = NULL;
+    else
+      return *keyptr++;
+  n = 0;
+  for (;;)
+    {
+      keybuf [n++] = getch ();
+      m = -1;
+      for (i = m; ++i <= MAX_KEY; )
 	{
-		keybuf [n++] = getch ();
-		m = -1;
-		for (i = m; ++i <= MAX_KEY; )
-		{
-			if (!tcstring [i] || !tcreplace [i])
-				continue;
-			if (memcmp (keybuf, tcstring [i], n) == 0)
-				if (tcstring [i][n] == '\0')
-				{
-					keyptr = tcreplace [i];
-					return *keyptr++ | 0x100;
-				}
-				else
-					m = i;
-		}
-		if (m < 0)
-		{
-			keybuf [n] = '\0';
-			keyptr = keybuf;
-			return *keyptr++;
-		}
+	  if (!tcstring [i] || !tcreplace [i])
+	    continue;
+	  if (memcmp (keybuf, tcstring [i], n) == 0)
+	    if (tcstring [i][n] == '\0')
+	      {
+		keyptr = tcreplace [i];
+		return *keyptr++ | 0x100;
+	      }
+	    else
+	      m = i;
 	}
+      if (m < 0)
+	{
+	  keybuf [n] = '\0';
+	  keyptr = keybuf;
+	  return *keyptr++;
+	}
+    }
 }
 
 int
 getwskey (void)
 {
-	return get_remap_key ((unsigned char **)tc2ws) & ~0x100;
+  return get_remap_key ((unsigned char **)tc2ws) & ~0x100;
 }
 
 int
 getekey (void)
 {
-	return get_remap_key ((unsigned char **)tc2ekey);
+  return get_remap_key ((unsigned char **)tc2ekey);
 }
 
 int
 caps_key (int key)
 {
-	if (key >= 0x100)
-		return key;
-	if (islower (key))
-		return toupper (key);
-	if (isupper (key))
-		return tolower (key);
-	return key;
+  if (key >= 0x100)
+    return key;
+  if (islower (key))
+    return toupper (key);
+  if (isupper (key))
+    return tolower (key);
+  return key;
 }
 
 
@@ -482,51 +480,51 @@ caps_key (int key)
 static int			/* put control character to screen */
 ct_putc (int c)			/* not updating cursor position */
 {
-	return putchar (c);	/* putchar() is a macro, we need a */
+  return putchar (c);		/* putchar() is a macro, we need a */
 }				/* function for tputs() */
 
 static void
 ct_puts (int code, int n)	/* issue termcap string to terminal */
 {
-	if (!tcstring [code])	/* no harm if feature not available */
-		return;
-	tputs (tcstring [code], n, ct_putc);
-	fflush (stdout);
+  if (!tcstring [code])		/* no harm if feature not available */
+    return;
+  tputs (tcstring [code], n, ct_putc);
+  fflush (stdout);
 }
 
-void				/* output character and do the */
-_cputc (int c)			/* cursor position tracking */
+void				/* output character and */
+_cputc (int c)			/* trace the cursor position */
 {
-	putchar (c);
-	switch (c)
+  putchar (c);
+  switch (c)
+    {
+    case '\a':
+      break;
+    case '\b':
+      if (col > 0)
+	col--;
+      break;
+    case '\r':
+      col = 0;
+      break;
+    default:
+      if (col < cols - 1)
 	{
-	case '\a':
-		break;
-	case '\b':
-		if (col > 0)
-			col--;
-		break;
-	case '\r':
-		col = 0;
-		break;
-	default:
-		if (col < cols - 1)
-		{
-			col++;
-			break;
-		}
-	case '\n':
-		col = 0;
-		if (row < rows - 1)
-			row++;
+	  col++;
+	  break;
 	}
+    case '\n':
+      col = 0;
+      if (row < rows - 1)
+	row++;
+    }
 }
 
 void				/* same as above, but make sure */
 cputc (char c)			/* the character is written immediately */
 {
-	_cputc (c);
-	fflush (stdout);
+  _cputc (c);
+  fflush (stdout);
 }
 
 #ifdef LINUX
@@ -534,12 +532,12 @@ cputc (char c)			/* the character is written immediately */
 static int
 printable (int c)
 {
-	return	isprint (c) ||
-		c == 'Ä' || c == 'Ö' || c == 'Ü' ||
-		c == 'ä' || c == 'ö' || c == 'ü' || c == 'ß' ||
-		c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú' ||
-		c == 'à' || c == 'è' || c == 'ì' || c == 'ò' || c == 'ù' ||
-		c == 'É';
+  return isprint (c) ||
+    c == 'Ä' || c == 'Ö' || c == 'Ü' ||
+    c == 'ä' || c == 'ö' || c == 'ü' || c == 'ß' ||
+    c == 'á' || c == 'é' || c == 'í' || c == 'ó' || c == 'ú' ||
+    c == 'à' || c == 'è' || c == 'ì' || c == 'ò' || c == 'ù' ||
+    c == 'É';
 }
 
 #else
@@ -551,50 +549,50 @@ printable (int c)
 void				/* write character to screen */
 cputc_printable (char c)	/* ensure visible result */
 {
-	if (printable (c))
-		cputc (c);
-	else
-	{
-		standout_on ();
-		cputc ((unsigned char)c < ' ' ? c + '@' : '?');
-		standout_off ();
-	}
+  if (printable (c))
+    cputc (c);
+  else
+    {
+      standout_on ();
+      cputc ((unsigned char)c < ' ' ? c + '@' : '?');
+      standout_off ();
+    }
 }
 
 void
 cputs (char *s)
 {
-	while (*s)
-		_cputc (*s++);
-	fflush (stdout);
+  while (*s)
+    _cputc (*s++);
+  fflush (stdout);
 }
 
 void
 cprintf (char *fmt, ...)
 {
-	char buf [0x200];
-	va_list p;
+  char buf [0x200];
+  va_list p;
 
-	va_start (p, fmt);
-	vsprintf (buf, fmt, p);
-	cputs (buf);
-	va_end (p);
+  va_start (p, fmt);
+  vsprintf (buf, fmt, p);
+  cputs (buf);
+  va_end (p);
 }
 
 void
 gotoxy (int x, int y)
 {
-	col = x;
-	row = y;
-	tputs (tgoto (tcstring [cm], x, y), 1, ct_putc);
-	fflush (stdout);
+  col = x;
+  row = y;
+  tputs (tgoto (tcstring [cm], x, y), 1, ct_putc);
+  fflush (stdout);
 }
 
 void
 wherexy (int *x, int *y)
 {
-	*x = col;
-	*y = row;
+  *x = col;
+  *y = row;
 }
 
 void goleft (void)		{ ct_puts (le, 1); --col; }

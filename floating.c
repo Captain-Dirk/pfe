@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -30,241 +30,240 @@
  */
 
 #include "sysdep.h"
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
+#include "dblsub.h"
 
 #include <stdlib.h>
 #include <string.h>
 #include <float.h>
 #include <math.h>
 
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
-#include "dblsub.h"
-
 
 #define pow10(X)	pow (10.0, (X))
 
 Code (to_float)
 {
-	char *p = (char *)sp [1];
-	Cell n = sp [0];
+  char *p = (char *)sp [1];
+  Cell n = sp [0];
 
-	sp++;
-	n = to_float (p, n, --fp);
-	if (!n)	fp++;
-	*sp = n;
+  sp++;
+  n = to_float (p, n, --fp);
+  if (!n) fp++;
+  *sp = n;
 }
 
 Code (d_to_f)
 {
-	int sign;
-	double res;
+  int sign;
+  double res;
 
-	if (sp [0] < 0)
-		sign = 1, dnegate ((dCell *)&sp [0]);
-	else
-		sign = 0;
-	res = ldexp ((uCell)sp [0], CELLBITS) + (uCell)sp [1];
-	sp += 2;
-	*--fp = sign ? -res : res;
+  if (sp [0] < 0)
+    sign = 1, dnegate ((dCell *)&sp [0]);
+  else
+    sign = 0;
+  res = ldexp ((uCell)sp [0], CELLBITS) + (uCell)sp [1];
+  sp += 2;
+  *--fp = sign ? -res : res;
 }
 
 Code (f_store)
 {
-	*(double *)*sp++ = *fp++;
+  *(double *)*sp++ = *fp++;
 }
 
 Code (f_star)
 {
-	fp [1] *= fp [0]; fp++;
+  fp [1] *= fp [0]; fp++;
 }
 
 Code (f_plus)
 {
-	fp [1] += fp [0]; fp++;
+  fp [1] += fp [0]; fp++;
 }
 
 Code (f_minus)
 {
-	fp [1] -= fp [0]; fp++;
+  fp [1] -= fp [0]; fp++;
 }
 
 Code (f_slash)
 {
-	fp [1] /= fp [0]; fp++;
+  fp [1] /= fp [0]; fp++;
 }
 
 Code (f_zero_less)
 {
-	*--sp = FLAG (*fp++ < 0);
+  *--sp = FLAG (*fp++ < 0);
 }
 
 Code (f_zero_equal)
 {
-	*--sp = FLAG (*fp++ == 0);
+  *--sp = FLAG (*fp++ == 0);
 }
 
 Code (f_less_than)
 {
-	*--sp = FLAG (fp [1] < fp [0]); fp += 2;
+  *--sp = FLAG (fp [1] < fp [0]); fp += 2;
 }
 
 Code (f_to_d)
 {
-	double a, hi, lo;
-	int sign;
+  double a, hi, lo;
+  int sign;
 
-	if ((a = *fp++) < 0)
-		sign = 1, a = -a;
-	else
-		sign = 0;
-	lo = modf (ldexp (a, -CELLBITS), &hi);
-	sp -= 2;
-	sp [0] = (uCell)hi;
-	sp [1] = (uCell)ldexp (lo, CELLBITS);
-	if (sign)
-		dnegate ((dCell *)&sp [0]);
+  if ((a = *fp++) < 0)
+    sign = 1, a = -a;
+  else
+    sign = 0;
+  lo = modf (ldexp (a, -CELLBITS), &hi);
+  sp -= 2;
+  sp [0] = (uCell)hi;
+  sp [1] = (uCell)ldexp (lo, CELLBITS);
+  if (sign)
+    dnegate ((dCell *)&sp [0]);
 }
 
 Code (f_fetch)
 {
-	*--fp = *(double *)*sp++;
+  *--fp = *(double *)*sp++;
 }
 
 void
 f_constant_runtime (void)
 {
-	*--fp = *(double *)w;
+  *--fp = *(double *)(w + 1);
 }
 
 Code (f_constant)
 {
-	header (f_constant_runtime, 0);
-	FCOMMA (*fp++);
+  header (f_constant_runtime, 0);
+  FCOMMA (*fp++);
 }
 
 Code (f_depth)
 {
-	*--sp = sys.f0 - fp;
+  *--sp = sys.f0 - fp;
 }
 
 Code (f_drop)
 {
-	fp++;
+  fp++;
 }
 
 Code (f_dup)
 {
-	fp--;
-	fp [0] = fp [1];
+  fp--;
+  fp [0] = fp [1];
 }
 
 code (f_literal_execution)
 {
-	POP (double, ip, *--fp);
+  POP (double, ip, *--fp);
 }
 
 code (f_literal)
 {
-	if (sys.state)
-	{
+  if (sys.state)
+    {
 #if DFLOAT_ALIGN > CELL_ALIGN
-		if (DFALIGNED (sys.dp))
-			compile2 ();
+      if (DFALIGNED (sys.dp))
+	compile2 ();
 #endif
-		compile1 ();
-		FCOMMA (*fp++);
-	}
+      compile1 ();
+      FCOMMA (*fp++);
+    }
 }
 COMPILES2 (f_literal, f_literal_execution, noop,
 	   SKIPS_FLOAT, DEFAULT_STYLE);
 
 Code (floor)
 {
-	*fp = floor (*fp);
+  *fp = floor (*fp);
 }
 
 Code (f_max)
 {
-	if (fp [0] > fp [1])
-		fp [1] = fp [0];
-	fp++;
+  if (fp [0] > fp [1])
+    fp [1] = fp [0];
+  fp++;
 }
 
 Code (f_min)
 {
-	if (fp [0] < fp [1])
-		fp [1] = fp [0];
-	fp++;
+  if (fp [0] < fp [1])
+    fp [1] = fp [0];
+  fp++;
 }
 
 Code (f_negate)
 {
-	*fp = -*fp;
+  *fp = -*fp;
 }
 
 Code (f_over)
 {
-	fp--;
-	fp [0] = fp [2];
+  fp--;
+  fp [0] = fp [2];
 }
 
 Code (f_rot)
 {
-	double h = fp [2];
-	fp [2] = fp [1];
-	fp [1] = fp [0];
-	fp [0] = h;
+  double h = fp [2];
+  fp [2] = fp [1];
+  fp [1] = fp [0];
+  fp [0] = h;
 }
 
 Code (f_round)
 {
-	*fp = floor (*fp + 0.5);
+  *fp = floor (*fp + 0.5);
 }
 
 Code (f_swap)
 {
-	double h = fp [1];
-	fp [1] = fp [0];
-	fp [0] = h;
+  double h = fp [1];
+  fp [1] = fp [0];
+  fp [0] = h;
 }
 
 Code (f_variable)
 {
-	header (create_runtime, 0);
-	FCOMMA (0.);
+  header (create_runtime, 0);
+  FCOMMA (0.);
 }
 
 Code (represent)
 {
-	char *p, buf [0x80];
-	int u, log, sign;
-	double f;
+  char *p, buf [0x80];
+  int u, log, sign;
+  double f;
 
-	f = *fp++;
-	p = (char *)sp [1];
-	u = sp [0];
-	sp--;
+  f = *fp++;
+  p = (char *)sp [1];
+  u = sp [0];
+  sp--;
 
-	if (f < 0)
-		sign = TRUE, f = -f;
-	else
-		sign = FALSE;
-	if (f != 0)
-	{
-		log = (int)floor (log10 (f)) + 1;
-		f *= pow10 (-log);
-		if (f + 0.501 * pow10 (-u) >= 1) /* +.5 fails with Linux */
-			f /= 10, log++;
-	}
-	else
-		log = 0;
-	sprintf (buf, "%0.*f", u, f);
-	memcpy (p, buf + 2, u);
+  if (f < 0)
+    sign = TRUE, f = -f;
+  else
+    sign = FALSE;
+  if (f != 0)
+    {
+      log = (int)floor (log10 (f)) + 1;
+      f *= pow10 (-log);
+      if (f + 0.501 * pow10 (-u) >= 1) /* +.5 fails with Linux */
+	f /= 10, log++;
+    }
+  else
+    log = 0;
+  sprintf (buf, "%0.*f", u, f);
+  memcpy (p, buf + 2, u);
 
-	sp [2] = log;
-	sp [1] = sign;
-	sp [0] = TRUE;
+  sp [2] = log;
+  sp [1] = sign;
+  sp [0] = TRUE;
 }
 
 
@@ -274,108 +273,108 @@ Code (represent)
 
 Code (d_f_align)
 {
-	while (!DFALIGNED (sys.dp))
-		*sys.dp++ = 0;
+  while (!DFALIGNED (sys.dp))
+    *sys.dp++ = 0;
 }
 
 Code (d_f_aligned)
 {
-	while (!DFALIGNED (sp [0]))
-		++sp [0];
+  while (!DFALIGNED (sp [0]))
+    ++sp [0];
 }
 
 Code (d_float_plus)
 {
-	*sp += sizeof (double);
+  *sp += sizeof (double);
 }
 
 Code (d_floats)
 {
-	*sp *= sizeof (double);
+  *sp *= sizeof (double);
 }
 
 Code (f_star_star)
 {
-	fp [1] = pow (fp [1], fp [0]);
-	fp++;
+  fp [1] = pow (fp [1], fp [0]);
+  fp++;
 }
 
 Code (f_dot)
 {
-	outf ("%.*f ", sys.fprec, *fp++);
+  outf ("%.*f ", sys.fprec, *fp++);
 }
 
 Code (f_abs)
 {
-	if (*fp < 0)
-		*fp = -*fp;
+  if (*fp < 0)
+    *fp = -*fp;
 }
 
 Code (f_e_dot)
 {
-	double f = fabs (*fp);
-	double h = 0.5 * pow10 (-sys.fprec);
-	int n;
+  double f = fabs (*fp);
+  double h = 0.5 * pow10 (-sys.fprec);
+  int n;
 
-	if (f < 1)
-	{
-		h = 1 - h;
-		for (n = 3; f * pow10 (n) < h; n += 3);
-	}
-	else
-	{
-		h = 1000 - h;
-		for (n = 0; h <= f * pow10 (n); n -= 3);
-	}
-	outf ("%+*.*fE%+03d ", sys.fprec + 5, sys.fprec,
-	      *fp++ * pow10 (n), -n);
+  if (f < 1)
+    {
+      h = 1 - h;
+      for (n = 3; f * pow10 (n) < h; n += 3);
+    }
+  else
+    {
+      h = 1000 - h;
+      for (n = 0; h <= f * pow10 (n); n -= 3);
+    }
+  outf ("%+*.*fE%+03d ", sys.fprec + 5, sys.fprec,
+	*fp++ * pow10 (n), -n);
 }
 
 Code (f_s_dot)
 {
-	outf ("%.*E ", sys.fprec, *fp++);
+  outf ("%.*E ", sys.fprec, *fp++);
 }
 
 Code (f_proximate)
 {
-	double a, b, c;
+  double a, b, c;
 
-	a = fp [2];
-	b = fp [1];
-	c = fp [0];
-	fp += 3;
-	sp--;
-	if (c > 0)
-		*sp = FLAG (fabs (a - b) < c);	else
-	if (c < 0)
-		*sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
-	else 
-		*sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
+  a = fp [2];
+  b = fp [1];
+  c = fp [0];
+  fp += 3;
+  sp--;
+  if (c > 0)
+    *sp = FLAG (fabs (a - b) < c);	else
+      if (c < 0)
+	*sp = FLAG (fabs (a - b) < -c * (fabs (a) + fabs (b)));
+      else 
+	*sp = FLAG (memcmp (&a, &b, sizeof (double)) == 0);
 }
 
 Code (set_precision)
 {
-	sys.fprec = *sp++;
+  sys.fprec = *sp++;
 }
 
 Code (s_f_store)
 {
-	*(float *)*sp++ = *fp++;
+  *(float *)*sp++ = *fp++;
 }
 
 Code (s_f_fetch)
 {
-	*--fp = *(float *)*sp++;
+  *--fp = *(float *)*sp++;
 }
 
 Code (s_float_plus)
 {
-	*sp += sizeof (float);
+  *sp += sizeof (float);
 }
 
 Code (s_floats)
 {
-	*sp *= sizeof (float);
+  *sp *= sizeof (float);
 }
 
 /* simple mappings to the ANSI-C library: */

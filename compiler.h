@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -125,6 +125,7 @@ code (f_literal_execution);
 
 void create_runtime (void);
 void constant_runtime (void);
+void value_runtime (void);
 void two_constant_runtime (void);
 void f_constant_runtime (void);
 void colon_runtime (void);

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -48,10 +48,15 @@
 #define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
-
+#if defined (GLOBREG)
+#define INC(P,T)	(((T *)(P))++)
+#define DEC(P,T)	(--((T *)(P)))
+#define ADD(P,N)	((char *)(P) += (N))
+#else
 #define INC(P,T)	((*(T **)&(P))++)
 #define DEC(P,T)	(--(*(T **)&(P)))
 #define ADD(P,N)	(*(char **)&(P) += (N))
+#endif
 
 #define POP(T,P,X)	((X) = *INC (P, T))
 #define PUSH(T,X,P)	(*DEC (P, T) = (X))
@@ -80,7 +85,7 @@
 #define	COMMA(X)	(*(Cell *)sys.dp = (Cell)(X), INC (sys.dp, Cell))
 #define FCOMMA(F)	(*(double *)sys.dp = (F), INC (sys.dp, double))
 
-#define EXECUTE(X)	(w = (CFA)(X), (**w++) ())
+#define EXECUTE(X)	(w = (CFA)(X), (**w) ())
 
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 #define IN		(sys.in)

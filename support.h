@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -59,6 +59,7 @@ code (key_question);
 
 /* strings ================================================================= */
 
+void to_lower (char *p, int n);
 void to_upper (char *p, int n);
 char *search (char *p1, int u1, char *p2, int u2);
 
@@ -154,8 +155,8 @@ char *buffer (uCell n, int *reload);
 char *block (uCell n);
 int refill (void);
 
-void save_input (Iframe **p);
-void restore_input (Iframe **p);
+void *save_input (void *p);
+void *restore_input (void *p);
 void source (char **p, int *n);
 int parse (char del, char **p, uCell *l);
 char *word (char del);
@@ -202,6 +203,10 @@ code (definitions);
 void dictionary_preload (void);
 
 /* inner and outer interpreter ============================================= */
+
+#ifdef LINUX
+code (call_c);			/* Linux shared library calls -- KAH 930824 */
+#endif
 
 void run_forth (CFA xt);
 code (interpret);

@@ -8,15 +8,13 @@ sufficient documentation.
 I tried to make porting as easy as possible by using ANSI-C features
 whereever possible.
 
-Currently the system is tested by myself under Linux, AIX 3.2 and HP-UX.
-Others ran it successfully on SGI running IRIX, DEC Alpha running OSF/1,
-Xenix 386 and Intel based System V systems.
+Currently the system is tested by myself under Linux, AIX 3.2, HP-UX
+and Ultix.  Others ran it successfully on SGI running IRIX, Xenix
+and Intel based System V systems.
 
-Please check the end of this file, where system specific sections
-describe how to work around compiler bugs and the like. If no system
-specific section for your system exists either there is nothing special
-to worry about or noone ever encountered any problems running pfe on
-your kind of box.
+Please check the system specific sections below. If no system specific
+section for your system exists noone ever encountered any problems
+running pfe on your kind of box. (Maybe noone ever tried.)
 
 Please check the following files:
 
@@ -60,8 +58,8 @@ Hope you like it!
 IRIX SGI installation.
 ======================
 
-Sean Conner reports the  following problem and fix of problem related
-to SGI machines:
+Sean Conner reports the following problem and fix related to SGI
+machines:
 
 > NOTE:  There have been some problems with the SGI port. If you are
 > compiling the system under IRIX 4.0.1 and using the supplied C compiler,
@@ -116,9 +114,12 @@ to SGI machines:
 HP-UX installation
 ==================
 
-The worst problems on HP-UX vanished after I found a bug in the
-termcap-stuff. This bug caused an access behind a malloc()ed block.
-Later malloc()-calls lead to a segmentation violation. Shame on me.
+Using `c89 -O' doesn't work. Use `gcc -O2' for speed, c89 -g for
+debugging with xdb.
 
-However for some reason the optimized code still doesn't work.
-You currently can't use -O.
+On HP-PA machines you are using global register variables by
+default. Unfortunately this very useful extension supported by gcc on
+that CPU doesn't work with the most important variable: `sp'. If you
+encounter any unusual problems, please recompile without global
+register variables (remove -DGLOBREG in the `Makefile') to check if
+those problems are related to the global register variables.

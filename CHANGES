@@ -47,7 +47,7 @@ I was able to fix these errors and do the following improvements:
 	- Fixed READ-LINE bug, INCLUDED works again.
 	- Some minor bugs in the interpreter fixed.
 	- Command line history now fully operable.
-	  Try up/down-arrow, ^E/^X.
+		Try up/down-arrow, ^E/^X.
 	- More block-editor help. Pops up 1 second after ^Q/K/O.
 	- Begun with test-suite. Try 'make test'.
 	- Adapded file TODO to new insights.
@@ -203,6 +203,23 @@ a)
 	- Same support exists for binary numbers, prefix defaults to '%'.
 	- Fixed `VALUE' to expect an initializer when defining a value.
 
+0.8.10 -- 0.8.11
+
+	- Included Kevin Haddock's interface to Linux' shared libraries.
+		Linux users see README.linux-shlibs. This is experimental.
+	- Several fixes to `SEE'.
+	- Fixed `SEARCH-WORDLIST'.
+	- In case pfe fails to detect the text window size,
+		the command line option -t can be used. E.g.:
+			-t132x28
+		makes pfe assume the screen size was
+		132 columns, 28 rows.
+	- Slightly changed inner interpreter.
+	- Prepared support for global register variables, see `sysdep.h'.
+		(HP-UX users: please read INSTALLATION)
+	- Moving towards the GNU indentation style (GNU-emacs c-mode default).
+
+
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de
@@ -221,6 +238,6 @@ but I haven't had the time yet:
 		You can suspend pfe. But if you suspend an editor
 		lauched with a system()-call from inside pfe, something
 		strange happens (on Linux) -- on AIX you can't suspend
-		that editor at all. Any hint is appreciated!
+		that editor at all. Any idea what's wrong?
 
 Thanks for your patience. -- Dirk Zoller

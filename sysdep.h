@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -78,6 +78,25 @@
  * LACKS_STRERROR	define this if you don't have strerror()
  * LACKS_USLEEP		define this if you don't have usleep() in unistd.h
  * USE_SIGACTION	define this if your system knows sigaction()
+ *
+ *
+ * Global register variables when using GCC:
+ *
+ * Forth uses some global variables very often. A conventional Forth keeps
+ * them in processor registers. In ANSI-C a global variable cannot be
+ * declared "register". GNU-C however provides a method to do so and we try
+ * to use it here conditionally.
+ * The critical variables are ip, w, sp, rp, lp, fp, i.e. the instruction
+ * pointer and several stack pointers. For each of these variables you
+ * can decide individually if a register should be allocated globally.
+ * E.g. if you want to use a register for the global variable ip, define
+ * the following symbols accordingly:
+ *
+ * GLOBREG		define this in the Makefile to 1
+ * register_ip		define this to "register" or to nothing
+ * ext_reg_ip		define this to "register" or to "extern"
+ * the_reg_ip		define this to the machine dependent register
+ *			name to be used or to nothing.
  */
 
 /* ========================================================================= */
@@ -97,6 +116,47 @@
 			SIGALRM, SIGCHLD
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGUNUSED, SIGPIPE, \
 			SIGTERM, SIGSTKFLT
+
+/* ================ */
+/* Dynload macros   */
+/* ================ */
+
+#include <unistd.h>	/* get uselib prototype */
+
+typedef struct
+{
+	unsigned nargs		:	4;	/* # of arguments */
+	unsigned restype	:	2;	/* result type */
+	unsigned 		:	2;	/* reserved -- complex res */
+	unsigned argtype	:	2;	/* double/long arg flags */
+	unsigned 		:	22;	/* other argtypes shifted */
+						/* from here */
+} control_word ;
+
+
+/* ==================================================================== */
+/* Types from control_word struct 					*/
+/* ==================================================================== */
+
+#define DYN_INTEGER	0
+#define DYN_LONGINT	1
+#define DYN_FLOAT	2
+#define DYN_LONGFLOAT	3
+
+#define exec(sub,resulthi,resultlo)	\
+	__asm__ __volatile__ ("call %2;movl %%edx, %0;movl %%eax, %1":	\
+	"=g" (resulthi), "=g" (resultlo):"g" (sub): "eax", "edx");
+#define cpush(x)	\
+	__asm__ __volatile__ ("pushl %0;"::"g" (x));
+
+/* not sure if this float stuff is right.  Are singles and 
+   doubles same length?  Are these stored in a different forth stack?
+   How do I copy things back and forth from int/pointer stack to
+   float stack? */
+
+#define lowfresult(x)	\
+	__asm__ __volatile__ ("fstpl %0;":"=g" (x));
+#define highfresult(x)		lowfresult(x);
 
 /* ========================================================================= */
 #elif defined (AIX3)
@@ -144,6 +204,31 @@ extern int errno;
 #define LACKS_TERMCAP
 #define LACKS_AH_TRIG
 #define LACKS_USLEEP
+
+#if defined (GLOBREG) && defined (__GNUC__)
+/* for some reason, unfortunately declaring the most important variable sp
+ * as register, doesn't work here. */
+#define register_ip	register
+#define register_w	register
+#define register_sp
+#define register_rp	register
+#define register_lp	register
+#define register_fp	register
+
+#define ext_reg_ip	register
+#define ext_reg_w	extern
+#define ext_reg_sp	register
+#define ext_reg_rp	register
+#define ext_reg_lp	register
+#define ext_reg_fp	register
+
+#define the_reg_ip	asm ("%r18")
+#define the_reg_w	asm ("%r17")
+#define the_reg_sp
+#define the_reg_rp	asm ("%r15")
+#define the_reg_lp	asm ("%r14")
+#define the_reg_fp	asm ("%r13")
+#endif
 
 /* ========================================================================= */
 #elif defined (ULTRIX)
@@ -317,6 +402,29 @@ typedef unsigned long fpos_t;
 /* ========================================================================= */
 #endif
 /* ========================================================================= */
+
+#if !defined (GLOBREG) || !defined (__GNUC__)
+#define register_ip
+#define register_w
+#define register_sp
+#define register_rp
+#define register_lp
+#define register_fp
+
+#define ext_reg_ip	extern
+#define ext_reg_w	extern
+#define ext_reg_sp	extern
+#define ext_reg_rp	extern
+#define ext_reg_lp	extern
+#define ext_reg_fp	extern
+
+#define the_reg_ip
+#define the_reg_w
+#define the_reg_sp
+#define the_reg_rp
+#define the_reg_lp
+#define the_reg_fp
+#endif
 
 #ifdef LACKS_MEMMOVE
 void memmove (char *, const char *, const unsigned);

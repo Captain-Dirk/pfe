@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -51,10 +51,12 @@
 #define	INTR_KEY	''	/* which key should send a SIGINT */
 #define	QUIT_KEY	''	/* which key should send a SIGQUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
-#define EDITOR_IS	"emacs"	/* preferred editor for text files */
+#define TEXT_COLS	80	/* in case pfe fails determining screen size */
+#define TEXT_ROWS	25	/* dito */
 #define LOWER_CASE	1	/* allow "dup" to find "DUP" */
 #define PREFER_CAPS	1	/* 1, if you like caps lock by default */
 #define NO_COMPLETION	0	/* 1, if you don't like completion feature */
+#define EDITOR_IS	"emacs"	/* preferred editor for text files */
 
 #define LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
@@ -69,7 +71,7 @@
 
 #define DEFAULT_STYLE	0, 0,  0, 0,  0
 #define LOCALS_STYLE	0, 0,  0, 1,  0
-#define SEMICOLON_STYLE	0, 0, -4, 1,  0
+#define SEMICOLON_STYLE	0, 0, -4, 0,  0
 #define DOES_STYLE	0, 1, -4, 0,  4
 
 #define IF_STYLE	1, 1,  0, 0,  4
@@ -93,8 +95,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.10"
-#define DATE		"14-Oct-93"
+#define VERSION		"0.8.11"
+#define DATE		"28-Oct-93"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

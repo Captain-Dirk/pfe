@@ -1,8 +1,8 @@
 \
-\ library.4 ---	several system extensions, that are more easyly done in Forth.
+\ library.4 ---	several system extensions, that are more easily done in Forth.
 \		Feel free to add your good ideas to this file!
 \
-\ This file is not dpANS-Forth!
+\ This file does not contain dpANS-Forth compatible source!
 \ One of it's uses is "au contraire" to demonstrate pfe's internals.
 \
 \ (duz 17Aug93)
@@ -83,3 +83,21 @@
 		DOES>	\ i1 i2 ... iX --- addr
 			ACCESS-ARRAY		\ addr item-offset
 			CELLS + ;
+
+
+\ =============================================================================
+\ String stuff
+\ =============================================================================
+
+: " postpone s" over + 0 swap c! ;
+
+\ =============================================================================
+\ Shared libraries
+\ =============================================================================
+
+\ creates shared library variable
+: got ( n _)   create ,   does> ( a)  @ @ ;
+
+
+\ creates shared library call
+: plt ( n _)   create ,   does> ( ... cw a - res)   @ call-c ;

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.10 of 14-Oct-93
+ * This file is version 0.8.11 of 28-Oct-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -35,14 +35,13 @@
  */
 
 #include "sysdep.h"
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
 
 #include <stdlib.h>
 #include <errno.h>
 #include <string.h>
-
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
 
 
 /*****************************************************************************/
@@ -71,7 +70,7 @@ COMPILES (compile, postpone_execution,
 void
 vocabulary_runtime (void)
 {
-	sys.context [0] = (Wordl *)w;
+	sys.context [0] = (Wordl *)(w + 1);
 }
 
 Code (vocabulary)		/* VOCABULARY */
