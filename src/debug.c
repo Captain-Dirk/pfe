@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,11 +29,10 @@
  * (duz 26Aug93)
  */
 
-#include "sysdep.h"
-
 #include <ctype.h>
 #include <string.h>
 
+#include "config.h"
 #include "term.h"
 #include "forth.h"
 #include "support.h"
@@ -44,13 +43,19 @@
 /* decompiler								     */
 /*****************************************************************************/
 
+#ifdef WRONG_SPRINTF		/* provision for buggy sprintf (SunOS) */
+# define SPRFIX(X) strlen(X)
+#else
+# define SPRFIX(X) X
+#endif
+
 static int locals;
 
-CFA *
-decompile_word (CFA *ip, char *p, Decomp *d)
+Xt *
+decompile_word (Xt *ip, char *p, Decomp *d)
 {
   static Decomp default_style = { SKIPS_NOTHING, 0, 0, 0, 0 };
-  CFA xt = *ip++;
+  Xt xt = *ip++;
   Semant *s;
   char *nfa, buf [80];
 
@@ -66,10 +71,10 @@ decompile_word (CFA *ip, char *p, Decomp *d)
       int i;
 
       locals += *(Cell *)ip;
-      p += sprintf (p, "LOCALS| ");
+      p += SPRFIX (sprintf (p, "LOCALS| "));
       for (i = locals; --i >= 0; )
-	p += sprintf (p, "<%c> ", 'A' - 1 + locals - i);
-      p += sprintf (p, "| ");
+	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals - i));
+      p += SPRFIX (sprintf (p, "| "));
       return ++ip;
     }
   if (*xt == local_execution_)
@@ -120,14 +125,14 @@ decompile_word (CFA *ip, char *p, Decomp *d)
     case SKIPS_STRING:
       sprintf (p, "%.*s %.*s\" ",
 	       *nfa & 0x1F, nfa + 1,
-	       *(Byte *)ip, (Byte *)ip + 1);
+	       (int)*(Byte *)ip, (Byte *)ip + 1);
       ADD (ip, aligned (*(Byte *)ip + 1));
       return ip;
     }
 }
 
 void
-decompile (CFA *ip)
+decompile (Xt *ip)
 {
   char buf [0x80];
   Seman2 *s;
@@ -176,7 +181,7 @@ decompile (CFA *ip)
 static int debugging, level, maxlevel;
 
 char
-category (pcode p)
+category (pCode p)
 {
   if (p == colon_runtime
    || p == debug_colon_runtime)		return ':';
@@ -192,7 +197,7 @@ category (pcode p)
 }
 
 static void
-display (CFA *ip)
+display (Xt *ip)
 {
   Decomp style;
   char buf [80];
@@ -212,7 +217,7 @@ display (CFA *ip)
 }
 
 static void
-interaction (CFA *ip)
+interaction (Xt *ip)
 {
   int c;
 
@@ -243,7 +248,7 @@ interaction (CFA *ip)
 	  return;
 	case 'Q':
 	  debugging = 0;
-	  throw (THROW_QUIT);
+	  tHrow (THROW_QUIT);
 	case 'H':
 	case '?': outf ("\nArrow down, 'X', CR:\texecute word"
 			"\nArrow right, 'D':\tsingle step word"
@@ -315,7 +320,7 @@ debug_does_defined_runtime (void)
 
 Code (debug)
 {
-  CFA xt;
+  Xt xt;
 
   tick (&xt);
   if (*xt == debug_colon_runtime ||
@@ -326,12 +331,12 @@ Code (debug)
   else if (*xt == does_defined_runtime)
     *xt = debug_does_defined_runtime;
   else
-    throw (THROW_ARG_TYPE);
+    tHrow (THROW_ARG_TYPE);
 }
 
 Code (no_debug)
 {
-  CFA xt;
+  Xt xt;
 
   tick (&xt);
   if (*xt == debug_colon_runtime)
@@ -339,7 +344,7 @@ Code (no_debug)
   else if (*xt == debug_does_defined_runtime)
     *xt = does_defined_runtime;
   else
-    throw (THROW_ARG_TYPE);
+    tHrow (THROW_ARG_TYPE);
 }
 
 

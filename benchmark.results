@@ -1,0 +1,98 @@
+Some Benchmark results:
+#######################
+
+Linux on 486DX33 box, gcc -O6 -fomit-frame-pointer:
+---------------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 2770ms 
+RUNNING "SIMPLE":    
+TOOK: 1090ms 
+RUNNING "OUTER":     
+TOOK: 3200ms 
+RUNNING "25 FIB":    75025 
+TOOK: 2300ms 
+RUNNING "SEARCHSP":  
+TOOK: 2290ms 
+
+
+HP-UX A.09.01 A 9000/730 with c89 +O1:
+--------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 2190ms 
+RUNNING "SIMPLE":    
+TOOK: 880ms 
+RUNNING "OUTER":     
+TOOK: 2460ms 
+RUNNING "25 FIB":    75025 
+TOOK: 1850ms 
+RUNNING "SEARCHSP":  
+TOOK: 1120ms 
+
+Same HP-UX with gcc -O6 -fomit-frame-pointer:
+---------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 1780ms 
+RUNNING "SIMPLE":    
+TOOK: 750ms 
+RUNNING "OUTER":     
+TOOK: 2060ms 
+RUNNING "25 FIB":    75025 
+TOOK: 1460ms 
+RUNNING "SEARCHSP":  
+TOOK: 780ms 
+
+
+IBM RS/6000 Mod. 520H with c89 -O3:
+-----------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 3020ms 
+RUNNING "SIMPLE":    
+TOOK: 1300ms 
+RUNNING "OUTER":     
+TOOK: 3600ms 
+RUNNING "25 FIB":    75025 
+TOOK: 2450ms 
+RUNNING "SEARCHSP":  
+TOOK: 2740ms 
+
+
+IBM PS/2 (16 MHz 386 DX) with AIX 1.2 and gcc -O2 -fomit-frame-pointer:
+-----------------------------------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 24099ms 
+RUNNING "SIMPLE":    
+TOOK: 9666ms 
+RUNNING "OUTER":     
+TOOK: 29182ms 
+RUNNING "25 FIB":    75025 
+TOOK: 20599ms 
+RUNNING "SEARCHSP":  
+TOOK: 17565ms ok
+
+
+DEC Ultrix RISC 4.3 1 with gcc -O6 -fomit-frame-pointer:
+--------------------------------------------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 785ms 
+RUNNING "SIMPLE":    
+TOOK: 374ms 
+RUNNING "OUTER":     
+TOOK: 937ms 
+RUNNING "25 FIB":    75025 
+TOOK: 652ms 
+RUNNING "SEARCHSP":  
+TOOK: 613ms 
+
+Same Ultrix with cc -O:
+-----------------------
+RUNNING "BENCHMARK": 1899 Primes...
+TOOK: 718ms 
+RUNNING "SIMPLE":    
+TOOK: 394ms 
+RUNNING "OUTER":     
+TOOK: 906ms 
+RUNNING "25 FIB":    75025 
+TOOK: 578ms 
+RUNNING "SEARCHSP":  
+TOOK: 539ms
+

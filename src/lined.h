@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -42,9 +42,9 @@ struct lined
   int max_length;		/* maximum chars to input */
   char *history;		/* where the history is kept */
   int history_max;		/* size of history area */
-  int (*complete) (		/* called on tab key for completion */
-		   char *in,	/* string typed so far */
-		   char *out);	/* possible completion */
+  int (*complete)		/* called on tab key for completion */
+    (char *in,			/* string typed so far */
+     char *out);		/* possible completion */
   void (**executes) (int);	/* NULL or list of functions bound to keys */
   int length;			/* output: how many chars actually typed */
   char overtype, caps, hidden;	/* flags */

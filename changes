@@ -1,7 +1,42 @@
+CHANGES MADE TO PFE:
+====================
+
+If I haven't fixed the bug you've seen, please drop a line to
+
+Dirk Zoller  (duz@roxi.rz.fht-mannheim.de)
+
 
 Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
+
+0.9.3 -- 0.9.4
+
+	- Reworked the installation procedure:
+		replaced `sysdep.h' by a script `config' to
+		automagically determine the neccessary information
+		from your system. Please read file install!
+	- After `ONLY FORTH' you get a bare ANSI-Forth.
+		Use `EXTENSIONS ALSO' to access the rest.
+	- New concept of default search order: Say
+			DEFAULT-ORDER
+		and the active search order is saved. Say
+			RESET-ORDER
+		to return to the saved search order. ABORT executes
+		RESET-ORDER. Thus you can decide which search order you
+		get after an error.
+		After system startup the following order is default:
+			ONLY EXTENSIONS ALSO FORTH ALSO DEFINTIONS
+	- Fixed signal handling with BSD-like systems.
+	- Fixed handling of job control signals.
+	- More L&P-F83-compatibility:
+		added `?LEAVE', `BS', `ASCII', `CONTROL', `UPC'.
+	- Modified `PARSE': now refills at end of line when loading from file.
+	- Added Tetris demo.
+	- Fixed `+TO' applied to locals.
+	- C-Source: Changed type name `CFA' to `Xt' and `pcode' to `pCode'.
+		(better uniformity: type names have one capital letter)
+	- Dropped support for global register variables. It never worked.
 
 0.9.2 -- 0.9.3
 
@@ -310,25 +345,3 @@ a)
 	- Compressed the distribution with compress instead of gzip.
 	- Less strong error checking in signal handling.
 	- Runs with AIX 3.x now (BIG_ENDIAN = 1, -DAIX3).
-
-If I haven't fixed the bug you've seen, please drop a line to
-
-	duz@roxi.rz.fht-mannheim.de
-
-
-Known Problems
-==============
-
-There are some things that need to be changed more or less urgently
-but I haven't had the time yet:
-
-	- Job control is not yet fully understood by myself.
-		You can suspend pfe. But if you suspend an editor
-		lauched with a system()-call from inside pfe, something
-		strange happens (on Linux) -- on AIX you can't suspend
-		that editor at all. Any idea what's wrong?
-	- Signals can't be handled with Forth words yet.
-	- Floating point exceptions are not recognized as such
-	  (but as other signals) on some machines.
-
-Thanks for your patience. -- Dirk Zoller

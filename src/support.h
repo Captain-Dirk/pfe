@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -33,7 +33,7 @@
 #define __SUPPORT_H
 
 #ifndef __SYSDEP_H
-#include "sysdep.h"
+#include "config.h"
 #endif
 
 #ifndef __FORTH_H
@@ -47,6 +47,8 @@
 
 /* miscellaneous =========================================================== */
 
+void millisec (int ms);
+
 code (rot);
 code (invert);
 code (fetch);
@@ -59,11 +61,12 @@ code (key_question);
 
 /* strings ================================================================= */
 
-char *stpcpy (char *dst, const char *src);
 void to_lower (char *p, int n);
 void to_upper (char *p, int n);
-char *expand_filename (char *nm, char *path, char *ext, char *fn);
-char *search (char *p1, int u1, char *p2, int u2);
+void store_asciiz (const char *src, int n, char *dst, int max);
+char *expand_filename (const char *nm, const char *path,
+		       const char *ext, char *fn);
+char *search (char *p1, int u1, const char *p2, int u2);
 
 /* floored divide and number i/o conversion ================================ */
 
@@ -75,8 +78,8 @@ void u_d_mul (udCell *ud, uCell w, uCell c);
 int dig2num (Byte c, uCell *n, uCell base);
 char num2dig (uCell n);
 void hold (char c);
-char *to_number (char *p, uCell *n, udCell *d, uCell base);
-int number_question (char *p, uCell n, dCell *d);
+const char *to_number (const char *p, uCell *n, udCell *d, uCell base);
+int number_question (const char *p, uCell n, dCell *d);
 Flag to_float (char *p, Cell n, double *f);
 
 char *str_ud_dot_r (udCell ud, char *p, int w, int base);
@@ -103,9 +106,9 @@ void dot (Cell n);
 code (standard_io);
 
 void outc (char c);		/* these work on C-strings */
-void outs (char *s);		/* but adjust the OUT variable */
-int outf (char *s, ...);
-void type (char *s, Cell n);	/* this works with a Forth-string */
+void outs (const char *s);	/* but adjust the OUT variable */
+int outf (const char *s, ...);
+void type (const char *s, Cell n); /* this works with a Forth-string */
 
 code (type);			/* in core.c */
 code (space);			/* in core.c */
@@ -126,35 +129,26 @@ code (start_question_cr);	/* in misc.c */
 
 /* files =================================================================== */
 
-enum 
-{
-	FMODE_RO = 1, FMODE_WO,  FMODE_RW,
-	FMODE_ROB,    FMODE_WOB, FMODE_RWB
-};
-#define FMODE_BIN (FMODE_ROB - FMODE_RO)
-
-void store_asciiz (char *src, int n, char *dst, int max);
-
-int file_access (char *fn);
-File *create_file (char *p, int n, int mode);
-File *open_file (char *p, int n, int mode);
+int file_access (const char *fn);
+File *create_file (const char *p, int n, int mode);
+File *open_file (const char *p, int n, int mode);
 int close_file (File *f);
 fpos_t fsize (FILE *f);
 int reposition_file (fpos_t pos, File *f);
 int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
 int read_line (char *p, uCell *u, File *f, Cell *ior);
-fpos_t file_copy (char *dst, char *src, fpos_t limit);
-int lengthen_file (char *fn, fpos_t n);
-int resize (char *fn, fpos_t size);
+fpos_t file_copy (const char *dst, const char *src, fpos_t limit);
+int lengthen_file (const char *fn, fpos_t n);
+int resize (const char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
-int systemf (char *s, ...);
+int systemf (const char *s, ...);
 
 /* source input ============================================================ */
 
 code (query);
 int next_line (void);
-int use_block_file (char *name, int len);
+int use_block_file (const char *name, int len);
 void read_write (File *f, char *p, uCell n, Flag readflag);
 char *buffer (uCell n, int *reload);
 char *block (uCell n);
@@ -171,53 +165,54 @@ char *word (char del);
 Wordl *word_list (void);
 void forget (char *above);
 
-int wl_hash (char *s, int l);
-char **thread_with_latest (Wordl *w);
+int wl_hash (const char *s, int l);
+char **thread_with_latest (const Wordl *w);
 char *latest (void);
 
-char *search_wordlist (char *nm, int l, Wordl *w);
-char *find (char *nm, int l);
-char *tick (CFA *xt);
+char *search_wordlist (const char *nm, int l, const Wordl *w);
+char *find (const char *nm, int l);
+char *tick (Xt *xt);
 
 Cell aligned (Cell n);
 code (align);			/* in core.c */
 code (aligned);
 
-char *alloc_string (char *s, int l);
+char *alloc_string (const char *s, int l);
 char *alloc_parsed_string (char del);
-void header (pcode cfa, char flags);
+void header (pCode cfa, char flags);
 
-char **name_to_link (char *p);
+char **name_to_link (const char *p);
 char *link_to_name (char **l);
-CFA link_from (char **lnk);
-char **to_link (CFA cfa);
-#define TO_BODY(C)	((Cell *)((CFA)(C) + 1))
-#define BODY_FROM(P)	((CFA)((Cell *)(P) - 1))
-char *to_name (CFA c);
-CFA name_from (char *p);
-CFA runtime (void);
-void dot_name (char *nfa);
+Xt link_from (char **lnk);
+char **to_link (Xt xt);
+#define TO_BODY(C)	((Cell *)((Xt)(C) + 1))
+#define BODY_FROM(P)	((Xt)((Cell *)(P) - 1))
+char *to_name (Xt xt);
+Xt name_from (const char *p);
+Xt runtime (void);
+void dot_name (const char *nfa);
 
 int complete_dictionary (char *in, char *out);
 
 code (only);
-code (forth);
 code (also);
 code (definitions);
+code (default_order);
+code (reset_order);
 
 uCell pfe_version_code (void);
 void preload_dictionary (void);
-long save_dictionary (Dict *d1, Dict *d2, char *fn);
-int reload_dictionary (char *fn, Dict *dict);
+long save_dictionary (Dict *d1, Dict *d2, const char *fn);
+int reload_dictionary (const char *fn, Dict *dict);
 
 /* inner and outer interpreter ============================================= */
 
-void run_forth (CFA xt);
+void run_forth (Xt xt);
 code (interpret);
 void evaluate (char *p, int n);
 void load (uCell blk);
 void include_file (File *f);
-void included (char *fn, int n);
+void included (const char *fn, int n);
 
 /* ABORT and exception handling ============================================ */
 
@@ -225,9 +220,9 @@ extern jmp_buf abort_dest;
 extern jmp_buf quit_dest;
 void do_abort (void);
 
-int cAtch (CFA xt);		/* catch is a keyword in C++ */
-void throw (int code, ...);	/* accepts -2 addr cnt */
-void abortq (char *fmt, ...);	/* accepts printf()-like parameters */
+int cAtch (Xt xt);		/* catch is a keyword in C++ */
+void tHrow (int id, ...);	/* accepts -2 addr cnt */
+void abortq (const char *fmt, ...); /* accepts printf()-like parameters */
 
 code (question_comp);		/* in misc.c */
 code (question_exec);

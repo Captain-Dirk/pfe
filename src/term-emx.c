@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -47,6 +47,12 @@ rawkey_string [NO_OF_KEYS] =	/* what function keys send */
   NULL,    NULL,    NULL,    NULL
 };
 
+
+int set_interrupt_key (char ch)		{ return 0; }
+void interactive_terminal (void)	{ v_init (); }
+void system_terminal (void)		{}
+void query_winsize (void)		{}
+
 int
 prepare_terminal (void)
 {
@@ -54,15 +60,6 @@ prepare_terminal (void)
   v_dimen (&cols, &rows);
   return 1;
 }
-
-void
-interactive_terminal (void)
-{
-  v_init ();
-}
-
-void system_terminal (void)	{}
-int set_interrupt_key (char ch)	{ return 0; }
 
 #define NOCH 0x789ABCDE
 static int nxch = NOCH;
@@ -101,7 +98,7 @@ getch (void)			/* for function keys. */
 }
 
 void cputc (int c)		{ v_putc (c); }
-void cputs (char *s)		{ v_puts (s); }
+void cputs (const char *s)	{ v_puts (s); }
 
 void gotoxy (int x, int y)	{ v_gotoxy (x, y); }
 void wherexy (int *x, int *y)	{ v_getxy (x, y); }

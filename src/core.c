@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,11 +29,11 @@
  * (duz 09Jul93)
  */
 
-#include "sysdep.h"
-
 #include <string.h>
 #include <float.h>
+#include <limits.h>
 
+#include "config.h"
 #include "term.h"
 #include "forth.h"
 #include "compiler.h"
@@ -70,7 +70,7 @@ code (number_sign_s)
 
 Code (tick)
 {
-  tick ((CFA *)--sp);
+  tick ((Xt *)--sp);
 }
 
 Code (paren)
@@ -260,7 +260,7 @@ void
 colon_runtime (void)
 {
   *--rp = ip;
-  ip = (CFA *)(w + 1);
+  ip = (Xt *)PFA;
 }
 
 Code (colon)
@@ -345,7 +345,7 @@ code (fetch)
 
 Code (abort)
 {
-  throw (THROW_ABORT);
+  tHrow (THROW_ABORT);
 }
 
 code (abort_quote_execution)
@@ -355,7 +355,7 @@ code (abort_quote_execution)
   ADD (ip, aligned (*p + 1));
   if (*sp++ == 0)
     return;
-  throw (THROW_ABORT_QUOTE, p + 1, *(Byte *)p);
+  tHrow (THROW_ABORT_QUOTE, p + 1, *(Byte *)p);
 }
 
 Code (abort_quote)
@@ -441,7 +441,7 @@ Code (char)
 
   parse (' ', &p, &n);
   if (n == 0)
-    throw (THROW_INVALID_NAME);
+    tHrow (THROW_INVALID_NAME);
   *--sp = *(Byte *)p;
 }
 
@@ -458,7 +458,7 @@ Code (chars)
 void
 constant_runtime (void)
 {
-  *--sp = *(Cell *)(w + 1);
+  *--sp = PFA [0];
 }
 
 Code (constant)
@@ -483,7 +483,7 @@ code (cr)
 void
 create_runtime (void)
 {
-  *--sp = (Cell)(w + 1);
+  *--sp = (Cell)PFA;
 }
 
 Code (create)
@@ -521,17 +521,17 @@ COMPILES (do, do_execution,
 void
 does_defined_runtime (void)
 {
-  *--sp = (Cell)(w + 1);
+  *--sp = (Cell)PFA;
   *--rp = ip;
-  ip = ((CFA **)w) [-1];
+  ip = (Xt *)CFA [-1];
 }
 code (does_execution)
 {
-  CFA p = runtime ();
+  Xt p = runtime ();
 
   *p = does_defined_runtime;
   --p;
-  *(CFA **)p = ip;
+  *(Xt **)p = ip;
   if (lp == RP)
     locals_exit_execution_();
   else
@@ -881,7 +881,7 @@ code (postpone_execution)
 
 Code (postpone)
 {
-  CFA xt;
+  Xt xt;
 
   question_comp_();
   if (!(*tick (&xt) & IMMEDIATE))
@@ -893,7 +893,7 @@ COMPILES (postpone, postpone_execution,
 
 Code (quit)
 {
-  throw (THROW_QUIT);
+  tHrow (THROW_QUIT);
 }
 
 Code (r_from)
@@ -1318,7 +1318,7 @@ Code (hex)
 void
 marker_runtime (void)
 {
-  forget (to_name (w));
+  forget (NFA);
 }
 
 Code (marker)
@@ -1356,8 +1356,20 @@ Code (pad)
 
 Code (parse)
 {
+  char delim = *sp;
   --sp;
-  parse ((char)sp [1], (char **)&sp [1], (uCell *)&sp [0]);
+
+  switch (SOURCE_ID)
+    {
+    case -1:
+    case 0:
+      parse (delim, (char **)&sp [1], (uCell *)&sp [0]);
+      break;
+    default:
+      while (!parse (delim, (char **)&sp [1], (uCell *)&sp [0])
+	     && refill ());
+      break;
+    }
 }
 
 Code (pick)			/* PICK */
@@ -1373,7 +1385,7 @@ Code (refill)
 Code (restore_input)
 {
   if (*sp++ != sizeof (Iframe) / sizeof (Cell))
-    throw (THROW_ARG_TYPE);
+    tHrow (THROW_ARG_TYPE);
   sp = (Cell *)restore_input (sp);
 }
 
@@ -1400,7 +1412,7 @@ Code (to)
 {
   char *p;
   int l, n;
-  CFA cfa;
+  Xt xt;
 
   if (STATE)
     {
@@ -1414,15 +1426,15 @@ Code (to)
       else
 	{
 	  if ((p = find (p, l)) == NULL)
-	    throw (THROW_UNDEFINED);
+	    tHrow (THROW_UNDEFINED);
 	  compile1 ();
 	  COMMA (name_from (p));
 	}
     }
   else
     {
-      tick (&cfa);
-      *TO_BODY (cfa) = *sp++;
+      tick (&xt);
+      *TO_BODY (xt) = *sp++;
     }
 }
 COMPILES2 (to, to_execution, to_local_execution,
@@ -1457,7 +1469,7 @@ Code (unused)
 void
 value_runtime (void)
 {
-  *--sp = ((Cell *)w) [1];
+  *--sp = PFA [0];
 }
 
 Code (value)

@@ -1,58 +1,254 @@
-
-How to install the portable Forth environment
-=============================================
-
-This is a preliminary version. I haven't had the time yet to provide
-sufficient documentation.
+COMPILING THE PORTABLE FORTH ENVIRONMENT
+########################################
 
 I tried to make porting as easy as possible by using ANSI-C or POSIX
 features whereever possible.
 
-Currently the system is tested by myself under Linux, AIX 3.2, HP-UX,
-Ultrix RISC and MS-DOS with emx. Others ran it successfully on SGI
-running IRIX, Xenix, Intel based System VR2 systems and OS/2.
+Currently the program is tested by myself with these systems:
 
-Please check the following files located in the directory `src':
+	- Linux
+	- FreeBSD 1.1 BETA
+	- MS-DOS with emx
+	- AIX 3.2
+	- HP-UX on 9000/7xx
+	- Ultrix RISC 4.3.1
 
-  - src/Makefile	compiler options and dependencies
-  - src/sysdep.h	place to add any neccessary declarations
-  - src/sysdep.c	place to add any neccessary definitions
-  - src/const.h		some configurable #defines related to the
-			Forth-language provided, not to your system
-  - src/main.c		command-line options. Try -h!
+"Tested" means: It compiles, the result runs the testsuite and the
+tetris demo without problems.
 
-Make sure there is no national language support interfering with your
-standard C library. On some systems you must set the environment
-variable LANG to En_US, on others you might achieve the same result
-with a library call you best place in file sysdep.c, function
-additional_initializations().
+Others ran it on SGI with IRIX, SunOS, DomainOS, Xenix, Intel based
+System VR3 systems and OS/2. Any reasonably up to date Unix system
+with a true ANSI-C compiler should do it with almost no change. Please
+report any problems!
 
-If you make a port to a UNIX-like system, please try to gather the
-necessary changes in Makefile, sysdep.h, sysdep.c and term-ux.c and
-send them to me. I'll include them in the distribution.
+A configuration script is provided in src/config.
 
-If you make a port to another system (like Mac, Amiga, Atari...),
-write at least one new source file for the terminal stuff. Check
+How to configure and compile on a Unix system:
+==============================================
+
+Overview
+
+1) If your system is one of Linux, FreeBSD, AIX 3.2, HP-UX on HP
+   700/800 or Ultrix RISC:
+   Simply change to directory pfexxx/src and type ./config.
+   This makes two important files:
+
+	makefile	contains compiler options and dependencies
+
+	config.h	contains a few #define-d symbols controlling
+			the compilation of environmental dependencies.
+
+   Now type make and wait for the compilation to finish. That's all.
+
+2) If your Unix-system is not among those I tried, things are only
+   a little more difficult.
+   Change to directory pfexxx/src and type ./config. Again this
+   generates two files:
+
+	makefile	dependencies and a generic version of
+			compiler options
+
+	config.h	#define-d symbols describing your system as
+			result of an investigation of your system's
+			libraries and header files
+
+   Now check these two files. Change compiler options in makefile for
+   best performance with your compiler and machine.
+
+   In makefile you find source files are divided into two groups.
+   The first, larger group contains source files in pure ANSI-C,
+   including only ANSI-defined header files. The second group contains
+   files with a few environmental dependencies. You can specify two
+   different compilers for the two kinds of sources: A paranoid ANSI-C
+   compiler for the first, a compiler knowing a little more about
+   your system for the second.
+
+   config.h may need some overworking since the header files on many
+   systems contain quite confusing conditional constructs. Not every-
+   thing grep finds in them becomes really declared when they are
+   included. On a relatively new system however, config.h is probably
+   ok.
+
+   Check config.h for neccessary changes according to the next section
+   below. Most important: check if you should set the BSD-switch.
+   Then compile the system with make.
+
+
+Options in config.h
+-------------------
+
+At the time of this writing, the config script checks for the
+following conditions. When you read this, a few more may have been
+added. So have a look at what the script tries to do, if you
+experience problems you can't solve with these informations:
+
+HAVE_AH_TRIG	define this if your system has asinh, acosh, atanh
+		defined in it's -lm library and math.h header.
+
+HAVE_MEMMOVE	define this if your system has memmove() in it's
+		library. Else write this prototype in config.h:
+
+		void memmove (char *, const char *, const unsigned);
+
+HAVE_STRDUP	define this if your system has strdup() declared in
+		string.h. Else define like this:
+
+		char *strdup (const char *);
+
+If your system hasn't strerror but has a global variable sys_errlist[],
+then define this:
+
+		#define strerror(x) sys_errlist [x]
+
+HAVE_SYS_SIGLIST define this if your system has the global variable
+		char *sys_siglist[] containing signal names.
+
+HAVE_ATEXIT	define this if your system has atexit(). Otherwise
+		declare like this:
+
+		typedef void (*atexit_fp) (void);
+		void atexit (atexit_fp);
+		#define exit(X) trick_exit(X)
+
+HAVE_RAISE	define this if your system has the raise() function.
+		Otherwise define like this:
+
+		#define raise(X) kill (getpid (), X)
+
+HAVE_REMOVE	define this if your system has remove(), otherwise
+
+		#define remove unlink
+
+HAVE_RENAME	define this if your system has rename(), otherwise
+		provide the following prototype:
+
+		int rename (const char *, const char *);
+
+HAVE_TERMIO_H, HAVE_TERMIOS_H, HAVE_TERMCAP_H
+		define them if the respective header files are
+		available. If both termios.h and termio.h are
+		available, define HAVE_TERMIOS_H.
+
+HAVE_USLEEP	define this, if usleep() is available in your
+		system
+HAVE_POLL	define this if you haven't usleep() but have poll()
+HAVE_SELECT	define this if you haven't usleep() but have select()
+
+If you have neither of the three, think of a method to wait some
+milliseconds and rewrite the function millisec in `src/sysdep.c'.
+Otherwise the Forth-word MS will perform very poorly.
+
+If your system doesn't define fpos_t, define like this:
+
+		#define fpos_t long
+
+If your compiler can't handle the const-keyword, define like this:
+
+		#define const
+
+More important options, where the config script makes no attempt to
+check them out:
+
+BSD		define this to 1 if your system is BSD-like. This
+		triggers a certain handling of the termcap query and
+		a slightly different signal handling. SunOS, DomainOS,
+		FreeBSD, Ultrix and probably many more systems need
+		this switch. If you haven't set this switch on a system
+		that needs it, the program dies or hangs immediately...
+
+ISO_CHARSET	the config-script simply defines this symbol because
+		most workstations have this ISO characters. If you
+		don't see letters here "ÄÖÜäöüß", then your system
+		has no ISO characters or (more likely) your terminal
+		connection, your `more' or whoknowswhatelse isn't
+		set up to handle 8-Bit characters. If you remove the
+		symbol from config.h, pfe takes care not to display
+		these characters but a reverse `?'.
+
+OLDCPP		define this if your C-compiler's preprocessor is
+		pre-ANSI and can't handle macro arguments padded
+		together with ##. You'd probably better switch to
+		gcc in that case.
+
+WRONG_SPRINTF	some libraries have sprintf returning the string,
+		not the string length as function result (SunOS).
+		If your system has this feature, define the symbol.
+
+
+Which compiler should be used?
+------------------------------
+
+On a unix box with a modern ANSI C compiler this compiler can be used.
+On a RISC-machine the original compiler may be faster than GNU-C
+(rs6000, DEC Ultrix RISC).
+
+If the system vendor's compiler is old and/or buggy and/or produces
+slow code, you better switch to gcc.  Any gcc will do fine. The eldest
+I recently tried was version 1.42.
+
+You can compile pfe with a C++ compiler too (tested with g++).
+
+
+What warning level should be used?
+----------------------------------
+
+The source code of pfe passes gcc at the highest warning level with
+very few harmless warnings, provided that the header files of the
+system are ok. Unfortunately sometimes the system header files don't
+pass gcc at this warning level without a lot of noise. Or they compile
+ok but lack prototypes they should contain. This leads to warnings
+lateron in the pfe source. Reduce the warning level in that case.
+
+If you are forced to do so (by your header files) you can even compile
+pfe with gcc -traditional. In this case define like this in config.h:
+
+	#define OLDCPP 1
+	#define const
+
+Expect a lot of warnings about incompatible pointers. But it seems to
+work (on Linux at least).
+
+
+How to port to a non-Unix system:
+=================================
+
+What to do depends on how similar to Unix your system is. If you have
+a make-utility, clone makefile.emx to your needs. Otherwise refer to
+makefile.emx to determine wich source files make up the system and
+feed them into your compiler's project management. Replace
+`term-emx.c' by the terminal driver you write for your system.
+
+Compile`src/check_c.c' with the C-compiler you want to use, run it and
+place it's output in a file `src/config.h'.  Read the section above
+about options in config.h and edit config.h to describe your
+system. Refer to your C-compiler's header files.
+
+Write at least one new source file for the terminal stuff. Check
 `src/term.h' for which definitions are exported by the terminal driver
-and rewrite them from scratch e.g. in a file called `src/term-st.c'.
-Then set the variable TERM_O in Makefile to your file's name,
-e.g. `term-st.o'. For an example you better refer to `src/term-emx.c'
-since it is much simpler than `src/term-ux.c'.
+and rewrite them from scratch e.g. in a file called `src/term-st.c'
+for an Atari. Then set the variable TERM_O in Makefile to your file's
+name, e.g. `term-st.o'. For an example you better refer to
+`src/term-emx.c' since it is much simpler than `src/term-ux.c'.
 
-Some of the configurable options in `const.h' can be overridden by
-command-line options. You should however set convenient defaults at
-least for
 
-  - paths for block files and including source
+Configuring the Forth system
+############################
+
+Besides the options you have to set to make pfe compile on your system
+you can configure features of the Forth-system.
+
+Many of these options can be set at startup of pfe on the command
+line. Some more options and defaults for these command line options
+can be set in the source file `src/const.h'.
+
+You should set convenient defaults at least for
+
+  - search paths for block files and including source
   - your favorite text-file editor
-  - the system size altogether
+  - the amount of memory the system uses
 
 The system might crash if the default system size or the size for the
 stacks is too small. You'll need a stack-size of at least 1024 items.
-
-Please check the system specific sections below. If no system specific
-section for your system exists noone ever encountered any problems
-running pfe on your kind of box. (Maybe noone ever tried.)
 
 After the program compiled without errors you can test it with the
 program `testsuite.4th' by either typing
@@ -61,23 +257,38 @@ program `testsuite.4th' by either typing
 or
 	src/pfe testsuite.4th
 
-at the shell prompt. If it passes these tests it should be pretty much
-ok!
-
-To make it publicly available after successfully running make move the
-file `src/pfe' in a place where the system finds it. Nothing else is
-needed to run.
+at the shell prompt.
+If it passes these tests it should be pretty much ok!
 
 
-THIS IS A "BETA"-RELEASE. PLEASE CHECK FOR THE LATEST VERSION.
+INSTALLATION
+############
 
+The executable file pfe[.exe] is the only file you need. It provides
+all word sets without need to load anything else. Therefore all you
+have to install is this executable somewhere in the search path.
+
+As you see in file `src/const.h', pfe looks for INCLUDED files and for
+block files in certain locations. If you choose to install any sources
+there, they become available from any location in your file system
+without path name. Also there are default extensions you won't have to
+type when refering to such a file by name.
+
+Using these features is entirely up to you and your needs/taste. The
+makefile has no `install' target creating any directories or copying
+any files.
+
+---
+End of instructions about compiling and installing pfe.
 Hope you like it! -duz
 
 
 ======================================================================
+Hints for certain systems follow:
+======================================================================
 
-Linux installation
-==================
+Linux
+=====
 
 Since pfe was developed on a Linux box, there are no serions problems.
 
@@ -85,6 +296,7 @@ Since pfe was developed on a Linux box, there are no serions problems.
    from inside pfe but this fails on Linux. It worked with an elder
    release of Linux and it works with other systems so I assume it is
    a bug in Linux.
+   Recent note: Linux 1.0 is ok again!
 
  - On the console, pfe detects the function keys right. Problems arise
    with the different terminal emulators you can use under X.
@@ -93,7 +305,6 @@ Since pfe was developed on a Linux box, there are no serions problems.
      A changed termcap entry for use with Linux/xterm is found in
      etc/termcap.linux-xterm
    More problems can arise if your .Xmodmap is set up wrong
-   (i.e. doesn't conform to your /etc/termcap).
 
    Lennard Benshop writes:
    Last week I installed the new Linux system, Slackware 1.1.0 with
@@ -101,10 +312,6 @@ Since pfe was developed on a Linux box, there are no serions problems.
    of the xterm, the regular xterm, the color xterm and a vt100
    emulating xterm, only the last one is O.K. under PFE with respect
    to cursor keys.
-
- - Text attributes on the console: With an ATI graphics Ultra+
-   they don't work as described. Other boards are fine. A bug on that
-   board?
 
 -duz
 =======================================================================
@@ -163,23 +370,22 @@ machines:
 > 	  sgifix(ud->hi,ud->lo);
 > #	endif
 
+======================================================================
+
+HP-UX
+=====
+
+I never saw a C-compiler by HP with optimization not broken. You can
+use the lowest optimization +O1 at first, this works on the systems
+I have access to. +O2 and -O don't work (you get an error-message when
+typing return in pfe). gcc -O2 is significantly faster than c89 +O1.
+
+-duz
 
 ======================================================================
 
-HP-UX installation
-==================
+Ultrix
+======
 
-Using `c89 -O' doesn't work. Use `gcc -O2' for speed, c89 -g for
-debugging with xdb.
-
-On HP-PA machines you are using global register variables by
-default. Unfortunately this very useful extension supported by gcc on
-that CPU doesn't work with the most important variable: `sp'. If you
-encounter any unusual problems, please recompile without global
-register variables (remove -DGLOBREG in the `Makefile') to check if
-those problems are related to the global register variables.
-
-Recent note: On my machine I encountered these "unusual problems".
-So I removed -DGLOBREG from src/Makefile / HPUX-section.
-
--duz
+The system's compiler compiles pfe fine. But it behaves strangely when
+it comes to floating point exceptions. Use gcc.

@@ -4,16 +4,22 @@
 \ (duz 05Aug93)
 \
 
+ONLY FORTH ALSO DEFINITIONS
+
 CR
 CR .( running "tester.fr" and "core.fr")
 CR .( =================================)
 CR
 
-INCLUDE test/tester.fr
-INCLUDE test/core.fr
+S" test/tester.fr" INCLUDED
+S" test/core.fr"   INCLUDED
 
+
+EXTENSIONS ALSO FORTH
+
+CR
+CR .( testing pfe extensions:)
 INCLUDE test/defs.4th
-
 WAIT
 
 \ display environment

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,17 +29,17 @@
  * (duz 09Jul93)
  */
 
-#include "sysdep.h"
+#include <stdlib.h>
+#include <string.h>
+#include <setjmp.h>
+#include <errno.h>
+
+#include "config.h"
 #include "term.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
 #include "dblsub.h"
-
-#include <stdlib.h>
-#include <string.h>
-#include <setjmp.h>
-#include <errno.h>
 
 
 /*****************************************************************************/
@@ -67,19 +67,19 @@ code (store_csp)		/* !CSP */
 code (question_csp)		/* ?CSP */
 {
   if (sp != CSP)
-    throw (THROW_CONTROL_MISMATCH);
+    tHrow (THROW_CONTROL_MISMATCH);
 }
 
 code (question_comp)		/* ?COMP */
 {
   if (!STATE)
-    throw (THROW_COMPILE_ONLY);
+    tHrow (THROW_COMPILE_ONLY);
 }
 
 code (question_exec)		/* ?EXEC */
 {
   if (STATE)
-    throw (THROW_COMPILER_NESTING);
+    tHrow (THROW_COMPILER_NESTING);
 }
 
 code (question_file)		/* ?FILE */
@@ -89,14 +89,14 @@ code (question_file)		/* ?FILE */
   if (error)
     {
       char *msg = strerror (error);
-      throw (THROW_ABORT_QUOTE, msg, strlen (msg));
+      tHrow (THROW_ABORT_QUOTE, msg, strlen (msg));
     }
 }
 
 code (question_loading)		/* ?LOADING */
 {
   if (BLK == 0)
-    throw (THROW_INVALID_BLOCK);
+    tHrow (THROW_INVALID_BLOCK);
 }
 
 code (question_pairs)		/* ?PAIRS */
@@ -107,12 +107,12 @@ code (question_pairs)		/* ?PAIRS */
 
 code (question_stack)		/* ?STACK */
 {
-  if (sp > sys.s0)		throw (THROW_STACK_UNDER);
-  if (sp < membot.stack)	throw (THROW_STACK_OVER);
-  if (fp > sys.f0)		throw (THROW_FSTACK_UNDER);
-  if (fp < membot.fstack)	throw (THROW_FSTACK_OVER);
-  if (rp > sys.r0)		throw (THROW_RSTACK_UNDER);
-  if (rp < membot.rstack)	throw (THROW_RSTACK_OVER);
+  if (sp > sys.s0)		tHrow (THROW_STACK_UNDER);
+  if (sp < membot.stack)	tHrow (THROW_STACK_OVER);
+  if (fp > sys.f0)		tHrow (THROW_FSTACK_UNDER);
+  if (fp < membot.fstack)	tHrow (THROW_FSTACK_OVER);
+  if (rp > sys.r0)		tHrow (THROW_RSTACK_UNDER);
+  if (rp < membot.rstack)	tHrow (THROW_RSTACK_OVER);
 }
 
 Code (toggle)			/* TOGGLE */
@@ -214,12 +214,11 @@ code (plus_to_local_execution)	/* add to current value of local variable */
 
 Code (plus_to)
 {
-  char *p;
-  int l, n;
-  CFA cfa;
-
   if (STATE)
     {
+      char *p;
+      int l, n;
+
       p = word (' ');
       l = *(Byte *)p++;
       if (sys.locals && (n = find_local (p, l)) != 0)
@@ -230,15 +229,17 @@ Code (plus_to)
       else
 	{
 	  if ((p = find (p, l)) == NULL)
-	    throw (THROW_UNDEFINED);
+	    tHrow (THROW_UNDEFINED);
 	  compile1 ();
 	  COMMA (name_from (p));
 	}
     }
   else
     {
-      tick (&cfa);
-      *TO_BODY (cfa) = *sp++;
+      Xt xt;
+
+      tick (&xt);
+      *TO_BODY (xt) += *sp++;
     }
 }
 COMPILES2 (plus_to, plus_to_execution, plus_to_local_execution,
@@ -270,7 +271,7 @@ Code (access_array)		/* i1 i2 ... iX addr1 --- addr2 n */
   for (;;)
     {
       if (*p++ <= *sp)
-	throw (THROW_INDEX_RANGE);
+	tHrow (THROW_INDEX_RANGE);
       n += *sp++;
       if (--i <= 0)
 	break;
@@ -485,7 +486,7 @@ Code (paren_type)
 
 code (standard_io)
 {
-  static pcode
+  static pCode
     paren_emit_cfa = paren_emit_,
     paren_expect_cfa = paren_expect_,
     paren_key_cfa = paren_key_,
@@ -519,7 +520,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 }
 
 /* these are defined in the driver term.c. */
-/* They are renamed here to satisfy the macro CO(char *, pcode) */
+/* They are renamed here to satisfy the macro CO(char *, pCode) */
 
 #define	cls_			clrscr
 #define	clreol_			clreol
@@ -542,7 +543,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 /* Function keys on the commandline					     */
 /*****************************************************************************/
 
-static CFA fkey_executes_xt [10] = { NULL };
+static Xt fkey_executes_xt [10] = { NULL };
 
 void
 accept_executes_xt (int n)
@@ -552,10 +553,10 @@ accept_executes_xt (int n)
 }
 
 static void
-store_execution (CFA xt, int key)
+store_execution (Xt xt, int key)
 {
   if (key < EKEY_k1 || EKEY_k0 < key)
-    throw (THROW_ARG_TYPE);
+    tHrow (THROW_ARG_TYPE);
   fkey_executes_xt [key - EKEY_k1] = xt;
 }
 
@@ -572,7 +573,7 @@ Code (executes)
     }
   else
     {
-      CFA xt;
+      Xt xt;
 
       tick (&xt);
       store_execution (xt, *sp++);
@@ -609,9 +610,9 @@ Code (using)
   name = p + 1;
   len = *(Byte *)p;
   if (len == 0)
-    throw (THROW_INVALID_NAME);
+    tHrow (THROW_INVALID_NAME);
   if (!use_block_file (name, len))
-    throw (THROW_FILE_NEX);
+    tHrow (THROW_FILE_NEX);
 }
 
 Code (using_new)
@@ -624,17 +625,17 @@ Code (using_new)
   name = p + 1;
   len = *(Byte *)p;
   if (len == 0)
-    throw (THROW_INVALID_NAME);
+    tHrow (THROW_INVALID_NAME);
   f = open_file (name, len, FMODE_ROB);
   if (f == NULL)
     {
       f = create_file (name, len, FMODE_RWB);
       if (f == NULL)
-	throw (THROW_FILE_ERROR);
+	tHrow (THROW_FILE_ERROR);
     }
   close_file (f);
   if (!use_block_file (name, len))
-    throw (THROW_FILE_NEX);
+    tHrow (THROW_FILE_NEX);
 }
 
 void edit (int n, int r, int c);
@@ -650,7 +651,7 @@ Code (edit_text)
 
   nm = word (' ');
   if (*nm == '\0')
-    throw (THROW_FILE_NEX);
+    tHrow (THROW_FILE_NEX);
   expand_filename (nm + 1, option.incpaths, option.incext, fn);
   systemf ("%s %s", option.editor, fn);
 }
@@ -720,7 +721,7 @@ COMPILES (system_quote, system_quote_execution,
 
 Code (signal)			/* xt1 n --- xt2 ; install signal handler */
 {				/* return old signal handler */
-  sp [1] = (Cell)forth_signal (sp [0], (CFA)sp [1]);
+  sp [1] = (Cell)forth_signal (sp [0], (Xt)sp [1]);
   sp++;
 }
 
@@ -862,23 +863,5 @@ LISTWORDS (misc) =
   CO ("SYSTEM",		system),
   CS ("SYSTEM\"",	system_quote),
   CO ("SIGNAL",		signal),
-  OC ("SIGHUP",		1),
-  OC ("SIGINT",		2),
-  OC ("SIGQUIT",	3),
-  OC ("SIGILL",		4),
-  OC ("SIGTRAP",	5),
-  OC ("SIGIOT",		6),
-  OC ("SIGEMT",		7),
-  OC ("SIGFPE",		8),
-  OC ("SIGBUS",		10),
-  OC ("SIGBUS",		10),
-  OC ("SIGBUS",		10),
-  OC ("SIGBUS",		10),
-  OC ("SIGBUS",		10),
-  OC ("SIGSEGV",	11),
-  OC ("SIGPIPE",	13),
-  OC ("SIGALRM",	14),
-  OC ("SIGTERM",	15),
-  OC ("SIGCLD",		18)
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

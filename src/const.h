@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -50,12 +50,11 @@
 #define	PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
 #define	TEXT_COLS	80	/* in case pfe fails determining screen size */
 #define	TEXT_ROWS	25	/* dito */
-#define	LOWER_CASE_ON	TRUE	/* allow "dup" to find "DUP" by default */
-#define RESET_ORDER_ON	TRUE	/* do ONLY FORTH ALSO DEFINITIONS on ABORT */
-#define	CAPS_ON		FALSE	/* do you like (faked) caps lock by default? */
+#define	LOWER_CASE_ON	1	/* allow "dup" to find "DUP" by default */
+#define	CAPS_ON		0	/* do you like (faked) caps lock by default? */
 #define	NO_COMPLETION	0	/* 1 if you don't like completion feature */
-#define	EDITOR_IS	"emacs"	/* preferred editor for text files */
-
+#define	EDITOR		"emacs"	/* preferred editor for text files, */
+				/* env-variable EDITOR overrides this */
 #define	LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define	ED_TABW		4	/* width of tab steps in block editor */
@@ -114,8 +113,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.3a"
-#define	DATE		"11-Mar-94"
+#define	VERSION		"0.9.4"
+#define	DATE		"30-Apr-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)
@@ -134,7 +133,7 @@
 
 /* Readable macros for magic numbers suggested by spc@pineal.math.fau.edu */
 
-#if BIG_ENDIAN
+#if HIGHBYTE_FIRST
 #define	MAKE_MAGIC(A,B,C,D)	((Cell)A << 24 | (Cell)B << 16 |\
 				 (Cell)C <<  8 | (Cell)D)
 #else
@@ -152,7 +151,7 @@
 #define	OF_MAGIC	MAKE_MAGIC('O','F','O','F')
 #define SEMANT_MAGIC	MAKE_MAGIC('S','E','M','A')
 
-/* some THROW codes */
+/* THROW codes */
 
 #define	THROW_ABORT		-1
 #define	THROW_ABORT_QUOTE	-2

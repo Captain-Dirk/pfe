@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,34 +29,77 @@
  * (duz 09Jul93)
  */
 
-#ifndef __SYSDEP_H
-#include "sysdep.h"
+#ifndef __CONFIG_H
+#include "config.h"
 #endif
 
-struct word			/* describe a word for registration */
+typedef struct			/* describe a word for registration */
 {				/* in the dictionary */
-  char *name;			/* name of word */
-  pcode ptr;			/* code it executes or something */
-};				/* according to spc@pineal.math.fau.edu: */
-				/* 'void *' doesn't work here on SGI */
+  const char *name;		/* name of word */
+  pCode ptr;			/* code it executes or something */
+}				/* according to spc@pineal.math.fau.edu: */
+Word;				/* 'void *' doesn't work here on SGI */
 
-struct words			/* describes the set of words */
+typedef struct			/* describes the set of words */
 {				/* a module loads into the dictionary */
   int n;			/* how many words? */
-  struct word *w;		/* pointer to vector of words */
+  const Word *w;		/* pointer to vector of words */
 #if DEBUG
-  char *name;			/* name of word set */
+  const char *name;		/* name of word set */
 #endif
-};
+}
+Words;
+
+typedef struct			/* list of word sets to load into */
+{				/* a word list */
+  int n;			/* how many word lists? */
+  const Words *const *ws;	/* pointer to vector of word sets */
+  Wordl *wid;			/* pointer to word list */
+}
+preloadList;
+
+extern preloadList only_list;
+extern preloadList forth_list;
+extern preloadList extensions_list;
+extern const preloadList *preload_list [];
+extern const int preload_lists;
+
+#ifdef OLDCPP
 
 #define LISTWORDS(SET)\
-	struct word SET##_word []
+	static Word SET/**/_word []
 #if DEBUG
 #define COUNTWORDS(SET,NAME)\
-	struct words SET##_words = { DIM (SET##_word), SET##_word, NAME }
+	Words SET/**/_words = { DIM (SET/**/_word), SET/**/_word, NAME }
 #else
 #define COUNTWORDS(SET,NAME)\
-	struct words SET##_words = { DIM (SET##_word), SET##_word }
+	Words SET/**/_words = { DIM (SET/**/_word), SET/**/_word }
+#endif
+
+#elif defined (__cplusplus)
+
+#define LISTWORDS(SET)\
+	static const Word SET##_word []
+#if DEBUG
+#define COUNTWORDS(SET,NAME)\
+	extern const Words SET##_words = { DIM (SET##_word), SET##_word, NAME }
+#else
+#define COUNTWORDS(SET,NAME)\
+	extern const Words SET##_words = { DIM (SET##_word), SET##_word }
+#endif
+
+#else
+
+#define LISTWORDS(SET)\
+	static const Word SET##_word []
+#if DEBUG
+#define COUNTWORDS(SET,NAME)\
+	const Words SET##_words = { DIM (SET##_word), SET##_word, NAME }
+#else
+#define COUNTWORDS(SET,NAME)\
+	const Words SET##_words = { DIM (SET##_word), SET##_word }
+#endif
+
 #endif
 
 enum				/* encoding the kind of definition */
@@ -68,15 +111,23 @@ enum				/* encoding the kind of definition */
   SD_def,			/*  dictionary related system variable */
   SC_def,			/*  system constant */
   OC_def,			/*  ordinary constant */
-  VO_def			/*  vocabulary */
+  VO_def,			/*  vocabulary */
+  OY_def			/*  the special only vocabulary */
 };
 
-/* macros to build the entries in the wordlists: */
+/* macros to build entries in the wordlists: */
+#ifdef OLDCPP
+#define	CO(NM,PCODE)		{ "\100"NM, PCODE/**/_ }
+#define	CI(NM,PCODE)		{ "\101"NM, PCODE/**/_ }
+#define CS(NM,SEM)		{ "\102"NM, (pCode)&SEM/**/_semantics }
+#else
 #define	CO(NM,PCODE)		{ "\100"NM, PCODE##_ }
 #define	CI(NM,PCODE)		{ "\101"NM, PCODE##_ }
-#define CS(NM,SEM)		{ "\102"NM, (pcode)&SEM##_semantics }
-#define	SV(NM,VAR)		{ "\103"NM, (pcode)&(VAR) }
-#define	SD(NM,COMPONENT)	{ "\104"NM, (pcode)OFFSET_OF(Dict, COMPONENT) }
-#define	SC(NM,VAR)		{ "\105"NM, (pcode)&(VAR) }
-#define	OC(NM,VAL)		{ "\106"NM, (pcode)(VAL) }
-#define	VO(NM,RUNTM)		{ "\107"NM, (pcode)(RUNTM) }
+#define CS(NM,SEM)		{ "\102"NM, (pCode)&SEM##_semantics }
+#endif
+#define	SV(NM,VAR)		{ "\103"NM, (pCode)&(VAR) }
+#define	SD(NM,COMPONENT)	{ "\104"NM, (pCode)OFFSET_OF(Dict, COMPONENT) }
+#define	SC(NM,VAR)		{ "\105"NM, (pCode)&(VAR) }
+#define	OC(NM,VAL)		{ "\106"NM, (pCode)(VAL) }
+#define	VO(NM,LIST)		{ "\107"NM, (pCode)(LIST) }
+#define	OY(NM,LIST)		{ "\110"NM, (pCode)(LIST) }

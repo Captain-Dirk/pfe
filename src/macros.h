@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -33,7 +33,11 @@
 #define __MACROS_H
 
 #ifndef __SYSDEP_H
-#include "sysdep.h"
+#include "config.h"
+#endif
+
+#ifndef CHAR_BIT
+#include <limits.h>
 #endif
 
 /* determines the dimension of any given vector */
@@ -66,6 +70,17 @@
 
 /* useful shortcuts */
 
+#ifdef OLDCPP
+#define code(X)	void X/**/_(void)	/* declare a primitive */
+#else
+#define code(X)	void X##_(void)		/* declare a primitive */
+#endif
+#define Code(X)	static code (X)		/* declare a primitive local to file */
+
+#define NFA		(to_name (w))
+#define CFA		(w)
+#define PFA		((Cell *)&w [1])
+
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 
 #define BITSOF(X)	((int)(sizeof (X) * CHAR_BIT))
@@ -89,7 +104,7 @@
 #define	COMMA(X)	(*(Cell *)DP = (Cell)(X), INC (DP, Cell))
 #define FCOMMA(F)	(*(double *)DP = (F), INC (DP, double))
 
-#define EXECUTE(X)	(w = (CFA)(X), (**w) ())
+#define EXECUTE(X)	(w = (Xt)(X), (**w) ())
 
 #define UDDOTR(UD,W,BUF) outs (str_ud_dot_r (UD, &(BUF)[sizeof (BUF)], W,BASE))
 #define DDOTR(D,W,BUF)	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, BASE))

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -84,16 +84,17 @@ extern int xmax, ymax;		/* size of graphics window in pixels */
 
 /* Refer to term-ux.c for what these functions are expected to do: */
 
+int set_interrupt_key (char ch);
 void interactive_terminal (void);
 void system_terminal (void);
-int set_interrupt_key (char ch);
+void query_winsize (void);
 int prepare_terminal (void);
 
 int keypressed (void);
 int getch (void);
 
 void cputc (int c);
-void cputs (char *s);
+void cputs (const char *s);
 void gotoxy (int x, int y);
 void wherexy (int *x, int *y);
 
@@ -125,5 +126,9 @@ int change_case (int key);	/* exchange lower case with upper case char */
 int getekey (void);		/* get a character like EKEY */
 int getwskey (void);		/* get a character, for block editor */
 int getckey (void);		/* get a control character mapping it to A-Z */
+
+extern void (*on_stop) (void);
+extern void (*on_continue) (void);
+extern void (*on_winchg) (void);
 
 #endif

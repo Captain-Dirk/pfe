@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,9 +29,9 @@
  * (duz 09Jul93)
  */
 
-#include "sysdep.h"
-
 #include <string.h>
+
+#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
@@ -88,7 +88,7 @@ Code (set_order)
   if (n == -1)			/* minimum search order */
     n = 0;			/* equals cleared search order */
   if ((uCell)n > ORDER_LEN)
-    throw (THROW_SEARCH_OVER);
+    tHrow (THROW_SEARCH_OVER);
   for (i = 0; i < n; i++)
     CONTEXT [i] = (Wordl *)*sp++;
   for ( ; i < ORDER_LEN; i++)
@@ -107,7 +107,7 @@ code (also)
   int i;
 
   if (CONTEXT [ORDER_LEN - 1])
-    throw (THROW_SEARCH_OVER);
+    tHrow (THROW_SEARCH_OVER);
   for (i = ORDER_LEN; --i > 0; )
     CONTEXT [i] = CONTEXT [i - 1];
 }
@@ -144,7 +144,17 @@ Code (previous)
   for (i = 0; i < ORDER_LEN; i++)
     if (CONTEXT [i])
       return;
-  throw (THROW_SEARCH_UNDER);
+  tHrow (THROW_SEARCH_UNDER);
+}
+
+code (default_order)
+{
+  memcpy (DEFAULT_ORDER, CONTEXT, sizeof (CONTEXT));
+}
+
+code (reset_order)
+{
+  memcpy (CONTEXT, DEFAULT_ORDER, sizeof (CONTEXT));
 }
 
 LISTWORDS (search) =
@@ -158,11 +168,13 @@ LISTWORDS (search) =
   CO ("SET-ORDER",	set_order),
   CO ("WORDLIST",	wordlist),
   CO ("ALSO",		also),
-  VO ("FORTH",		vocabulary_runtime),
-  VO ("ONLY",		only_runtime),
+  VO ("FORTH",		&forth_list),
+  OY ("ONLY",		&only_list),
   CO ("ORDER",		order),
   CO ("PREVIOUS",	previous),
-  /* a pfe extension: */
-  SV ("RESET-ORDER",	RESET_ORDER)
+  /* hook to activate all pfe extensions: */
+  VO ("EXTENSIONS",	&extensions_list),
+  CO ("DEFAULT-ORDER",	default_order),
+  CO ("RESET-ORDER",	reset_order),
 };
 COUNTWORDS (search, "Search-order + extensions");

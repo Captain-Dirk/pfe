@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -49,7 +49,7 @@ enum				/* encodings for what information */
 
 struct Decomp			/* informations for the decompiler */
 {
-	signed	skips:4, space:4,
+	int	skips:4, space:4,
 		cr_bef:4, ind_bef:4,
 		cr_aft:4, ind_aft:4;
 };
@@ -59,8 +59,8 @@ struct Semant			/* for words with different compilation */
 	long	magic;		/* mark begin of structure */
 	Decomp	decomp;		/* decompiler aid */
 	char *	name;		/* compiled by */
-	pcode	comp;		/* compilation/interpretation semantics */
-	pcode	exec [1];	/* execution semantics */
+	pCode	comp;		/* compilation/interpretation semantics */
+	pCode	exec [1];	/* execution semantics */
 };
 
 struct Seman2			/* for words with different compilation */
@@ -68,9 +68,24 @@ struct Seman2			/* for words with different compilation */
 	long	magic;		/* mark begin of structure */
 	Decomp	decomp;		/* decompiler aid */
 	char *	name;		/* compiled by */
-	pcode	comp;		/* compilation/interpretation semantics */
-	pcode	exec [2];	/* two different execution semantics */
+	pCode	comp;		/* compilation/interpretation semantics */
+	pCode	exec [2];	/* two different execution semantics */
 };				/* for cases like TO (value/local variable) */
+
+#if OLDCPP
+
+#define COMPILES(C,E,S,STYLE)\
+	Semant C/**/_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL,\
+				 C/**/_, { E/**/_ } }
+#define COMPILES2(C,E1,E2,S,STYLE)\
+	Seman2 C/**/_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL, \
+				 C/**/_, { E1/**/_, E2/**/_} }
+
+/* compile execution semantics from within C-code: */
+#define COMPILE1(X)		COMMA (&X/**/_semantics.exec [0])
+#define COMPILE2(X)		COMMA (&X/**/_semantics.exec [1])
+
+#else
 
 #define COMPILES(C,E,S,STYLE)\
 	Semant C##_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL,\
@@ -79,17 +94,20 @@ struct Seman2			/* for words with different compilation */
 	Seman2 C##_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL, \
 				 C##_, { E1##_, E2##_} }
 
-void compile1 (void);		/* compile execution semantics */
-void compile2 (void);		/* at system runtime */
-
 /* compile execution semantics from within C-code: */
 #define COMPILE1(X)		COMMA (&X##_semantics.exec [0])
 #define COMPILE2(X)		COMMA (&X##_semantics.exec [1])
 
-Semant *to_semant (CFA cfa);
-char category (pcode p);
-CFA *decompile_word (CFA *ip, char *p, Decomp *d);
-void decompile (CFA *ip);
+#endif
+
+void compile1 (void);		/* compile execution semantics */
+void compile2 (void);		/* at system runtime */
+
+Head *make_head (const char *name, int count, char **nfa, Wordl *wid);
+Semant *to_semant (Xt xt);
+char category (pCode p);
+Xt *decompile_word (Xt *ip, char *p, Decomp *d);
+void decompile (Xt *ip);
 
 code (noop);
 code (ahead);

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,14 +29,9 @@
  * (duz 13Jul93)
  */
 
-#include "sysdep.h"
-
 #include <time.h>
-#ifdef EMX
-#include <stdlib.h>		/* sleep2() */
-#else
-#include <unistd.h>		/* sleep() bzw. usleep() */
-#endif
+
+#include "config.h"
 #include "term.h"
 #include "support.h"
 
@@ -81,24 +76,7 @@ Code (emit_question)
 
 Code (ms)
 {
-#ifdef LACKS_USLEEP			/* ib -tho */
-  sleep ((*sp++ + 999) / 1000);
-#elif defined (IRIX)
-     /********************************************************************
-     * SGI's have sginap(), which will pause for a given amount of
-     * clock ticks (there are a number of them per second).  So, we
-     * have to convert milliseconds to seconds, then divide by CLK_TCK.
-     * That'll have to do for now 8-)
-     * 
-     * This code brought to you by spc@pineal.math.fau.edu
-     *********************************************************************/
-
-  sginap((*sp++ * 1000) / CLK_TCK);
-#elif defined (EMX)
-  sleep2 (*sp++);
-#else
-  usleep (*sp++ * 1000);
-#endif
+  millisec (*sp++);
 }
 
 Code (time_and_date)

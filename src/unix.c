@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -31,21 +31,58 @@
  * (duz 24Feb94)
  */
 
-#include "sysdep.h"
-
 #include <unistd.h>
 #include <time.h>
 #include <sys/time.h>		/* i -tho */
 
+#include "config.h"
 #include "forth.h"
 #include "support.h"
 
 
-#if defined (LINUX) && !defined (_CPLUSPLUS_)
+#if defined (Linux) && !defined (__cplusplus)
 
 /*****************************************************************************/
 /* Linux shared library calls -- KAH 930824				     */
 /*****************************************************************************/
+
+#define ISO_CHARSET
+
+/* ================ */
+/* Dynload macros   */
+/* ================ */
+
+#include <unistd.h>	/* get uselib prototype */
+
+typedef struct
+{
+	unsigned nargs		:	4;	/* # of arguments */
+	unsigned restype	:	2;	/* result type */
+	unsigned 		:	2;	/* reserved -- complex res */
+	unsigned argtype	:	2;	/* double/long arg flags */
+	unsigned 		:	22;	/* other argtypes shifted */
+						/* from here */
+} control_word ;
+
+#define DYN_INTEGER	0
+#define DYN_LONGINT	1
+#define DYN_FLOAT	2
+#define DYN_LONGFLOAT	3
+
+#define exec(sub,resulthi,resultlo)	\
+	__asm__ __volatile__ ("call %2;movl %%edx, %0;movl %%eax, %1":	\
+	"=g" (resulthi), "=g" (resultlo):"g" (sub): "eax", "edx");
+#define cpush(x)	\
+	__asm__ __volatile__ ("pushl %0;"::"g" (x));
+
+/* not sure if this float stuff is right.  Are singles and 
+   doubles same length?  Are these stored in a different forth stack?
+   How do I copy things back and forth from int/pointer stack to
+   float stack? */
+
+#define lowfresult(x)	__asm__ __volatile__ ("fstpl %0;":"=g" (x));
+#define highfresult(x)	lowfresult(x);
+
 
 Code (uselibrary)
 {
@@ -53,7 +90,7 @@ Code (uselibrary)
 }
 
 static void
-call_c (pcode *sub)
+call_c (pCode *sub)
 {
   int i, high, low, result_type;
   udCell *tmp;
@@ -99,22 +136,26 @@ call_c (pcode *sub)
 
 Code (call_c)
 {
-  call_c ((pcode *)*sp++);
+  call_c ((pCode *)*sp++);
 }
 
-#endif
+
+#endif /* Linux shared library calls */
+
 
 #ifndef EMX
+
 /* defining `#!' to support pfe scripts executed by the kernel: */
-#define ignore_line_ (pcode)refill
+#define ignore_line_ (pCode)refill
 
 Code (termcap)			/* display what we got from termcap */
 {
-  extern void show_control_strings (int (*outf) (char *fmt, ...));
-  extern void show_rawkey_strings (int (*outf) (char *fmt, ...));
+  extern void show_control_strings (int (*outf) (const char *fmt, ...));
+  extern void show_rawkey_strings (int (*outf) (const char *fmt, ...));
   show_control_strings (outf);
   show_rawkey_strings (outf);
 }
+
 #endif
 
 Code (clock)			/* CLOCK ( --- ticks )	return clock() */
@@ -134,17 +175,29 @@ Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
 
 LISTWORDS (system) =
 {
-#if defined (LINUX) && !defined (_CPLUSPLUS_)
+#if defined (Linux) && !defined (__cplusplus)
   /* shared libraries */
   CO ("CALL-C",		call_c),
   CO ("USELIBRARY",	uselibrary),
 #endif
+
 #ifndef EMX
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
 #endif
+
   CO ("CLOCK",		clock),
+
+#ifdef AIX1
+  OC ("CLK_TCK",	1000000),
+#elif defined (CLOCKS_PER_SEC)
   OC ("CLK_TCK",	CLOCKS_PER_SEC),
+#elif defined (CLK_TCK)
+  OC ("CLK_TCK",	CLK_TCK),
+#else
+  OC ("CLK_TCK",	1000000), /* just a guess :-) */
+#endif
+
   CO ("U-SEC",		u_sec),	/* i -tho */
 };
 COUNTWORDS (system, "Unix words");

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,14 +29,14 @@
  * (duz 09Jul93)
  */
 
-#include "sysdep.h"
-#include "term.h"
-#include "support.h"
-#include "compiler.h"
-
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+
+#include "config.h"
+#include "term.h"
+#include "support.h"
+#include "compiler.h"
 
 
 #define DECWIDTH (sizeof (Cell) * 5 / 2 + 1)
@@ -137,7 +137,7 @@ Code (dump)
 Code (see)
 {
   char *nfa, buf [80];
-  CFA xt;
+  Xt xt;
 
   cr_();
   nfa = tick (&xt);
@@ -190,13 +190,13 @@ Code (see)
     {
       outs (": ");
       dot_name (nfa);
-      decompile ((CFA *)TO_BODY (xt));
+      decompile ((Xt *)TO_BODY (xt));
     }
   else if (*xt == does_defined_runtime ||
 	   *xt == debug_does_defined_runtime)
     {
       outs ("DOES> ");
-      decompile (((CFA **)xt) [-1]);
+      decompile (((Xt **)xt) [-1]);
     }
   else
     {
@@ -272,7 +272,7 @@ Code (cs_roll)
 
 Code (forget)
 {
-  CFA xt;
+  Xt xt;
   unsmudge_();
   forget (tick (&xt));
 }
@@ -300,7 +300,7 @@ Code (bracket_else)
 	}
     }
   while (refill ());
-  throw (THROW_UNEXPECTED_EOF);
+  tHrow (THROW_UNEXPECTED_EOF);
 }
 
 Code (bracket_if)

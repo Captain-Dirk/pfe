@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -32,9 +32,7 @@
 #ifndef __TYPES_H
 #define __TYPES_H
 
-#ifndef __SYSDEP_H
-#include "sysdep.h"
-#endif
+#include "config.h"
 
 #ifndef	_SETJMP_H
 #include <setjmp.h>
@@ -57,12 +55,15 @@ typedef Cell			Flag;
 typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
 typedef unsigned char		Byte;	/* an 8-bit unsigned number */
 
+typedef void (*pCode) (void);		/* pointer to executable code */
+typedef pCode *Xt;			/* type of the "execution token" */
+
 typedef struct { Cell	quot, rem; } fdiv_t;
 typedef struct { uCell	quot, rem; } udiv_t;
 
 typedef struct			/* "map" of a Cell */
 {
-#if BIG_ENDIAN
+#if HIGHBYTE_FIRST
 	hCell	hi, lo;
 #else
 	hCell	lo, hi;
@@ -70,12 +71,6 @@ typedef struct			/* "map" of a Cell */
 }	Cell_map;
 
 /* data structures ======================================================== */
-
-#define code(X)	void X##_(void) /* a primitive is such a C-function */
-#define Code(X)	static code (X)	/* a primitive not needed globally */
-
-typedef void (*pcode) (void);	/* pointer to executable code */
-typedef pcode *CFA;		/* as compiled into :-definitions */
 
 typedef struct Head	Head;	/* pointer set comprising a definition */
 typedef struct Wordl	Wordl;	/* body of a word list */
@@ -88,8 +83,8 @@ typedef struct Except	Except;	/* an exception frame */
 struct Head			/* set of pointers comprising a header */
 {				/* when preceeded by a name */
 	char *	link;		/* link back to previous word in vocabulary */
-	pcode	aux;		/* execution semantics or pointer for DOES> */
-	pcode	cfa;		/* compilation/interpretation semantics */
+	pCode	aux;		/* execution semantics or pointer for DOES> */
+	pCode	cfa;		/* compilation/interpretation semantics */
 };
 
 struct Wordl			/* body of a word list */
@@ -131,7 +126,7 @@ struct Iframe			/* a frame to save an input specification */
 struct Except
 {
 	Cell	magic;
-	CFA *	ip;
+	Xt *	ip;
 	Cell *	sp;
 	Iframe *iframe;
 	jmp_buf	jmp;
@@ -143,7 +138,7 @@ struct memory			/* contains memory-map, one of lo/hi */
 	Byte	*dict;		/*  dictionary */
 	Cell	*stack;		/*  data stack */
 	double	*fstack;	/*  floating point stack */
-	CFA *	*rstack;	/*  return stack */
+	Xt *	*rstack;	/*  return stack */
 	char	*pocket;	/*  POCKET for interactive S" */
 	char	*tib;		/*  TIB */
 	char	*history;	/*  command line history buffer */
@@ -165,10 +160,11 @@ struct Dict			/* all system variables needed */
 	char *	last;		/* NFA of most recently CREATEd header */
 	Wordl *	voc_link;	/* link to chained word lists */
 	Wordl *	context [ORDER_LEN]; /* dictionary search order */
+	Wordl *	dforder [ORDER_LEN]; /* default dictionary search order */
 	Wordl *	only;		/* ONLY is always searched */
 	Wordl *	current;	/* points to vocabulary in extension */
 	Wordl *	forth;		/* points to body of FORTH vocabulary */
-	CFA	application;	/* word to run initially or 0 */
+	Xt	application;	/* word to run initially or 0 */
 	char *	hld;		/* auxiliary pointer for number output */
 	Cell	dpl;		/* position of input decimal point */
 };
@@ -181,7 +177,7 @@ struct sysvar			/* all FORTH system variables */
 				/* Workaround for xlc compiler bug */
 	void ** r0;		/* base of return stack pointer */
 #else
-	CFA **  r0;		/* base of return stack pointer */
+	Xt **	r0;		/* base of return stack pointer */
 #endif
 	Dict   *dict;		/* the actually used dictionary */
 	Input	input;		/* active input source, full specification */
@@ -205,10 +201,10 @@ struct sysvar			/* all FORTH system variables */
 	void *	expect;		/* executed by EXPECT */
 	void *	type;		/* executed by TYPE */
 #else
-	CFA	key;		/* executed by KEY */
-	CFA	emit;		/* executed by EMIT */
-	CFA	expect;		/* executed by EXPECT */
-	CFA	type;		/* executed by TYPE */
+	Xt	key;		/* executed by KEY */
+	Xt	emit;		/* executed by EMIT */
+	Xt	expect;		/* executed by EXPECT */
+	Xt	type;		/* executed by TYPE */
 #endif
 	Flag	lower_case;	/* do toupper() before dictionary search */
 	Cell	redefined_msg;	/* no `"xxx" is redefined' msg if false */
@@ -221,13 +217,23 @@ struct sysvar			/* all FORTH system variables */
 	uCell	lines;
 };
 
-/* Shortcuts for easier access of some system variables: */
+/* file modes */
+
+enum 
+{
+	FMODE_RO = 1, FMODE_WO,  FMODE_RW,
+	FMODE_ROB,    FMODE_WOB, FMODE_RWB
+};
+#define FMODE_BIN (FMODE_ROB - FMODE_RO)
+
+/* Shortcuts for easy access of some system variables: */
 
 #define DP		(sys.dict->dp)
 #define FENCE		(sys.dict->fence)
 #define LAST		(sys.dict->last)
 #define VOC_LINK	(sys.dict->voc_link)
 #define CONTEXT		(sys.dict->context)
+#define DEFAULT_ORDER	(sys.dict->dforder)
 #define ONLY		(sys.dict->only)
 #define CURRENT		(sys.dict->current)
 #define FORTH		(sys.dict->forth)
@@ -250,9 +256,7 @@ struct sysvar			/* all FORTH system variables */
 #define CSP		(sys.csp)
 #define BASE		(sys.base)
 #define PRECISION	(sys.precision)
-
 #define LOWER_CASE	(sys.lower_case)
 #define REDEFINED_MSG	(sys.redefined_msg)
-#define RESET_ORDER	(sys.reset_order)
 
 #endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,11 +29,10 @@
  * (duz 06Feb94)
  */
 
-#include "sysdep.h"
-
 #include <string.h>
 #include <ctype.h>
 
+#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
@@ -53,7 +52,7 @@
  */
 
 int
-wl_hash (char *s, int l)
+wl_hash (const char *s, int l)
 /* s string, l length of string, returns hash-code for that name */
 {
   int n = *s++ - '@';
@@ -72,7 +71,7 @@ wl_hash (char *s, int l)
  */
 
 char **
-thread_with_latest (Wordl *w)
+thread_with_latest (const Wordl *w)
 /* find the thread with the latest word in the given word list */
 {
   int n = THREADS;
@@ -105,7 +104,7 @@ forget (char *above)
   Wordl *wl;
 
   if ((Byte *)above < FENCE)
-    throw (THROW_INVALID_FORGET);
+    tHrow (THROW_INVALID_FORGET);
   /* unchain words in all threads of all word lists: */
   for (wl = VOC_LINK; wl; wl = wl->prev)
     {
@@ -122,7 +121,7 @@ forget (char *above)
   /* free dictionary space: */
   DP = (Byte *)above;
   if (CURRENT >= (Wordl *)above)
-    throw (THROW_CURRENT_DELETED);
+    tHrow (THROW_CURRENT_DELETED);
 }
 
 char *				/* return the NFA of the latest */
@@ -134,7 +133,7 @@ latest (void)			/* definition in the CURRENT WORDLIST */
 /* search a header */
 
 static char *
-search_thread (char *nm, int l, char *t)
+search_thread (const char *nm, int l, char *t)
 {
   char name [32];
 
@@ -153,13 +152,13 @@ search_thread (char *nm, int l, char *t)
 }
 
 char *
-search_wordlist (char *nm, int l, Wordl *w)
+search_wordlist (const char *nm, int l, const Wordl *w)
 {
   return search_thread (nm, l, w->thread [wl_hash (nm, l)]);
 }
 
 char *
-find (char *nm, int l)
+find (const char *nm, int l)
 /* search all word lists in the search order for name, return NFA */
 {
   Wordl **p, **q;
@@ -177,13 +176,14 @@ find (char *nm, int l)
 }
 
 char *
-tick (CFA *xt)			/* tick next word, store CFA, */
+tick (Xt *xt)			/* tick next word, store Xt in xt, */
 {				/* return count byte of name field */
   char *p;			/* (to detect immediacy) */
 
   p = word (' ');
   p = find ((char *)p + 1, *(Byte *)p);
-  if (!p) throw (THROW_UNDEFINED);
+  if (!p)
+    tHrow (THROW_UNDEFINED);
   *xt = name_from (p);
   return p;
 }
@@ -191,13 +191,13 @@ tick (CFA *xt)			/* tick next word, store CFA, */
 /* create a header */
 
 char *
-alloc_string (char *s, int len)
+alloc_string (const char *s, int len)
 /* writes counted string into dictionary, returns address */
 {
   char *p = (char *)DP;
 
   if (len >= (1 << CHAR_BIT))
-    throw (THROW_ARG_TYPE);
+    tHrow (THROW_ARG_TYPE);
   *DP++ = len;			/* store count byte */
   while (--len >= 0)		/* store string */
     *DP++ = (Byte)*s++;
@@ -218,20 +218,20 @@ alloc_parsed_string (char del)
 static void			/* written to cfa by make_head() */
 illegal_xt (void)		/* to give an error msg when calling */
 {				/* a word without execution semantics */
-  throw (THROW_INVALID_NAME);
+  tHrow (THROW_INVALID_NAME);
 }
 
-static Head *
-make_head (char *name, int count, char **nfa, Wordl *wid)
+Head *
+make_head (const char *name, int count, char **nfa, Wordl *wid)
 /* make a new dictionary entry in the word list identified by wid */
 {
   Head *h;
   int hc;
 
   if (count == 0)
-    throw (THROW_ZERO_NAME);
+    tHrow (THROW_ZERO_NAME);
   if (count > 0x1F)
-    throw (THROW_NAME_TOO_LONG);
+    tHrow (THROW_NAME_TOO_LONG);
   if (REDEFINED_MSG && find (name, count))
     outf ("\"%.*s\" is redefined\n", count, name);
   *nfa = LAST = alloc_string (name, count);
@@ -249,7 +249,7 @@ make_head (char *name, int count, char **nfa, Wordl *wid)
 }
 
 void
-header (pcode cfa, char flags)
+header (pCode cfa, char flags)
 {
   char *p = word (' ');
   make_head (p + 1, *(Byte *)p, &p, CURRENT)->cfa = cfa;
@@ -259,7 +259,7 @@ header (pcode cfa, char flags)
 /* navigation in the header */
 
 char **
-name_to_link (char *p)
+name_to_link (const char *p)
 {
   return (char **)aligned ((Cell)p + 1 + (*p & 0x1F));
 }
@@ -290,56 +290,56 @@ link_to_name (char **l)
 }
 
 Semant *			/* I don't like this either. :-) */
-to_semant (CFA cfa)
+to_semant (Xt xt)
 {
-#define TO_SEMANT(CFA,ELEMENT) \
-  ((Semant *)((char *)CFA - OFFSET_OF (Semant, ELEMENT)))
+#define TO_SEMANT(XT,ELEMENT) \
+  ((Semant *)((char *)XT - OFFSET_OF (Semant, ELEMENT)))
   Semant *s;
 
-  s = TO_SEMANT (cfa, exec [0]);
+  s = TO_SEMANT (xt, exec [0]);
   if (s->magic == SEMANT_MAGIC)
     return s;
-  s = TO_SEMANT (cfa, exec [1]);
+  s = TO_SEMANT (xt, exec [1]);
   if (s->magic == SEMANT_MAGIC)
     return s;
   return NULL;
 #undef TO_SEMANT
 }
 
-CFA
+Xt
 link_from (char **lnk)
 {
-  return (CFA)((void **)lnk + 2);
+  return (Xt)((void **)lnk + 2);
 }
 
 char **
-to_link (CFA cfa)
+to_link (Xt xt)
 {
-  Semant *s = to_semant (cfa);
+  Semant *s = to_semant (xt);
   return s ? name_to_link (s->name)
-	   : (char **)cfa - 2;
+	   : (char **)xt - 2;
 }
 
-CFA
-name_from (char *p)
+Xt
+name_from (const char *p)
 {
   return link_from (name_to_link (p));
 }
 
 char *
-to_name (CFA c)
+to_name (Xt c)
 {
   return link_to_name (to_link (c));
 }
 
-CFA
+Xt
 runtime (void)
 {
   return name_from (LAST);
 }
 
 void
-dot_name (char *nfa)
+dot_name (const char *nfa)
 {
   int len;
 
@@ -356,7 +356,7 @@ dot_name (char *nfa)
 /* completion of word against dictionary */
 
 static char *
-search_incomplete (char *name, int len, Wordl *w)
+search_incomplete (const char *name, int len, Wordl *w)
 /*
  * traverses the entire given wordlist to find a matching word
  * caution: clobbers *w. This is needed to be able to continue the search.
@@ -376,7 +376,7 @@ search_incomplete (char *name, int len, Wordl *w)
 }
 
 static int
-complete_word (char *in, int len, char *out)
+complete_word (const char *in, int len, char *out)
 {
   Wordl	w, **p, **q;
   char	*s, *t;			/* no, s and m are NOT used uninitialized */
@@ -430,24 +430,20 @@ complete_dictionary (char *in, char *out)
 /* initial dictionary setup						     */
 /*****************************************************************************/
 
-static uCell finger_print;	/* identifies the system */
-
 static int
-load_words (struct words *wl, Wordl *wid)
+load_words (const Words *wl, Wordl *wid)
 /*
  * Load a list of words from a C-language module into the dictionary.
  */
 {
-  struct word *w = wl->w;
+  const Word *w = wl->w;
   Head *h;
   char *nfa;
-  uCell fp = finger_print;
   int i;
 
   for (i = wl->n; --i >= 0; w++)
     {
       h = make_head (w->name + 1, strlen (w->name + 1), &nfa, wid);
-      h->aux = illegal_xt;
       switch (*(Byte *)w->name)
 	{
 	case CS_def:
@@ -459,7 +455,7 @@ load_words (struct words *wl, Wordl *wid)
 	case CI_def:
 	  *nfa |= IMMEDIATE;
 	case CO_def:
-	  h->cfa = (pcode)w->ptr;
+	  h->cfa = (pCode)w->ptr;
 	  break;
 	case SV_def:
 	  h->cfa = sysvar_runtime;
@@ -478,13 +474,15 @@ load_words (struct words *wl, Wordl *wid)
 	  COMMA (w->ptr);
 	  break;
 	case VO_def:
-	  h->cfa = (pcode)w->ptr;
-	  word_list ();
+	  h->cfa = vocabulary_runtime;
+	  ((preloadList *)w->ptr)->wid = word_list ();
+	  break;
+	case OY_def:
+	  h->cfa = only_runtime;
+	  ((preloadList *)w->ptr)->wid = word_list ();
 	  break;
 	}
-      fp = fp * 37 + (uCell)h->cfa * 7 + (uCell)&h->cfa;
     }
-  finger_print = fp;
 #if DEBUG
   if (option.debug)
     outf ("preloaded %3d words of %s\n",
@@ -510,49 +508,28 @@ word_list_statistics (Wordl *w, int *n)
 void
 preload_dictionary (void)
 {
-  extern struct words
-    core_words,		block_words,
-    double_words,	exception_words,
-    facility_words,	file_words,
-    floating_words,	locals_words,
-    memory_words,	toolkit_words,
-    search_words,	string_words,
-    forth_83_words,	lpf83_words,
-    misc_words,		debug_words,
-    system_words,	your_words;
-  static struct words *set [] =
-    {
-      &core_words,	&block_words,
-      &double_words,	&exception_words,
-      &facility_words,	&file_words,
-      &floating_words,	&locals_words,
-      &memory_words,	&toolkit_words,
-      /*&search_words,*/&string_words,
-      &forth_83_words,	&lpf83_words,
-      &misc_words,	&debug_words,
-      &system_words,	&your_words
-      };
+  extern void load_signals (Wordl *wid);
   Wordl only;			/* scratch ONLY word list */
-  char *nfa;			/* to find the real ONLY and FORTH */
-  int i, sum;
+  int i, j, sum;
 
   DP = (Byte *)&sys.dict [1];
   /* Load the ONLY word list to the empty dictionary using the scratch ONLY: */
   memset (&only, 0, sizeof only);
-  sum = load_words (&search_words, &only);
-
+  sum = load_words (preload_list [0]->ws [0], &only);
   /* Copy scratch ONLY to real ONLY: */
-  nfa = search_wordlist ("ONLY", 4, &only);
-  ONLY = (Wordl *)TO_BODY (name_from (nfa));
+  ONLY = only_list.wid;
   COPY (ONLY->thread, only.thread);
+  /* initialize FORTH: */
+  FORTH = forth_list.wid;
+  /* Load signals to EXTENSIONS word list: */
+  load_signals (extensions_list.wid);
 
-  /* Locate the FORTH word list in the dictionary: */
-  nfa = search_wordlist ("FORTH", 5, &only);
-  FORTH = (Wordl *)TO_BODY (name_from (nfa));
+  /* Load all other word sets into their WORDLISTs: */
+  for (i = 1; i < preload_lists; i++)
+    for (j = preload_list [i]->n ; --j >= 0; )
+      sum += load_words (preload_list [i]->ws [j],
+			 preload_list [i]->wid);
 
-  /* All other word sets are loaded to the FORTH word list: */
-  for (i = DIM (set); --i >= 0; )
-    sum += load_words (set [i], FORTH);
   FENCE = DP;
 
 #if DEBUG
@@ -593,18 +570,18 @@ encode_dist (int i1, int i2, Byte *p)
 {
   uCell dist = i2 - i1;
 
-  if ((dist & 0xFFFFFFC0) == 0)
+  if ((dist & 0xFFFFFFC0ul) == 0)
     {
       *p++ = dist;
       return 1;
     }
-  if ((dist & 0xFFFFC000) == 0)
+  if ((dist & 0xFFFFC000ul) == 0)
     {
       *p++ = dist >> 8 | 0x40;
       *p++ = dist;
       return 2;
     }
-  if ((dist & 0xFFC00000) == 0)
+  if ((dist & 0xFFC00000ul) == 0)
     {
       *p++ = dist >> 16 | 0x80;
       *p++ = dist >> 8;
@@ -711,7 +688,7 @@ struct saved_header		/* header of saved entire dictionary */
 };
 
 long
-save_dictionary (Dict *d1, Dict *d2, char *fn)
+save_dictionary (Dict *d1, Dict *d2, const char *fn)
 /*
  * Save entire dictionary to file, return file size.
  * Clobbers the dictionary d2. So don't use it afterwards.
@@ -732,12 +709,12 @@ save_dictionary (Dict *d1, Dict *d2, char *fn)
 
   f = fopen (fn, "wb");
   if (f == NULL)
-    throw (THROW_FILE_NEX);
+    tHrow (THROW_FILE_NEX);
   len  = fwrite (&svhd, 1, sizeof svhd, f);
   len += fwrite (d2, 1, svhd.size + svhd.reloc_size, f);
   fclose (f);
   if (len != sizeof svhd + svhd.size + svhd.reloc_size)
-    throw (THROW_FILE_ERROR);
+    tHrow (THROW_FILE_ERROR);
 
   return len;
 }
@@ -764,14 +741,14 @@ fixnames (void)			/* semantics: fill in pointer back from */
 }
 
 int
-reload_dictionary (char *fn, Dict *dict)
+reload_dictionary (const char *fn, Dict *dict)
 {
   FILE *f = fopen (fn, "rb");
   struct saved_header svhd;
   long len;
 
   if (f == NULL)
-    throw (THROW_FILE_NEX);
+    tHrow (THROW_FILE_NEX);
   len  = fread (&svhd, 1, sizeof svhd, f);
   if (svhd.magic != SAVE_MAGIC ||
       svhd.pfe_ver != pfe_version_code ())

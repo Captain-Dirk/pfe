@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -34,14 +34,14 @@
  * (duz 08Aug93)
  */
 
-#include "sysdep.h"
-#include "forth.h"
-#include "support.h"
-#include "compiler.h"
-
 #include <stdlib.h>
 #include <errno.h>
 #include <string.h>
+
+#include "config.h"
+#include "forth.h"
+#include "support.h"
+#include "compiler.h"
 
 
 /*****************************************************************************/
@@ -70,7 +70,7 @@ COMPILES (compile, postpone_execution,
 void
 vocabulary_runtime (void)
 {
-  CONTEXT [0] = (Wordl *)(w + 1);
+  CONTEXT [0] = (Wordl *)PFA;
 }
 
 Code (vocabulary)		/* VOCABULARY */
@@ -165,7 +165,7 @@ Code (power)			/* ** (raise second to top power) */
 Code (byte_swap)		/* >< */
 {
   Byte *p = (Byte *)sp
-#if BIG_ENDIAN
+#if HIGHBYTE_FIRST
     + (sizeof (Cell) - 2)
 #endif
       , h;
@@ -217,12 +217,12 @@ Code (seal)			/* SEAL */
 
 Code (to_name)			/* >NAME */
 {
-  *sp = (Cell)to_name ((CFA)*sp);
+  *sp = (Cell)to_name ((Xt)*sp);
 }
 
 Code (to_link)			/* >LINK */
 {
-  *sp = (Cell)to_link ((CFA)*sp);
+  *sp = (Cell)to_link ((Xt)*sp);
 }
 
 Code (body_from)		/* BODY> */

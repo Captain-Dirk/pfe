@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -34,6 +34,10 @@
 
 #ifndef FILE
 #include <stdio.h>
+#endif
+
+#ifndef __CONFIG_H
+#include "config.h"
 #endif
 
 #ifndef __CONST_H
@@ -62,12 +66,12 @@ extern struct memory
 extern struct memsiz
 	memsiz;			/* size of each area in cells */
 
-ext_reg_ip CFA *	ip the_reg_ip; /* the instruction pointer */
-ext_reg_w  CFA		w  the_reg_w;  /* used inside the inner interpreter */
-ext_reg_sp Cell *	sp the_reg_sp; /* the stack pointer */
-ext_reg_rp CFA **	rp the_reg_rp; /* the return stack pointer */
-ext_reg_lp Cell *	lp the_reg_lp; /* pointer to local variables */
-ext_reg_fp double *	fp the_reg_fp; /* the floating point stack pointer */
+extern Xt *	ip;		/* the instruction pointer */
+extern Xt	w;		/* used inside the inner interpreter */
+extern Cell *	sp;		/* the stack pointer */
+extern Xt **	rp;		/* the return stack pointer */
+extern Cell *	lp;		/* pointer to local variables */
+extern double *	fp;		/* the floating point stack pointer */
 
 extern int _argc;		/* exported command line options */
 extern char **_argv;
@@ -96,10 +100,10 @@ extern struct options		/* this aggregate communicates command line */
 	char *	pferc_file;	/* normally "~/.pferc" */
 	char *	block_file;	/* block file to use initially */
 	char *	include_file;	/* file to include initially */
-	char	incpaths [0x180];
-	char	incext [0x80];
-	char	blkpaths [0x180];
-	char	blkext [0x80];
+	char *	incpaths;
+	char *	incext;
+	char *	blkpaths;
+	char *	blkext;
 	char *	editor;		/* preferred ASCII text file editor */
 }
 option;
@@ -113,9 +117,7 @@ extern char	version_string [],
 
 code (dot_memory);
 
-void additional_initializations (void);
-
 void fatal (char *msg, ...);
-CFA forth_signal (int sig, CFA xt);
+Xt forth_signal (int sig, Xt xt);
 
 #endif

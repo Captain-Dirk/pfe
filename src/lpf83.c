@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -33,13 +33,13 @@
  * (duz 06Sep93)
  */
 
-#include "sysdep.h"
+#include <string.h>
+#include <ctype.h>
+
+#include "config.h"
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
-
-#include <string.h>
-#include <ctype.h>
 
 
 /*****************************************************************************/
@@ -55,8 +55,20 @@ Code (bounds)			/* BOUNDS */
 
 Code (perform)			/* PERFORM ( addr --- ) */
 {				/* same as `@ EXECUTE' */
-  EXECUTE (*(CFA *)*sp++);
+  EXECUTE (*(Xt *)*sp++);
 }
+
+Code (question_leave)		/* (?LEAVE) */
+{
+  if (*sp++)
+    {
+      ip = rp [2] - 1;
+      rp += 3;
+      BRANCH;
+    }
+}
+
+code (noop) {}
 
 Code (r_p_fetch)		/* RP@ (--- addr) */
 {				/* returns return stack pointer */
@@ -65,7 +77,7 @@ Code (r_p_fetch)		/* RP@ (--- addr) */
 
 Code (r_p_store)		/* RP! (addr ---) */
 {				/* sets returns stack pointer */
-  rp = (CFA **)*sp++;
+  rp = (Xt **)*sp++;
 }
 
 Code (s_p_store)		/* SP! (x addr ---) */
@@ -126,7 +138,7 @@ Code (four_dup)			/* 4DUP */
   sp [3] = sp [7];
 }
 
-Code (upr)			/* UPR ( c1 --- c2 ) */
+Code (upc)			/* UPC ( c1 --- c2 ) */
 {				/* convert single character to upper case */
   *sp = toupper (*sp);
 }
@@ -169,6 +181,48 @@ Code (place)			/* PLACE ( addr1 len addr2 --- ) */
   sp += 3;
 }
 
+Code (ascii)			/* state smart version of CHAR/[CHAR] */
+{
+  char *p;
+  uCell n;
+
+  parse (' ', &p, &n);
+  if (n == 0)
+    tHrow (THROW_INVALID_NAME);
+  if (STATE)
+    {
+      compile1 ();
+      COMMA (*(Byte *)p);
+    }
+  else
+    *--sp = *(Byte *)p;
+}
+COMPILES (ascii, literal_execution,
+	  SKIPS_CELL, DEFAULT_STYLE);
+
+Code (control)			/* like ASCII but returns char - '@' */
+{
+  char *p;
+  uCell c;
+  uCell n;
+
+  parse (' ', &p, &n);
+  if (n == 0)
+    tHrow (THROW_INVALID_NAME);
+  c = *(Byte *)p;
+  if ('@' <= c && c <= '_')
+    c -= '@';
+  if (STATE)
+    {
+      compile1 ();
+      COMMA (c);
+    }
+  else
+    *--sp = c;
+}
+COMPILES (control, literal_execution,
+	  SKIPS_CELL, DEFAULT_STYLE);
+
 Code (number_question)		/* NUMBER? ( addr --- d flag ) */
 {				/* convert counted string to number */
   char *p = (char *)*sp;
@@ -194,8 +248,10 @@ Code (vocs)			/* VOCS */
 
 LISTWORDS (lpf83) =
 {
+  OC ("BS",		'\b'),
   CO ("BOUNDS",		bounds),
   CO ("PERFORM",	perform),
+  CO ("?LEAVE",		question_leave),
   CO ("NOOP",		noop),
   CO ("RP@",		r_p_fetch),
   CO ("RP!",		r_p_store),
@@ -208,11 +264,13 @@ LISTWORDS (lpf83) =
   CO ("ON",		on),
   CO ("3DUP",		three_dup),
   CO ("4DUP",		four_dup),
-  CO ("UPR",		upr),
+  CO ("UPC",		upc),
   CO ("UPPER",		upper),
   CO ("SKIP",		skip),
   CO ("SCAN",		scan),
   CO ("PLACE",		place),
+  CS ("ASCII",		ascii),
+  CS ("CONTROL",	control),
   CO ("NUMBER?",	number_question),
   CO ("VOCS",		vocs),
 };

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.3a of 11-Mar-94
+ * This file is version 0.9.4 of 30-Apr-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,122 +30,27 @@
  * (duz 05Aug93)
  */
 
-#include "sysdep.h"
-
-/* ========================================================================= */
-#if defined (LINUX)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (EMX)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (AIX3)
-/* ========================================================================= */
-
-#include <locale.h>
-
-void
-additional_initializations (void)
-{
-  setlocale (LC_NUMERIC, "En_US");
-}
-
-/* ========================================================================= */
-#elif defined (HPUX)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (APOLLO)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (ULTRIX)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */
-/* ========================================================================= */
-
-#include <stdio.h>
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (ESIX386)		/* provided by: Lennart Benschop	     */
-/* ========================================================================= */
-
-#include <stdio.h>
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (XNX386)		/* provided by: mte@cirion.fi, Marko Teiste  */
-/* ========================================================================= */
-
-#include <stdio.h>
-#include <sys/ndir.h>
-
-#define PATH_MAX MAXNAMLEN
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
-#elif defined (ALPHA_OSF1)
-/* ========================================================================= */
-
-void
-additional_initializations (void)
-{
-}
-
-/* ========================================================================= */
+#include <stdlib.h>
+#include <unistd.h>
+#ifdef EMX
+# include <io.h>
 #endif
-#ifdef LACKS_AH_TRIG
+
+#include "config.h"
+#undef exit
+
+#if HAVE_POLL
+# include <sys/types.h>
+# include <poll.h>
+#elif HAVE_SELECT
+# include <sys/time.h>
+#endif
+
+#include "forth.h"
+
+
+/* ========================================================================= */
+#if !defined (HAVE_AH_TRIG)
 /* ========================================================================= */
 
 /*
@@ -154,6 +59,7 @@ additional_initializations (void)
  * checking). !!! DONT TRUST THESE ROUTINES !!!
  */
 #include <math.h>
+
 double acosh (double n)
 	{ return log (n + sqrt (n * n - 1)); }
 double asinh (double n)
@@ -163,60 +69,59 @@ double atanh (double n)
 
 /* ========================================================================= */
 #endif
-#ifdef LACKS_MEMMOVE
+#if !defined (HAVE_STRDUP)
+/* ========================================================================= */
+
+#include <stdlib.h>
+#include <string.h>
+
+char *
+strdup (const char *s)
+{
+  char *p = malloc (strlen (s) + 1);
+  return strcpy (p, s);
+}
+
+/* ========================================================================= */
+#endif
+#if !defined (HAVE_MEMMOVE)
 /* ========================================================================= */
 
 void
 memmove (char *d, const char *s, unsigned n)
 {
-  if (s > d)
-    {
-      while (--n >= 0)
+  if (n)
+    if (s > d)
+      do
 	*d++ = *s++;
-    }
-  else
-    {
-      while (--n >= 0)
-	d [n] = s [n];
-    }
+      while (--n > 0);
+    else
+      do
+	{
+	  --n;
+	  d [n] = s [n];
+	}
+      while (n > 0);
 }
 
 /* ========================================================================= */
 #endif
-#ifdef LACKS_ATEXIT
+#if !defined (HAVE_RENAME)
 /* ========================================================================= */
 
-static atexit_fp atexitfun [10];
-static int atexitfuns = 0;
+#include <stdio.h>
 
-void
-atexit (atexit_fp fun)
-{
-  atexitfun [atexitfuns++] = fun;
-}
-
-void
-trick_exit (int n)
-{
-  int i;
-
-  for (i = atexitfuns; --i >= 0; )
-    (*atexitfun [i]) ();
-#undef exit /* use the real one now: */
-  exit (n);
-}
-
-/* ========================================================================= */
+#if defined (XNX386)
+#include <sys/ndir.h>
+#define PATH_MAX MAXNAMLEN
 #endif
-#ifdef LACKS_RENAME
-/* ========================================================================= */
 
 int
 rename (const char *source, const char *target)
 /*
  * Rename file,
  * This is not a foolproof routine, one of those
- * "I'll do it better when I have more time" things
+ * "I'll do it better when I have more time" things. -mte
  */
 {
   char save_name [PATH_MAX+1];	/* Name of saved file */
@@ -248,4 +153,69 @@ rename (const char *source, const char *target)
 
 /* ========================================================================= */
 #endif
+#if !defined (HAVE_ATEXIT)
 /* ========================================================================= */
+
+static atexit_fp atexitfun [10];
+static int atexitfuns = 0;
+
+void
+atexit (atexit_fp fun)
+{
+  atexitfun [atexitfuns++] = fun;
+}
+
+void
+trick_exit (int n)
+{
+  int i;
+
+  for (i = atexitfuns; --i >= 0; )
+    (*atexitfun [i]) ();
+  exit (n);
+}
+
+/* ========================================================================= */
+#endif
+/* ========================================================================= */
+
+void
+millisec (int ms)
+/*
+ * Somehow wait ms milli-seconds.
+ * Versions using poll and select according to Stevens'
+ * "Advanced Programming in the UNIX Environment" p.705
+ */
+{
+#if HAVE_USLEEP
+  usleep (ms * 1000);
+#elif HAVE_POLL
+  struct pollfd dummy;
+  poll (&dummy, 0, ms);
+#elif HAVE_SELECT
+  struct timeval tval;
+  tval.tv_sec = ms / 1000;
+  tval.tv_usec = ms % 1000 * 1000;
+  select (0, NULL, NULL, NULL, &tval);
+#elif defined (EMX)
+  _sleep2 (ms);
+#else
+  sleep ((ms + 999) / 1000);
+#endif
+}
+
+int
+file_access (const char *fn)
+/* return best possible access method, */
+/* 0 if no access but file exists, -1 if file not existing (for you) */
+{
+  if (access (fn, F_OK) != 0)
+    return -1;
+  if (access (fn, R_OK | W_OK) == 0)
+    return FMODE_RW;
+  if (access (fn, R_OK) == 0)
+    return FMODE_RO;
+  if (access (fn, W_OK) == 0)
+    return FMODE_WO;
+  return 0;
+}
