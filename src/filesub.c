@@ -2,7 +2,7 @@
  * filesub.c ---	Subroutines for file operations.
  * (duz 16Jul93)
  *
- * $Id: filesub.c,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+ * $Id: filesub.c,v 1.2 1997/04/13 18:36:19 duz Exp $
  */
 
 #include "forth.h"
