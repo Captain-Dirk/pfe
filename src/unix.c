@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,6 +30,8 @@
  *		any alternative files you might create for your OS.
  * (duz 24Feb94)
  */
+
+#include "sysdep.h"
 
 #include <unistd.h>
 #include <time.h>
@@ -108,10 +110,10 @@ Code (call_c)
 
 Code (termcap)			/* display what we got from termcap */
 {
-  extern void show_control_strings (void);
-  extern void show_rawkey_strings (void);
-  show_control_strings ();
-  show_rawkey_strings ();
+  extern void show_control_strings (int (*outf) (char *fmt, ...));
+  extern void show_rawkey_strings (int (*outf) (char *fmt, ...));
+  show_control_strings (outf);
+  show_rawkey_strings (outf);
 }
 #endif
 
@@ -128,7 +130,6 @@ Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
   gettimeofday (&tv, &tz);
   *--sp = (uCell)(tv.tv_sec * 1000000UL + tv.tv_usec);
 }
-
 
 
 LISTWORDS (system) =

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -142,13 +142,6 @@ void
 additional_initializations (void)
 {
 }
-
-/* ========================================================================= */
-#endif
-#ifdef LACKS_TERMCAP
-/* ========================================================================= */
-
-char *UP, *BC;			/* now use -lcurses instead of -ltermcap */
 
 /* ========================================================================= */
 #endif

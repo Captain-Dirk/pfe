@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -49,7 +49,7 @@ enum ekey_codes			/* The function keys known to pfe */
   EKEY_k0,
 
   /* "kl", "kr", "ku", "kd" */
-  EKEY_kl = 0x110,		/* arrow key left */
+  EKEY_kl,			/* arrow key left */
   EKEY_kr,			/* arrow key right */
   EKEY_ku,			/* arrow key up */
   EKEY_kd,			/* arrow key down */
@@ -71,7 +71,8 @@ enum ekey_codes			/* The function keys known to pfe */
 };
 
 #define NO_OF_KEYS (EKEY_kC - EKEY_k1 + 1)
-extern unsigned char *rawkey_string [];	/* what all those keys really send */
+extern unsigned char *rawkey_string [NO_OF_KEYS];
+				/* what all those keys really send */
 
 /*
  * These variables are physically defined in the term.c and
@@ -91,8 +92,7 @@ int prepare_terminal (void);
 int keypressed (void);
 int getch (void);
 
-void _cputc (int c);
-void cputc (char c);
+void cputc (int c);
 void cputs (char *s);
 void gotoxy (int x, int y);
 void wherexy (int *x, int *y);
@@ -120,7 +120,7 @@ void underline_off (void);
 /* These are not part of the driver, but system independent, in term.c */
 
 int printable (int c);		/* like isprint() for ISO-characters */
-void cputc_printable (char c);	/* like cputc() but certainly visible */
+void cputc_printable (int c);	/* like cputc() but certainly visible */
 int change_case (int key);	/* exchange lower case with upper case char */
 int getekey (void);		/* get a character like EKEY */
 int getwskey (void);		/* get a character, for block editor */

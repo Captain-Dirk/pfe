@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -48,22 +48,17 @@
 #define	LD_THREADS	5	/* 2^n is number of threads in words list */
 #define	PREFIX_HEX	'$'	/* 0 or prefix for input of hex numbers */
 #define	PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
-#define	INTR_KEY	''	/* which key should send a SIGINT */
-#define	QUIT_KEY	''	/* which key should send a SIGQUIT */
-#define	SUSP_KEY	''	/* which key should send a SIGTSTP */
 #define	TEXT_COLS	80	/* in case pfe fails determining screen size */
 #define	TEXT_ROWS	25	/* dito */
 #define	LOWER_CASE_ON	TRUE	/* allow "dup" to find "DUP" by default */
 #define RESET_ORDER_ON	TRUE	/* do ONLY FORTH ALSO DEFINITIONS on ABORT */
-#define	CAPS_ON		TRUE	/* do you like (faked) caps lock by default? */
+#define	CAPS_ON		FALSE	/* do you like (faked) caps lock by default? */
 #define	NO_COMPLETION	0	/* 1 if you don't like completion feature */
 #define	EDITOR_IS	"emacs"	/* preferred editor for text files */
 
 #define	LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define	ED_TABW		4	/* width of tab steps in block editor */
-#define ISO_CHARSET	1	/* define if your machine has ISO 8895-1 */
-				/* character set (most workstations have) */
 
 #if defined (EMX)
 #define	PATH_DELIMITER	';'	/* separates path names in a paths list */
@@ -119,8 +114,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.2"
-#define	DATE		"25-Feb-94"
+#define	VERSION		"0.9.3a"
+#define	DATE		"11-Mar-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

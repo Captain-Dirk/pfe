@@ -1,11 +1,11 @@
 How to compile and run the Portable Forth Environment for DOS and OS/2
 ======================================================================
 
-PFE runs on DOS boxes if
+PFE runs on DOS machines if
 
 	- a numerical coprocessor is installed (x387 or 486DX)
 	- no DPMI memory management is installed,
-	  i.e. it doesn't work in DOS Boxes of Windows
+	  i.e. it doesn't work in DOS boxes of MSWindows
 
 
 Compilation

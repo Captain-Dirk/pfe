@@ -39,12 +39,12 @@ ifdef USEGCC
   DEBUG =	-g -O
 else
   CC =		cc
+  STRICT =
   OPTIMIZE = 	-O
   DEBUG =	-g
 endif
-STRICT =
 STRIPPED =	-s
-LIBS =		-lm -ltermcap
+LIBS =		-lm -lcurses
 SYSTEM_O =	unix.o
 TERM_SYS_O =	term-ux.o
 
@@ -65,6 +65,7 @@ ifdef LINUX
   DEBUG =	-g -O
   LIBS =	-lm -ltermcap -N
 endif
+
 ifdef EMX
 .SUFFIXES:	.c .o .exe
 .c.o:
@@ -72,67 +73,74 @@ ifdef EMX
   NAME =	pfe.exe
   SYSTEM =	EMX
   CC =		gcc -m486
-  STRICT =	-Wall -ansi -pedantic
+  STRICT =	-Wall
   OPTIMIZE =	-O6 -fomit-frame-pointer
   DEBUG =	-g -O
   LIBS =	-lm -lvideo
   TERM_SYS_O =	term-emx.o
 endif
+
 ifdef AIX3
   SYSTEM =	AIX3
 # runs with gcc 2.3.3 ff as well as with the IBM compiler
 # (the latter is faster).
-  ifdef USEGCC
-  else
+  ifndef USEGCC
     OPTIMIZE =	-O3
   endif
-  LIBS =	-lm -lcurses
 endif
+
 ifdef HPUX
   SYSTEM =	HPUX
-# on the HP-UX I have access to, `c89 -O' seems to be broken
-# and gcc can't compile for debugging. Hence we use both alternatively:
-  CC =		c89
+# on the HPUX I have access to, c89 -O doesn't work and gcc can't
+# compile for debugging with xdb, hence I use both alternatively -duz
   ifdef FINAL
     CC =	gcc -pipe
+    OPTIMIZE =	-O6 -fomit-frame-pointer
+    STRICT =	-Wall -ansi -pedantic
+  else
+    CC =	c89
   endif
-  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall #-DGLOBREG
-  LIBS =	-lm -lcurses
 endif
+
 ifdef APOLLO
   SYSTEM =	APOLLO
+  LIBS =	-lm -ltermcap
 endif
+
 ifdef ULTRIX
   SYSTEM =	ULTRIX
   CC =		gcc
   OPTIMIZE =	-O2 -fomit-frame-pointer
   STRICT =	-ansi -pedantic -Wall
+  LIBS =	-lm -ltermlib
 endif
+
 ifdef SYSVR2
   SYSTEM =	SYSVR2
   CC =		gcc
-  LIBS =	-lm -lcurses
 endif
+
 ifdef ESIX386
   SYSTEM = 	ESIX386
   CC = 		cc  # gcc should work too, if you have it.
-  LIBS = 	-lm -lcurses
 endif
+
 ifdef XNX386
   SYSTEM =	XNX386
   CC =		gcc
   OPTIMIZE =	-O
   LIBS =	-lm -ltinfo -lmalloc
 endif
+
 ifdef IRIX	# see INSTALL for caveats on IRIX 4.0.1
   SYSTEM =	IRIX
-  LIBS =	-lm -lcurses
 endif
+
 ifdef ALPHA_OSF1 # not finished yet!
   SYSTEM =	ALPHA_OSF1
   CC =		gcc
   DEBUG =	-O # -g is not yet available in gcc 2.4.5 for ALPHA
-  STRICT =	#-Wall -ansi -pedantic
+  STRICT =	-Wall
 endif
 
 ifdef FINAL
@@ -151,10 +159,10 @@ OBJECTS =	core.o block.o double.o xception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
 		forth-83.o lpf83.o misc.o debug.o $(SYSTEM_O) yours.o \
 		dblsub.o support.o dictnry.o 4ed.o lined.o main.o \
-		term.o $(TERM_SYS_O) syserr.o sysdep.o version.o
+		term.o $(TERM_SYS_O) sysdep.o version.o
 
 HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
-		compiler.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
+		compiler.h dblsub.h term.h lined.h sysdep.h
 
 $(NAME):	$(OBJECTS)
 		ifdef EMX

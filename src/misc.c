@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -396,7 +396,7 @@ Code (tab)			/* TAB (n --)	jump to next column */
 
 code (backspace)		/* BACKSPACE (--) reverse of SPACE */
 {
-#if 1
+#if !defined (EMX)
   outs ("\b \b");
 #else
   goleft ();
@@ -586,8 +586,6 @@ COMPILES (executes, executes_execution,
 /* hooks to editors and os services					     */
 /*****************************************************************************/
 
-Cell _argc, _argv;		/* initialized from main.c */
-
 Code (expand_fn)		/* EXPAND-FN */
 {				/* ( addr1 cnt1 addr2 --- addr2 cnt2 ) */
   char *nm = (char *)sp [2];
@@ -720,6 +718,12 @@ Code (system_quote)
 COMPILES (system_quote, system_quote_execution,
 	  SKIPS_STRING, DEFAULT_STYLE);
 
+Code (signal)			/* xt1 n --- xt2 ; install signal handler */
+{				/* return old signal handler */
+  sp [1] = (Cell)forth_signal (sp [0], (CFA)sp [1]);
+  sp++;
+}
+
 
 LISTWORDS (misc) =
 {
@@ -744,6 +748,7 @@ LISTWORDS (misc) =
   CO ("LATEST",		latest),
   SD ("LAST",		last),
   SV ("OUT",		OUT),
+  SD ("HLD",		hld),
   SV ("R0",		sys.r0),
   SV ("S0",		sys.s0),
   CO ("SMUDGE",		smudge),
@@ -855,6 +860,25 @@ LISTWORDS (misc) =
   CO ("EDIT-ERROR",	edit_error),
   CO ("INCLUDE",	include),
   CO ("SYSTEM",		system),
-  CS ("SYSTEM\"",	system_quote)
+  CS ("SYSTEM\"",	system_quote),
+  CO ("SIGNAL",		signal),
+  OC ("SIGHUP",		1),
+  OC ("SIGINT",		2),
+  OC ("SIGQUIT",	3),
+  OC ("SIGILL",		4),
+  OC ("SIGTRAP",	5),
+  OC ("SIGIOT",		6),
+  OC ("SIGEMT",		7),
+  OC ("SIGFPE",		8),
+  OC ("SIGBUS",		10),
+  OC ("SIGBUS",		10),
+  OC ("SIGBUS",		10),
+  OC ("SIGBUS",		10),
+  OC ("SIGBUS",		10),
+  OC ("SIGSEGV",	11),
+  OC ("SIGPIPE",	13),
+  OC ("SIGALRM",	14),
+  OC ("SIGTERM",	15),
+  OC ("SIGCLD",		18)
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,16 +30,16 @@
  */
 
 #include "sysdep.h"
-#include "syserr.h"
+
+#include <stdlib.h>
+#include <stdarg.h>
+#include <string.h>
+#include <signal.h>
+
 #include "term.h"
 #include "lined.h"
 #include "forth.h"
 #include "support.h"
-
-#include <stdlib.h>
-#include <string.h>
-
-#include <signal.h>
 
 
 /*****************************************************************************/
@@ -62,6 +62,9 @@ register_fp double *	fp the_reg_fp;
 
 struct sysvar sys;		/* all other FORTH variables */
 
+int _argc;			/* exported command line options */
+char **_argv;
+
 /*****************************************************************************/
 /* Analyze command line options:					     */
 /*****************************************************************************/
@@ -76,7 +79,6 @@ struct options option =		/* initialized with defaults */
   0,				/* quiet */
   0,				/* verbose */
   0,				/* stdio */
-  0,				/* noterm */
   0,				/* debug */
 
   TEXT_COLS,			/* cols */
@@ -124,13 +126,13 @@ howto (void)
 	   "  -q\t"	"\tsuppress signon message\n"
 	   "  -r SIZE"	"\tSIZE of return stack in cells [%lu]\n"
 	   "  -s SIZE"	"\tSIZE of stack in cells [%lu]\n"
-	   "  -t CxR\t"	"\ttext screen has C [%d] columns and R [%d] rows\n"
+	   "  -t CxR"	"\ttext screen has C [%d] columns and R [%d] rows\n"
 	   "  -v\t"	"\tverbose\n"
 	   "  -W\t"	"\tdisplay warranty. Of course: Absolutely none.\n"
 	   "Turn option off by appending \"-\" to the letter.\n"
 	   "The given file is loaded initially.\n\n",
 	   version_string, copyright_string,
-	   progname,
+	   _argv [0],
 	   option.caps_on ? "ON" : "OFF",
 	   option.editor,
 	   (unsigned long)option.max_files,
@@ -146,14 +148,11 @@ howto (void)
 static void
 get_options (int argc, char *argv [])
 {
-  extern Cell _argc, _argv;	/* made available in misc.c */
   char env_opt [0x400];		/* options from environment variable */
   int i, optc, flag;		/* count of all options */
   char *optv [100];		/* values of all options */
   char opt, *t, *val;
 
-  _argc = (Cell)argc;		/* pass arguments to Forth words */
-  _argv = (Cell)argv;		/* ARGC and ARGV in misc.c */
   /*
    * merge options from environment variable with those from command line:
    */
@@ -169,7 +168,6 @@ get_options (int argc, char *argv [])
 	}
       while (t);
     }
-  progname = argv [0];
   for (i = 1; i < argc; i++)
     optv [optc++] = argv [i];
 
@@ -250,7 +248,7 @@ get_options (int argc, char *argv [])
 
 
 /*****************************************************************************/
-/* Initialize: memory map, signals and other:				     */
+/* Initialize memory map:						     */
 /*****************************************************************************/
 
 struct lined accept_lined;
@@ -318,21 +316,95 @@ allocate (void *p, uCell size)
   init_accept_lined ();
 }
 
+
+/*****************************************************************************/
+/* Handle signals and fatal errors:					     */
+/*****************************************************************************/
+
+/* simple error handling for fatal errors */
+
+void
+fatal (char *msg, ...)
+{
+  char buf [128];
+  va_list p;
+
+  va_start (p, msg);
+  vsprintf (buf, msg, p);
+  fprintf (stderr, "\n%s: %s (fatal)\n", (char *)_argv [0], buf);
+  exit (2);
+}
+
+
+/* signal support */
+
+void (*dflt_sig_hdl [NSIG]) (int sig);
+CFA forth_sig_hdl [NSIG] = { NULL };
+
+static char *
+sigmsg (int sig)
+{
+  static char buf [25];
+  static char *msg [] =
+    {
+      "Hangup",			/* These strings are cited from */
+      "Interrupt",		/* Rochkind: Advanced UNIX programming */
+      "Quit",
+      "Illegal Instruction",
+      "Trace Trap",
+      "IOT instruction",
+      "EMT instruction",
+      "Floating point exception",
+      "Kill",
+      "Bus error",
+      "Segmentation Violation",
+      "Bad arg to system call",
+      "Broken pipe",
+      "Alarm clock",
+      "Terminate signal",
+      "User signal 1",
+      "User signal 2",
+    };
+
+  if ((unsigned)sig <= 17)
+    return msg [sig - 1];
+  sprintf (buf, "signal %d received", sig);
+  return buf;
+}
+
+static void
+graceful_exit (int sig)
+{
+  if ((unsigned)sig <= 17)
+    fprintf (stderr, "\n\n%s.\n", sigmsg (sig));
+  else
+    fprintf (stderr, "\n\nSignal %d received, terminated.\n", sig);
+  exit (1);
+}
+
 static void			/* Signal handler that leads to */
-abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
+throw_on_sig (int sig)		/* a throw. Gets installed for all signals */
 {				/* you can recover from in your system. */
   char *s;
 
-  Signal (sig, abort_on_sig);
+#ifdef EMX
+  signal (sig, SIG_ACK);	/* EMX: acknowledge signal */
+#else
+  signal (sig, throw_on_sig);	/* other systems: reinstall handler */
+#endif
   switch (sig)
     {
-    default:	s = sigmsg (sig);
+    default:
+      s = sigmsg (sig);
       throw (-2, s, strlen (s));
 #ifdef SIGSEGV
     case SIGSEGV: throw (THROW_INVALID_MEMORY);
 #endif
 #ifdef SIGBUS
     case SIGBUS: throw (THROW_ADDRESS_ALIGNMENT);
+#endif
+#ifdef SIGBREAK
+    case SIGBREAK:
 #endif
 #ifdef SIGINT
     case SIGINT: throw (THROW_USER_INTERRUPT);
@@ -341,6 +413,13 @@ abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
     case SIGFPE: throw (THROW_FLOATING_POINT);
 #endif
     }
+}
+
+static void
+forth_on_sig (int sig)
+{
+  signal (sig, dflt_sig_hdl [sig]);
+  run_forth (forth_sig_hdl [sig]);
 }
 
 #ifdef _POSIX_JOB_CONTROL
@@ -354,8 +433,8 @@ sigtstp_hdl (int sig)
 static void
 sigcont_hdl (int sig)
 {
-  Signal (SIGCONT, sigcont_hdl);
-  Signal (SIGTSTP, sigtstp_hdl);
+  signal (SIGCONT, sigcont_hdl);
+  signal (SIGTSTP, sigtstp_hdl);
   interactive_terminal ();
 }
 #endif
@@ -363,55 +442,82 @@ sigcont_hdl (int sig)
 static void
 install_signal_handlers (void)
 {
-  static short sigs_to_ignore [] = { SIGS_TO_IGNORE };
-  static short sigs_to_abort [] = { SIGS_TO_ABORT };
-  static short sigs_to_quit [] = { SIGS_TO_QUIT };
+  static Byte sigs_to_ignore [] = { SIGS_TO_IGNORE };
+  static Byte sigs_to_abort [] = { SIGS_TO_ABORT };
+  static Byte sigs_to_quit [] = { SIGS_TO_QUIT };
   int i;
+
+  for (i = 0; i < NSIG; i++)
+    dflt_sig_hdl [i] = SIG_DFL;
 
   for (i = 0; i < DIM (sigs_to_ignore); i++)
     if (sigs_to_ignore [i])
-      Signal (sigs_to_ignore [i], SIG_IGN);
+      dflt_sig_hdl [sigs_to_ignore [i]] = SIG_IGN;
+
   for (i = 0; i < DIM (sigs_to_abort); i++)
-    Signal (sigs_to_abort [i], abort_on_sig);
+    dflt_sig_hdl [sigs_to_abort [i]] = throw_on_sig;
+
   for (i = 0; i < DIM (sigs_to_quit); i++)
-    Signal (sigs_to_quit [i], graceful_exit);
+    dflt_sig_hdl [sigs_to_quit [i]] = graceful_exit;
+
 #ifdef _POSIX_JOB_CONTROL
-  Signal (SIGCONT, sigcont_hdl);
-  Signal (SIGTSTP, sigtstp_hdl);
+  dflt_sig_hdl [SIGCONT] = sigcont_hdl;
+  dflt_sig_hdl [SIGTSTP] = sigtstp_hdl;
 #endif
+
+  for (i = 0; i < NSIG; i++)
+    if (dflt_sig_hdl [i] != SIG_DFL)
+      signal (i, dflt_sig_hdl [i]);
+}
+
+CFA
+forth_signal (int sig, CFA xt)
+/*
+ * xt != NULL: install forth word as signal handler for signal
+ * xt == NULL: install pfe default signal handler for signal
+ */
+{
+  CFA old = forth_sig_hdl [sig];
+  if (xt)
+    {
+      forth_sig_hdl [sig] = xt;
+      signal (sig, forth_on_sig);
+    }
+  else
+    {
+      forth_sig_hdl [sig] = NULL;
+      signal (sig, dflt_sig_hdl [sig]);
+    }
+  return old;
 }
 
 
 /*****************************************************************************/
-/* Here the story begins						     */
+/* Here's main()							     */
 /*****************************************************************************/
 
 int
 main (int argc, char *argv [])
 {
+  _argc = argc;			/* pass arguments to Forth words */
+  _argv = argv;			/* ARGC and ARGV in misc.c */
+
+  if (setjmp (abort_dest) ||
+      setjmp (quit_dest))
+    fatal ("Error setting up");
+
   get_options (argc, argv);
   additional_initializations ();
   install_signal_handlers ();
-  if (isatty (0))
-    {
-      if (prepare_terminal ())
-	{
-	  interactive_terminal ();
-	  atexit (system_terminal);
-	  option.noterm = 0;
-	  option.stdio = 0;
-	}
-      else
-	{
-	  fputs ("[unknown terminal!]\n", stderr);
-	  option.noterm = 1;
-	  option.stdio = 0;
-	}
-    }
+  if (!isatty (0))
+    option.stdio = 1;
   else
     {
-      option.noterm = 1;
-      option.stdio = 1;
+      option.stdio = 0;
+      if (!prepare_terminal () && !option.quiet)
+	fputs ("[unknown terminal, assuming vt100]\n", stderr);
+      interactive_terminal ();
+      atexit (system_terminal);
     }
   if (!option.quiet)
     {
@@ -427,8 +533,8 @@ main (int argc, char *argv [])
   if (cols == 0) cols = option.cols;
   allocate ((char *)getmem ((size_t)option.total_size),
 	    option.total_size);
-  if (!initialize_system ())
-    fatal ("failed setting up");
+
+  initialize_system ();
 
   /* If a dictionary image was built and saved, quit now: */
   if (option.save_dict)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -222,10 +222,11 @@ void included (char *fn, int n);
 /* ABORT and exception handling ============================================ */
 
 extern jmp_buf abort_dest;
+extern jmp_buf quit_dest;
 void do_abort (void);
 
 int cAtch (CFA xt);		/* catch is a keyword in C++ */
-extern void (*throw) (int code, ...); /* accepts -2 addr cnt */
+void throw (int code, ...);	/* accepts -2 addr cnt */
 void abortq (char *fmt, ...);	/* accepts printf()-like parameters */
 
 code (question_comp);		/* in misc.c */
@@ -238,6 +239,6 @@ code (question_stack);
 void question_pairs (Cell n);
 void question_file_open (File *f);
 
-int initialize_system (void);
+void initialize_system (void);
 
 #endif

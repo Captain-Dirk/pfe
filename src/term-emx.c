@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -39,11 +39,11 @@
 Byte *
 rawkey_string [NO_OF_KEYS] =	/* what function keys send */
 {
-  "\200;", "\200<", "\200=", "\200>", "\200?",
-  "\200@", "\200A", "\200B", "\200C", "\200D",
-  "\200K", "\200M", "\200H", "\200P",
-  "\200G", "\200O", "\200Q", "\200I",
-  NULL,	   "\200S", NULL,    "\200R",
+  "\377;", "\377<", "\377=", "\377>", "\377?",
+  "\377@", "\377A", "\377B", "\377C", "\377D",
+  "\377K", "\377M", "\377H", "\377P",
+  "\377G", "\377O", "\377Q", "\377I",
+  NULL,	   "\377S", NULL,    "\377R",
   NULL,    NULL,    NULL,    NULL
 };
 
@@ -93,15 +93,14 @@ getch0 (void)
   return _read_kbd (0, 1, 0);
 }
 
-int				/* return 0x80 instead of DOS' 0 */
+int				/* return '\377' instead of DOS' '\0' */
 getch (void)			/* for function keys. */
 {
   int c = getch0 ();
-  return c == 0 ? 0x80 : c;
+  return c == 0 ? '\377' : c;
 }
 
-void _cputc (int c)		{ v_putc (c); }
-void cputc (char c)		{ v_putc (c); }
+void cputc (int c)		{ v_putc (c); }
 void cputs (char *s)		{ v_puts (s); }
 
 void gotoxy (int x, int y)	{ v_gotoxy (x, y); }

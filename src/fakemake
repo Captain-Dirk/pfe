@@ -5,50 +5,53 @@
 #	Provided by: mte@cirion.fi,
 #	Marko Teiste, Laivurinkatu 43 A 4, 00150 HELSINKI, Finland
 #
-#	Modified by Giorgio Richelli (giorgio@vnet.ibm.com)
-#	to (hopefully) handle nested ifdefs
+#	Modified to handle nested ifdefs
+#	Dirk Zoller, duz@roxi.rz.fht-mannheim.de, 28Feb94
 #
-cat Makefile |
-awk 'BEGIN {
-	if_def_level = 0
-	pass_this_line = 0
-	defs["NONE"] = 1
-	else_found = 0
-    }
-$1 == "ifdef" && defs[$2] == 1 {
-	if (if_def_level) if_def_level++
-	pass_this_line = 1
-    }
-$1 == "ifdef" && defs[$2] != 1 {
-	pass_this_line = 1
-	if_def_level++
-    }
-$1 == "endif" {
-	pass_this_line = 1
-	if (if_def_level) {
-	   if (!else_found) if_def_level --
-	   else else_found --
-	}
-    }
+awk '
+
+BEGIN {
+  level = -1
+  true [0] = +1
+  defs ["NONE"] = +0
+  output = +1
+}
+
+$2 == "=" {
+  defs [$1] = $3
+}
+
+$1 == "ifdef" {
+  output = 0
+  true [++level] = length (defs [$2]) > +0
+}
+
+$1 == "ifndef" {
+  output = 0
+  true [++level] = length (defs [$2]) == +0
+}
+
 $1 == "else" {
-	pass_this_line = 1
-	if (if_def_level) {
-	    else_found++
-	    if_def_level --
-	} else {
-	    if_def_level++
-	}
-    }
-$2 == "=" && $3 == 1 {
-	defs[$1] = 1
-    }
-    {
-	if (!pass_this_line && !if_def_level) {
-	    print $0
-	}
-	pass_this_line=0
-    }
-' >fakemakefile
+  output = +0
+  true [level] = !true [level]
+}
+
+$1 == "endif" {
+  output = +0
+  --level
+}
+
+{
+  for (i = +0; i <= level; i++) {
+    output = output && true [i]
+  }
+  if (output) {
+    print $0
+  }
+  output = +1
+}
+
+' < makefile > fakemakefile
 
 make -f fakemakefile "$@"
-#rm fakemakefile
+rm fakemakefile

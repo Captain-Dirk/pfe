@@ -131,18 +131,17 @@ them. Other systems may be true compilers generating machine code.
 \fBpfe\fR is not such a true compiler.
 
 .SS The Outer Interpreter
-Any input to a Forth system -- wether from keyboard or from a file -- is
-processed by the outer interpreter. This interpreter does nothing else
-but reading space-seprarated tokens, distinguishing between numbers and
+Any input to a Forth system -- wether from keyboard or from a file --
+is processed by the outer interpreter. This interpreter does nothing
+but reading space-separated tokens, distinguishing between numbers and
 words, putting numbers on the stack and executing words. The executed
 words do the processing on the numbers.
 
 .SS The Compiler
 When forming a new word by putting together the actions of existing
-words, the Forth system is said to be "compiling". While recently there
-are true compilers for Forth available, a traditional Forth system does
-nothing else but noting the addresses of all words to be executed in a
-list.
+words, the Forth system is said to be "compiling". While recently
+there are true compilers for Forth available, a traditional Forth
+system just notes the addresses of all words to be executed in a list.
 
 Additionally the compiler can handle all sorts of control structures to
 make decisions and to loop in a convenient way.
@@ -218,6 +217,28 @@ job control.
 These keys might have been changed at compile time. Check your
 installation if they don't work as described.
 
+.SS Handling signals
+\fBpfe\fR tries to catch all signals your system generates and a
+program can reasonably recover from. The default action for most
+signals is to \fITHROW\fR an exception you can \fICATCH\fR. (Others
+lead to a graceful exit including resetting the terminal so you can
+continue using it.)
+
+Additionally you can handle all signals with Forth words: Given a
+forth word's execution token (xt) use the word \fISIGNAL\fR to install
+the word as handler to an arbitrary signal:
+
+    : PEEP ." PEEP" 7 EMIT CR ;
+    ' PEEP SIGINT SIGNAL
+
+Now pressing ^U (default interrupt character inside \fBpfe\fR)
+executes PEEP. Another ^U executes the default action of SIGINT again
+(i.e. -28 THROW). Use
+
+    0 SIGINT SIGNAL
+
+to reset the state of SIGINT to \fBpfe\fR's default.
+
 .SS Terminal Facilities Available
 \fBpfe\fR tries to retrieve the neccessary informations to control the
 terminal using calls to the termcap library. If this fails a message
@@ -289,22 +310,22 @@ F1	"k1"	256	K1
 \...	...	...	...
 F9	"k9"	264	K9
 F10	"k0"	265	K10
-arrow left	"kl"	272	
-arrow right	"kr"	273	
-arrow up	"ku"	274	
-arrow down	"kd"	275	
-home	"kh"	276	
-home down	"kH"	277	
-next page	"kN"	278	
-previous page	"kP"	279	
-backspace	"kb"	290	
-delete character	"kD"	281	
-exit insert mode	"kM"	282	
-insert character	"kI"	283	
-insert line	"kA"	284	
-clear to end of line	"kE"	285	
-delete line	"kL"	286	
-clear screen	"kC"	287	
+arrow left	"kl"	266	
+arrow right	"kr"	267	
+arrow up	"ku"	268	
+arrow down	"kd"	269	
+home	"kh"	270	
+home down	"kH"	271	
+next page	"kN"	272	
+previous page	"kP"	273	
+backspace	"kb"	274	
+delete character	"kD"	275	
+exit insert mode	"kM"	276	
+insert character	"kI"	277	
+insert line	"kA"	278	
+clear to end of line	"kE"	279	
+delete line	"kL"	280	
+clear screen	"kC"	281	
 .TE
 
 Usually those function keys send strings starting with the escape
@@ -364,9 +385,25 @@ in an xterm, check your \fI.Xmodmap\fR too.
 
 \fBpfe\fR includes ~/.pferc at startup.
 
+.SH ENVIRONMENT VARIABLES
+
+\fBpfe\fR looks for the following environment variables:
+.IP "\fBPFEOPTIONS\fR"
+processed like command line options but before the command line
+options. You can store your favourite settings there and still
+override them on the command line.
+.IP "\fBPFEINCLUDE\fR"
+list of directories (according to the syntax of the PATH variable)
+where pfe looks for block files (\fIUSING\fR) and for files to include
+(\fIINCLUDE\fR, \fIINCLUDED\fR).
+
 .SH BUGS
 Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR, e.g. the
-text editor. Those, I didn't notice yet.
+text editor.
+
+Doesn't recognize cursor keys when running in an xterm.
+
+Those I didn't notice yet and those I plan to fix really soon.
 
 .SH AUTHOR
 \fBpfe\fR was written 1993-1994 by Dirk Uwe Zoller, Mannheim, Germany.

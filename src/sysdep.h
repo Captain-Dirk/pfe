@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -65,10 +65,11 @@
  *			allows you to catch SIGKILL). The program tries to
  *			do a graceful_exit() on arrival.
  *
+ * NSIG			number of signals your system has,
+ *			if not defined in <signal.h>, define it here!
+ *
  * These constants CAN be given according to your system's capabilities:
  *
- * LACKS_TERMIOS	define if your system has no `tcsetattr()'
- * LACKS_TERMCAP	define if your system has no <termcap.h>
  * LACKS_ATEXIT		some older system don't have atexit, try to emulate it
  * LACKS_RENAME		compile in emulation for "safe" rename()
  * LACKS_AH_TRIG	define if you don't have atanh, acosh and asinh
@@ -79,7 +80,8 @@
  * LACKS_STRERROR	define this if you don't have strerror()
  * LACKS_USLEEP		define this if you don't have usleep() in unistd.h
  * USE_SIGACTION	define this if your system knows sigaction()
- *
+ * ISO_CHARSET		define if your machine has ISO 8895-1 character
+ *			set (most workstations have?)
  *
  * Global register variables when using GCC:
  *
@@ -118,6 +120,8 @@
 			SIGALRM, SIGCHLD
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGUNUSED, SIGPIPE, \
 			SIGTERM, SIGSTKFLT
+
+#define ISO_CHARSET
 
 /* ================ */
 /* Dynload macros   */
@@ -174,12 +178,11 @@ typedef struct
 #define SFLOAT_ALIGN	4
 
 #define SIGS_TO_IGNORE	0
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
-			SIGALRM
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGEMT, SIGFPE, SIGBUS, SIGSEGV, \
+			SIGSYS, SIGUSR1, SIGUSR2, SIGALRM, SIGBREAK
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM
 
 #define LACKS_USLEEP
-#define LACKS_TERMIOS
 #define LACKS_AH_TRIG
 
 #include <io.h>
@@ -197,7 +200,7 @@ typedef struct
 #define DFLOAT_ALIGN	4
 #define SFLOAT_ALIGN	4
 
-#define SIGS_TO_IGNORE	SIGTRAP, SIGTSTP, SIGCHLD, SIGTTIN, SIGTTOU, \
+#define SIGS_TO_IGNORE	SIGTRAP, SIGCHLD, SIGTTIN, SIGTTOU, \
 			SIGMSG, SIGWINCH, SIGPWR
 #define SIGS_TO_ABORT	SIGINT, SIGILL, SIGEMT, SIGFPE, SIGBUS, SIGSEGV, \
 			SIGSYS, SIGALRM, SIGXFSZ, SIGUSR1, SIGUSR2, \
@@ -205,7 +208,8 @@ typedef struct
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGXCPU, SIGDANGER
 
-#define LACKS_TERMCAP
+#define ISO_CHARSET
+
 extern int errno;
 
 /* ========================================================================= */
@@ -221,7 +225,7 @@ extern int errno;
 #define DFLOAT_ALIGN	8
 #define SFLOAT_ALIGN	4
 
-#define SIGS_TO_IGNORE	_SIGTRAP, _SIGTSTP, _SIGCHLD, _SIGTTIN, _SIGTTOU
+#define SIGS_TO_IGNORE	_SIGTRAP, _SIGCHLD, _SIGTTIN, _SIGTTOU
 #define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, _SIGBUS, SIGSEGV, \
 			_SIGSYS, _SIGALRM, _SIGUSR1, _SIGUSR2
 #define SIGS_TO_QUIT	_SIGHUP, _SIGQUIT, SIGABRT, _SIGPIPE, SIGTERM
@@ -229,9 +233,9 @@ extern int errno;
 #define _INCLUDE_XOPEN_SOURCE
 #define _INCLUDE_HPUX_SOURCE
 
-#define LACKS_TERMCAP
 #define LACKS_AH_TRIG
 #define LACKS_USLEEP
+#define ISO_CHARSET
 
 #if defined (GLOBREG) && defined (__GNUC__)
 /* unfortunately, though it has enough registers, for some reason declaring
@@ -279,7 +283,6 @@ extern int errno;
 
 #define _XOPEN_SOURCE
 
-#define LACKS_TERMCAP
 #define LACKS_MALLOC
 
 /* ========================================================================= */
@@ -303,6 +306,7 @@ extern int errno;
 
 #define unix
 #define LACKS_USLEEP
+#define ISO_CHARSET
 
 /* ========================================================================= */
 #elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
@@ -323,7 +327,7 @@ extern int errno;
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGPWR
 
-#define LACKS_TERMCAP
+#define ISO_CHARSET
 
 /* ========================================================================= */
 #elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */
@@ -344,13 +348,12 @@ extern int errno;
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGPWR
 
-#define LACKS_TERMIOS
-#define LACKS_TERMCAP
 #define LACKS_ATEXIT
 #define LACKS_RENAME
 #define LACKS_AH_TRIG
 #define LACKS_MEMMOVE
 #define LACKS_STRERROR
+#define ISO_CHARSET
 
 #define remove unlink
 
@@ -376,8 +379,8 @@ typedef unsigned long fpos_t;
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGPWR
 
-#define LACKS_TERMCAP
 #define LACKS_USLEEP
+#define ISO_CHARSET
 
 #define remove unlink
 
@@ -418,9 +421,8 @@ typedef unsigned long fpos_t;
 #define LACKS_RENAME
 #define LACKS_ATEXIT
 #define LACKS_AH_TRIG
-#define LACKS_TERMIOS
-#define LACKS_TERMCAP
 #define LACKS_MEMMOVE
+#define ISO_CHARSET
 
 /* ========================================================================= */
 #elif defined (ALPHA_OSF1) /*provided by HOOFT@EMBL-Heidelberg.DE, Rob Hooft */
@@ -441,7 +443,6 @@ typedef unsigned long fpos_t;
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, \
 			SIGTERM 
 
-#define LACKS_TERMCAP
 #define _POSIX_JOB_CONTROL
 
 /* ========================================================================= */

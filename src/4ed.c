@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -29,6 +29,8 @@
  * (duz 28May93)
  */
 
+#include "sysdep.h"
+
 #include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
@@ -38,8 +40,6 @@
 #include <signal.h>
 #include <unistd.h>		/* alarm() */
 
-#include "sysdep.h"
-#include "syserr.h"
 #include "term.h"
 #include "lined.h"
 #include "forth.h"
@@ -944,7 +944,7 @@ static int sub_help_len;
 static void
 show_sub_help (int sig)
 {
-  Signal (SIGALRM, SIG_IGN);
+  signal (SIGALRM, SIG_IGN);
   show_bottom_help (sub_help_len, sub_help);
   setcursor (row, col);
 }
@@ -957,12 +957,12 @@ submenu (char key, int n, struct helpline *h)
     {
       sub_help_len = n;
       sub_help = h;
-      Signal (SIGALRM, show_sub_help);
+      signal (SIGALRM, show_sub_help);
       alarm (1);
     }
   else
     {
-      Signal (SIGALRM, SIG_IGN);
+      signal (SIGALRM, SIG_IGN);
       show_bottom_help (DIM (primary_help), primary_help);
     }
   setcursor (row, col);
@@ -1314,8 +1314,8 @@ sigtstp_hdl (int sig)
 static void
 sigcont_hdl (int sig)
 {
-  Signal (SIGCONT, sigcont_hdl);
-  Signal (SIGTSTP, sigtstp_hdl);
+  signal (SIGCONT, sigcont_hdl);
+  signal (SIGTSTP, sigtstp_hdl);
   interactive_terminal ();
   set_interrupt_key (0);
   longjmp (after_stop, 1);
@@ -1329,7 +1329,7 @@ static void (*saved_sigwinch_hdl)(int);
 static void
 sigwinch_hdl (int sig)
 {
-  Signal (sig, sigwinch_hdl);
+  signal (sig, sigwinch_hdl);
   show_all ();
 }
 #endif
@@ -1358,12 +1358,12 @@ edit (int n, int r, int c)
   row = r;
   col = c;
 #ifdef _POSIX_JOB_CONTROL
-  saved_sigtstp_hdl = Signal (SIGTSTP, sigtstp_hdl);
-  saved_sigcont_hdl = Signal (SIGCONT, sigcont_hdl);
+  saved_sigtstp_hdl = signal (SIGTSTP, sigtstp_hdl);
+  saved_sigcont_hdl = signal (SIGCONT, sigcont_hdl);
   setjmp (after_stop);
 #endif
 #ifdef SIGWINCH
-  saved_sigwinch_hdl = Signal (SIGWINCH, sigwinch_hdl);
+  saved_sigwinch_hdl = signal (SIGWINCH, sigwinch_hdl);
 #endif
   displayed_help = NULL;
   show_all ();
@@ -1382,10 +1382,10 @@ edit (int n, int r, int c)
   free_bufs ();
   set_interrupt_key (intkey);
 #ifdef _POSIX_JOB_CONTROL
-  Signal (SIGTSTP, saved_sigtstp_hdl);
-  Signal (SIGCONT, saved_sigcont_hdl);
+  signal (SIGTSTP, saved_sigtstp_hdl);
+  signal (SIGCONT, saved_sigcont_hdl);
 #endif
 #ifdef SIGWINCH
-  Signal (SIGWINCH, saved_sigwinch_hdl);
+  signal (SIGWINCH, saved_sigwinch_hdl);
 #endif
 }

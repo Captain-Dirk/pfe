@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -35,24 +35,117 @@
  * (duz 24Feb94)
  */
 
+
+/******************************************************************************
+ *
+ * CONFIGURATION
+ *
+ * With regard to the line characteristics there seem to be at least
+ * two kinds of unices:
+ *
+ *    - old systems using ioctl(), having <sys/termio.h>
+ *	--> #define USE_TERMIOS to 0
+ *    - newer System V systems using tc?etattr(), having <termios.h>
+ *	--> #define USE_TERMIOS to 1
+ *
+ * Also there are two flavours of unices with regard to the terminal support:
+ *
+ *    - old systems having a termcap library
+ *	--> #define USE_CURSES to 0
+ *    - newer systems having a curses library emulating the termcap stuff
+ *	--> #define USE_CURSES to 1
+ *
+ *****************************************************************************/
+
+#if   defined (LINUX)
+#  define USE_TERMIOS	1
+#  define USE_CURSES	0
+
+#elif defined (AIX3)
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+
+#elif defined (HPUX)
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+#  define _INCLUDE_XOPEN_SOURCE
+#  define _INCLUDE_HPUX_SOURCE
+
+#elif defined (APOLLO)
+#  define USE_TERMIOS	0
+#  define USE_CURSES	1
+#  define _XOPEN_SOURCE
+
+#elif defined (ULTRIX)
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+#  define unix
+
+				/* the following are adapted from */
+				/* (once working) ports done by: */
+
+#elif defined (IRIX)		/* spc@pineal.math.fau.edu */
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+
+#elif defined (SYSVR2)		/* mte@cirion.fi, Marko Teiste */
+#  define USE_TERMIOS	0
+#  define USE_CURSES	1
+
+#elif defined (XNX386)		/* mte@cirion.fi, Marko Teiste */
+#  define USE_TERMIOS	0
+#  define USE_CURSES	1
+
+#elif defined (ESIX386)		/* Lennart Benschop */
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+
+#elif defined (ALPHA_OSF1)	/* Rob Hooft */
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+
+#else				/* seems to be most common: */
+#  define USE_TERMIOS	1
+#  define USE_CURSES	1
+
+#endif
+
+#define	INTR_KEY	''	/* which key should send a SIGINT */
+#define	QUIT_KEY	''	/* which key should send a SIGQUIT */
+#define	SUSP_KEY	''	/* which key should send a SIGTSTP */
+
+#define _POSIX_C_SOURCE	1
+#define _INCLUDE_POSIX_SOURCE
+
+/*****************************************************************************/
+/* END OF CONFIGURATION							     */
+/*****************************************************************************/
+
+
+#include <stdio.h>		/* putchar() */
 #include <stdlib.h>		/* getenv() */
+#include <unistd.h>		/* isatty(), read() and others */
 #include <sys/errno.h>		/* EINTR */
+#include <sys/ioctl.h>		/* TIOCGWINSZ and ioctl() */
 
-#include "sysdep.h"		/* constants defining what's available */
-#include "const.h"		/* INTR_KEY etc. */
-#include "macros.h"		/* DIM */
-#include "support.h"		/* outf() */
-#include "term.h"		/* what's all is about */
+#include "term.h"		/* what's it all about */
 
-/* exported variables */
-Byte *rawkey_string [NO_OF_KEYS]; /* what function keys send */
+
+/*
+ * exported variables
+ */
+
+unsigned char *rawkey_string [NO_OF_KEYS]; /* what function keys send */
 
 /*****************************************************************************/
 /* Initialization for usage of screen package.				     */
 /*****************************************************************************/
 
+#define DIM(X)	(sizeof(X)/sizeof*(X))
+
 /*
- * All this stuff isn't neccessary or very easy on non unix-like machines.
+ * All this stuff isn't neccessary or very easy on non unix-like machines
+ * where there are direct console i/o functions available. See term-emx.c.
  * It implements the three required functions:
  *
  *	- prepare_terminal()		called once at startup
@@ -63,15 +156,33 @@ Byte *rawkey_string [NO_OF_KEYS]; /* what function keys send */
  * UNIX employs a database file called termcap or (in newer versions)
  * terminfo, where informations on the actually used terminal are stored.
  * Before we begin we must get these informations out of that data base.
- * Fortunately the newer terminfo/curses libraries emulate enough of
+ * Fortunately the newer curses/terminfo libraries emulate enough of
  * the termcap method that I could mostly ignore the difference.
  */
 
-#if defined (LACKS_TERMCAP) || defined (ULTRIX)
-#include "termcap.h"		/* our private replacement version */
+#if USE_CURSES || defined (ULTRIX)
+  /* Systems emulating the termcap functions in the curses library
+   * usually haven't declared them in a file <termcap.h>,
+   * so here are these declarations: */
+
+# ifdef _CPLUSPLUS_
+  extern "C" {
+# endif
+
+  int tgetent (char *, char *);
+  int tgetnum (char *);
+  int tgetflag (char *);
+  char *tgetstr (char *, char **);
+  int tputs (char *, int, int (*)(int));
+  char *tgoto (char *, int, int);
+
+# ifdef _CPLUSPLUS_
+}
+# endif
 #else
-#include <termcap.h>
+# include <termcap.h>
 #endif
+
 
 enum				/* These constants serve as indices */
 {				/* to the vectors below. Same order! */
@@ -82,8 +193,16 @@ enum				/* These constants serve as indices */
   sf, sr,			/* I use the same codes as indices here */
   so, se,			/* to refer to the features. */
   md, mr, mb, me,		/* This is meaningless outside this file. */
-  us, ue,
-  vb
+  us, ue
+};
+enum
+{
+  k1, k2, k3, k4, k5,		/* indices to rawkey strings */
+  k6, k7, k8, k9, k0,
+  kl, kr, ku, kd,
+  kh, kH, kN, kP,
+  kb, kD, kM, kI,
+  kA, kE, kL, kC
 };
 
 static char			/* Strings to query the termcap data base, */
@@ -96,10 +215,70 @@ tcctlcode [][3] =		/* control strings same oder as enum above! */
   "sf", "sr",
   "so", "se",
   "md", "mr", "mb", "me",
-  "us", "ue",
-  "vb"
+  "us", "ue"
 },
 *control_string [DIM (tcctlcode)]; /* results are stored here */
+
+static char
+*vt100ctl [] =			/* in case termcap doesn't work... */
+{				/* hardcoded vt100 sequences: */
+  "\033[%i%d;%dH",		/* cm - cursor move */
+  "\033[H",			/* ho - home position */
+  "\b",				/* bc - like le */
+  "\b",				/* le - cursor left */
+  "\033[C",			/* nd - right one column */
+  "\033[A",			/* up - up one column */
+  "^J",				/* dO - down one column */
+  "\033[;H\033[2J",		/* cl - clear screen and home */
+  "\033[J",			/* cd - clear down */
+  "\033[K",			/* ce - clear to end of line */
+  "\a",				/* bl - bell */
+  "\033[P",			/* dc - delete character in line */
+  "\033[M",			/* dl - delete line from screen */
+  "\033D",			/* sf - scroll screen up */
+  "\033M",			/* sr - scroll screen down */
+  "\033[7m",			/* so - enter standout mode */
+  "\033[m",			/* se - leave standout mode */
+  "\033[1m",			/* md - enter double bright mode */
+  "\033[7m",			/* mr - enter reverse video mode */
+  "\033[5m",			/* mb - enter blinking mode */
+  "\033[m",			/* me - turn off all appearance modes */
+  "\033[4m",			/* us - turn on underline mode */
+  "\033[m",			/* ue - turn off underline mode */
+},
+*vt100key [] =			/* vt100 and xterm keys */
+{
+  "\033OP",			/* k1 - function keys 1 - 4 from vt100 */
+  "\033OQ",			/* k2 */
+  "\033OR",			/* k3 */
+  "\033OS",			/* k4 */
+  "\033[15~",			/* k5 - function keys 5 - 10 from xterm */
+  "\033[17~",			/* k6 */
+  "\033[18~",			/* k7 */
+  "\033[19~",			/* k8 */
+  "\033[20~",			/* k9 */
+  "\033[21~",			/* k0 */
+
+  "\033OD",			/* kl - arrow left */
+  "\033OC",			/* kr - arrow right */
+  "\033OA",			/* ku - arrow up */
+  "\033OB",			/* kd - arrow down */
+
+  "\033[1~",			/* kh - home key */
+  "\033[4~",			/* kH - home down key (end key) */
+  "\033[6~",			/* kN - next page */
+  "\033[5~",			/* kP - previous page */
+
+  "\b",				/* kb - backspace key */
+  "\033[3~",			/* kD - delete character key */
+  NULL,				/* kM - exit insert mode key */
+  "\033[2~",			/* kI - insert character key */
+
+  NULL,				/* kA - insert line key */
+  NULL,				/* kE - clear end of line key */
+  NULL,				/* kL - delete line key */
+  NULL				/* kC - clear screen key */
+};
 
 static char
 tckeycode [NO_OF_KEYS][3] =	/* Strings to query the termcap data base, */
@@ -109,7 +288,7 @@ tckeycode [NO_OF_KEYS][3] =	/* Strings to query the termcap data base, */
   "kl", "kr", "ku", "kd",	/* result is just what has to be exported */
   "kh", "kH", "kN", "kP",	/* via variable rawkey_string */
   "kb", "kD", "kM", "kI",
-  "kA", "kE", "kL", "kC",
+  "kA", "kE", "kL", "kC"
 };
 
 static int
@@ -122,19 +301,21 @@ query_termcap (void)
   int i;
   char	*ttype = getenv ("TERM"),
 	*tcbuf,			/* for tgetstr() */
-	*tctop;
+	*tctop, *p;
 
-#ifndef LACKS_TERMCAP		/* real termcap needs a little more */
-  char tcent [2048], *pc;	/* preliminary voodoo */
-
+#if !USE_CURSES || defined (ULTRIX)
+  char tcent [2048], *pc;	/* real termcap needs a little more */
+				/* preliminary voodoo */
   if (ttype == NULL || tgetent (tcent, ttype) <= 0)
     return 0;
   tctop = tcbuf = (char *)malloc (strlen (tcent));
+# if !defined (ULTRIX)
   pc = tgetstr ("pc", &tctop);
   if (pc != NULL)
     PC = *pc, tctop = tcbuf;
   else
     PC = 0;
+# endif
 #else				/* curses' termcap emulation doesn't truely */
 				/* emulate all that voodoo */
   if (ttype == NULL || tgetent (NULL, ttype) <= 0)
@@ -144,26 +325,30 @@ query_termcap (void)
 
   rows = tgetnum ("li");
   cols = tgetnum ("co");
-  /* read all termcap strings we need: */
+
+  /* Read all termcap strings we need, */
+  /* assume vt100 where termcap has nothing: */
   for (i = 0; i < DIM (tcctlcode); i++)
-    control_string [i] = tgetstr (tcctlcode [i], &tctop);
+    {
+      p = tgetstr (tcctlcode [i], &tctop);
+      control_string [i] = p ? p : vt100ctl [i];
+    }
   for (i = 0; i < NO_OF_KEYS; i++)
-    rawkey_string [i] = (Byte *)tgetstr (tckeycode [i], &tctop);
+    {
+      p = tgetstr (tckeycode [i], &tctop);
+      rawkey_string [i] = (unsigned char *)(p ? p : vt100key [i]);
+    }
+#if !USE_CURSES
   /* these are defined inside the termcap-library for use by tgoto(): */
   BC = control_string [bc];
   UP = control_string [up];
-
-  /* don't remap the backspace key if it sends backspace: */
-#define kb (EKEY_kb - EKEY_k1)
-  if (rawkey_string [kb] && strcmp ((char *)rawkey_string [kb], "\b") == 0)
-    rawkey_string [kb] = NULL;
-#undef kb
+#endif
 
   return 1;
 }
 
 void
-show_control_strings (void)
+show_control_strings (int (*outf) (char *fmt, ...))
 /* for your information why screen manipulation doesn't work :-) */
 {
   int i;
@@ -181,13 +366,13 @@ show_control_strings (void)
 }
 
 void
-show_rawkey_strings (void)
+show_rawkey_strings (int (*outf) (char *fmt, ...))
 /* for your information why function keys don't work :-) */
 {
   int i;
-  Byte *p;
+  unsigned char *p;
 
-  for (i = 0; i < NO_OF_KEYS; i++)
+  for (i = 0; i < DIM (tckeycode); i++)
     {
       outf ("\n\"%s\"=", tckeycode [i]);
       if ((p = rawkey_string [i]))
@@ -202,47 +387,41 @@ show_rawkey_strings (void)
 /*
  * The second problem is that console i/o is done via the file system.
  * It takes a little hacking to get an interactive flavour from this
- * arrangement. The kind of hacking changes rapidly while Unix evolves.
+ * arrangement. The kind of hacking changes while Unix evolves.
  * The hacking is addressed at two instances:
  *    - UNIX file system. fcntl() calls on the standard input are used
  *	to prevent it from waiting for a pressed key when we only want
  *	to detect if a key is pressed.
  *    - terminal device driver. It must be configured to pass keys
  *	immediately instead of assembling it to lines, to pass through
- *	all keys and not interpret some of them or at least interpret
- *	those keys we need in a way we want... The means to do this
- *	vary from ioctl() through tc?etattr using confusingly similar
- *	but different parameters in variing structures... Ah forget it!
+ *	all keys and not interpret some of them or interpret those keys
+ *	we need in a way we want.
  * All what's changed must be carefully restored on exit otherwise
  * the terminal won't work any more.
  */
 
 #include <fcntl.h>		/* fcntl() */
-#include <sys/ioctl.h>		/* ioctl() at least for TIOCGWINSZ */
 
-#if defined (LACKS_TERMIOS)
+#if USE_TERMIOS
 
-#include <sys/termio.h>
+#  include <termios.h>
 
-typedef struct termio tmode;
-#define set_tmode(F,M) ioctl (F, TCSETAW, M)
-#define get_tmode(F,M) ioctl (F, TCGETA, M)
-
-#define	VINTR	0
-#define	VQUIT	1
-#define	VMIN	4
-#define	VTIME	5
-#define	VSUSP	3		/* I assume in old systems these are */
-#define VSTART	3		/* not available. */
-#define VSTOP	3		/* Using 3 does no harm (means kill) */
+   typedef struct termios tmode;
+#  define set_tmode(F,M) tcsetattr (F, TCSAFLUSH, M)
+#  define get_tmode(F,M) tcgetattr (F, M)
 
 #else
 
-#include <termios.h>
+#  include <sys/termio.h>
 
-typedef struct termios tmode;
-#define set_tmode(F,M) tcsetattr (F, TCSAFLUSH, M)
-#define get_tmode(F,M) tcgetattr (F, M)
+   typedef struct termio tmode;
+#  define set_tmode(F,M) ioctl (F, TCSETAW, M)
+#  define get_tmode(F,M) ioctl (F, TCGETA, M)
+
+#  define VINTR	0
+#  define VQUIT	1
+#  define VMIN	4
+#  define VTIME	5
 
 #endif
 
@@ -316,9 +495,11 @@ interactive_terminal (void)
   t.c_cc [VTIME] = 0;
   t.c_cc [VINTR] = INTR_KEY;
   t.c_cc [VQUIT] = QUIT_KEY;
+#if USE_TERMIOS
   t.c_cc [VSUSP] = SUSP_KEY;
   t.c_cc [VSTART] = '\xFF';
   t.c_cc [VSTOP] = '\xFF';
+#endif
   set_tmode (0, &t);
   no_waitchar (0);
 }
@@ -338,7 +519,6 @@ system_terminal (void)		/* as it was before */
 #ifdef TIOCGWINSZ		/* handle change of win size if available */
 
 #include <signal.h>		/* SIGWINCH */
-#include "syserr.h"		/* Signal() */
 
 static void
 winchg_hdl (int sig)
@@ -347,7 +527,7 @@ winchg_hdl (int sig)
 
   if (ioctl (1, TIOCGWINSZ, (char *)&size) >= 0)
     {
-      Signal (sig, winchg_hdl);
+      signal (sig, winchg_hdl);
       rows = size.ws_row;
       cols = size.ws_col;
       xmax = size.ws_xpixel;
@@ -361,13 +541,10 @@ winchg_hdl (int sig)
 
 #endif
 
-int				/* prepares usage of all other functions. */
-prepare_terminal (void)		/* call only once at startup */
+int				/* Prepares usage of all other functions. */
+prepare_terminal (void)		/* Call only once at startup. */
 {
-  int fd;
-
-  if (!isatty (0))		/* no terminal? */
-    return 0;
+  int fd, result;
 
   /* save state before all changes */
   for (fd = 0; fd < 3; fd++)
@@ -375,15 +552,21 @@ prepare_terminal (void)		/* call only once at startup */
   get_tmode (0, &system_tmode);
 
   /* initialize termcap-stuff */
-  if (!query_termcap ())
-    return 0;
-#ifndef LACKS_TERMCAP
+#if !USE_CURSES
   ospeed = system_tmode.c_cflag & CBAUD;
 #endif
-
+  if (!query_termcap ())
+    {
+      /* completely assume vt100 */
+      memcpy (rawkey_string,  vt100key, sizeof rawkey_string);
+      memcpy (control_string, vt100ctl, sizeof control_string);
+      result = 0;
+    }
+  else
+    result = 1;
   /* install signal handler to detect change of window size: */
   winchg_hdl (SIGWINCH);
-  return 1;
+  return result;
 }
 
 
@@ -403,7 +586,7 @@ prepare_terminal (void)		/* call only once at startup */
 				/* encodes 'no character available' */
 
 static unsigned short		/* the next character when read by */
-	nxch = NOCH;		/* keypressed () */
+	nxch = NOCH;		/* keypressed() */
 
 static int
 nextch (void)
@@ -439,6 +622,7 @@ keypressed (void)
 {
   unsigned char c;		/* place to read the character */
 
+  fflush (stdout);
   if (nxch != NOCH)
     return 1;			/* char from previos keypressed() */
   if (read (0, &c, 1) != 1)
@@ -452,6 +636,7 @@ getch (void)
 {
   int c;
 
+  fflush (stdout);		/* make sure screen is up to date */
   do c = nextch ();
   while (c == -1 && errno == EINTR);
   return c;
@@ -476,49 +661,41 @@ ct_puts (int code, int n)	/* issue termcap string to terminal */
   if (!control_string [code])	/* no harm if feature not available */
     return;
   tputs (control_string [code], n, ct_putc);
-  fflush (stdout);
 }
 
 void				/* output character and */
-_cputc (int c)			/* trace the cursor position */
+cputc (int c)			/* trace the cursor position */
 {
   putchar (c);
   switch (c)
     {
-    case '\a':
+    case '\a':			/* bell, no change of cursor position */
       break;
-    case '\b':
+    case '\b':			/* backspace, move cursor left */
       if (col > 0)
 	col--;
       break;
-    case '\r':
+    case '\r':			/* carriage return, ->column 0 */
       col = 0;
       break;
-    default:
-      if (col < cols - 1)
+    default:			/* ordinary character: */
+      if (col < cols - 1)	/* at right edge of screen? */
 	{
-	  col++;
+	  col++;		/* no: increment column */
 	  break;
-	}
-    case '\n':
+	}			/* yes: like line feed */
+    case '\n':			/* line feed */
       col = 0;
-      if (row < rows - 1)
-	row++;
-    }
-}
-
-void				/* same as above, but make sure */
-cputc (char c)			/* the character is written immediately */
-{
-  _cputc (c);
-  fflush (stdout);
+      if (row < rows - 1)	/* if not at bottom of screen: */
+	row++;			/* increment row */
+    }				/* otherwise terminal is supposed to scroll */
 }
 
 void
 cputs (char *s)
 {
   while (*s)
-    _cputc (*s++);
+    cputc (*s++);
   fflush (stdout);
 }
 
@@ -528,7 +705,6 @@ gotoxy (int x, int y)
   col = x;
   row = y;
   tputs (tgoto (control_string [cm], x, y), 1, ct_putc);
-  fflush (stdout);
 }
 
 void

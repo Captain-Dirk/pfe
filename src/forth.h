@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -69,6 +69,9 @@ ext_reg_rp CFA **	rp the_reg_rp; /* the return stack pointer */
 ext_reg_lp Cell *	lp the_reg_lp; /* pointer to local variables */
 ext_reg_fp double *	fp the_reg_fp; /* the floating point stack pointer */
 
+extern int _argc;		/* exported command line options */
+extern char **_argv;
+
 extern struct sysvar sys;	/* all other FORTH variables */
 
 extern struct options		/* this aggregate communicates command line */
@@ -81,7 +84,6 @@ extern struct options		/* this aggregate communicates command line */
 		quiet:1,	/* no messages */
 		verbose:1,	/* more messages */
 		stdio:1,	/* standard input isn't-tty: work as filter */
-		noterm:1,	/* controlled by an unknown terminal */
 		debug:1;	/* enable a few more outputs */
 	int	cols, rows;	/* size of screen */
 	uCell	total_size;
@@ -113,5 +115,7 @@ code (dot_memory);
 
 void additional_initializations (void);
 
+void fatal (char *msg, ...);
+CFA forth_signal (int sig, CFA xt);
 
 #endif

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,17 +30,15 @@
  */
 
 #include "sysdep.h"
-#include "syserr.h"
-#include "term.h"
-#include "lined.h"
+
+#include <string.h>
+#include <ctype.h>
 
 #include "forth.h"
 #include "support.h"
 #include "compiler.h"
-#include "dblsub.h"
-
-#include <string.h>
-#include <ctype.h>
+#include "term.h"
+#include "lined.h"
 
 
 /*
@@ -467,6 +465,10 @@ load_words (struct words *wl, Wordl *wid)
 	  h->cfa = sysvar_runtime;
 	  COMMA (w->ptr);
 	  break;
+	case SD_def:
+	  h->cfa = dictvar_runtime;
+	  COMMA (w->ptr);
+	  break;
 	case SC_def:
 	  h->cfa = sysconst_runtime;
 	  COMMA (w->ptr);
@@ -740,9 +742,9 @@ save_dictionary (Dict *d1, Dict *d2, char *fn)
   return len;
 }
 
-static void
-fixnames (void)
-{
+static void			/* words with different compile/runtime */
+fixnames (void)			/* semantics: fill in pointer back from */
+{				/* semantics structure to name field */
   Wordl *wl;
   int i;
   char *nfa;

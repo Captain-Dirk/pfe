@@ -28,8 +28,8 @@ with a library call you best place in file sysdep.c, function
 additional_initializations().
 
 If you make a port to a UNIX-like system, please try to gather the
-necessary changes in Makefile, sysdep.h and sysdep.c and send them to
-me. I'll include them in the distribution.
+necessary changes in Makefile, sysdep.h, sysdep.c and term-ux.c and
+send them to me. I'll include them in the distribution.
 
 If you make a port to another system (like Mac, Amiga, Atari...),
 write at least one new source file for the terminal stuff. Check

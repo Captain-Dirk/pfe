@@ -3,6 +3,22 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.2 -- 0.9.3
+
+	- Fixed bugs introduced in 0.9.2.
+	- `SIGNAL' allows to install a Forth word as signal handler.
+	- Further tidied up terminal driver interface.
+		see term-ux.h for system dependent switches
+		related to unix terminal handling.
+	- `term-ux.c': now assumes vt100 if termcap failes.
+	- Merged files `syserr.h/c' into `main.c'.
+	- EMX: Caps lock now works with IBM character set 437.
+	- EMX: Improved signal handling though it still doesn't work all right.
+	- Made `fakemake' script work with nested ifdefs.
+a)	- Fixed EXIT discarding local variables (compiling).
+	- Fixed debugger displaying too many local variables.
+	- Fixed Ultrix bug introduced in 0.9.3
+	- Fixed EMX displaying strange characters when debugging.
 
 0.9.1 -- 0.9.2
 
@@ -29,7 +45,9 @@ I was able to fix these errors and do the following improvements:
 	- Added file `unix.c' and moved some unix-idosycrasies there.
 	- Added file `yours.c' for your own primitives.
 	- Added terminal driver for DOS-OS/2-EMX in file `term-emx.c'.
-	- Updated installation hints for DOS users -- please read.
+	- Updated installation hints for DOS users -- please read them.
+	- Use environment variable PFEOPTIONS to set your favourite
+		command line options permanently.
 	- Split file support.c in support.c and dictnry.c.
 	- Split file term.c in term.c and term-ux.c separating system
 		dependencies. When porting, please write separate files

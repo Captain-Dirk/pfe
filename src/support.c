@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.2 of 25-Feb-94
+ * This file is version 0.9.3a of 11-Mar-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,7 +30,6 @@
  */
 
 #include "sysdep.h"
-#include "syserr.h"
 #include "term.h"
 #include "lined.h"
 
@@ -72,7 +71,7 @@ sysvar_runtime (void)
 void
 dictvar_runtime (void)
 {
-  *--sp = *(Cell *)((char *)sys.dict + **(Cell **)(w + 1));
+  *--sp = (Cell)((char *)sys.dict + *(Cell *)(w + 1));
 }
 
 void
@@ -491,7 +490,7 @@ type (char *s, Cell n)		/* TYPE counted string to terminal */
   int x, y;
 
   while (--n >= 0)
-    _cputc (*s++);
+    cputc (*s++);
   fflush (stdout);
   wherexy (&x, &y);
   OUT = x;
@@ -503,7 +502,7 @@ spaces (int n)
   int x, y;
 
   while (--n >= 0)
-    _cputc (' ');
+    cputc (' ');
   fflush (stdout);
   wherexy (&x, &y);
   OUT = x;
@@ -537,7 +536,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 	{
 	default:
 	  p [i++] = c;
-	  if (!option.noterm) outc (c);
+	  outc (c);
 	  continue;
 	case 27:
 	  for ( ; i > 0; i--)
@@ -913,13 +912,13 @@ systemf (char *s, ...)		/* issue a system() call after formatting */
   system_terminal ();
 #ifdef _POSIX_JOB_CONTROL
   {
-    void (*cont) (int) = Signal (SIGCONT, SIG_IGN);
-    void (*tstp) (int) = Signal (SIGTSTP, SIG_IGN);
+    void (*cont) (int) = signal (SIGCONT, SIG_IGN);
+    void (*tstp) (int) = signal (SIGTSTP, SIG_IGN);
 #endif
     r = system (buf);
 #ifdef _POSIX_JOB_CONTROL
-    Signal (SIGCONT, cont);
-    Signal (SIGTSTP, tstp);
+    signal (SIGCONT, cont);
+    signal (SIGTSTP, tstp);
   }
 #endif
   interactive_terminal ();
@@ -941,9 +940,7 @@ code (query)
   BLK = 0;
   TO_IN = 0;
   TIB = membot.tib;
-  NUMBER_TIB = option.noterm
-    ? expect (TIB, TIB_SIZE)
-    : accept (TIB, TIB_SIZE);
+  NUMBER_TIB = accept (TIB, TIB_SIZE);
   SPAN = NUMBER_TIB;
 }
 
@@ -1566,18 +1563,8 @@ cAtch (CFA xt)
   return code;
 }
 
-static void
-preliminary_throw (int code, ...)
-/*
- * This should not happen, but if it happens while porting pfe
- * to a new machine it prevents a very very unpleasant exit.
- */
-{
-  fatal ("%d THROW while setting up", code);
-}
-
-static void
-real_throw (int code, ...)
+void
+throw (int code, ...)
 {
   Except *x = sys.cAtch;
   char msg [80];
@@ -1612,8 +1599,6 @@ real_throw (int code, ...)
   show_error (msg);
 }
 
-void (*throw) (int, ...) = preliminary_throw;
-
 void
 abortq (char *fmt, ...)
 {
@@ -1644,7 +1629,7 @@ question_file_open (File *f)
 /* Set up dictionary and system variables, include files from commandline.   */
 /*****************************************************************************/
 
-static int
+static void
 init_dictionary (Dict *dict, uCell size)
 {
   Dict *saved_sysdict;
@@ -1657,9 +1642,6 @@ init_dictionary (Dict *dict, uCell size)
     {
       if (!reload_dictionary (option.load_dict, sys.dict))
 	fatal ("Couldn't reload dictionary file %s", option.load_dict);
-
-      /* Now the system is assumed fully functional: */
-      throw = real_throw;
     }
   else
     {
@@ -1667,38 +1649,25 @@ init_dictionary (Dict *dict, uCell size)
       memset (dict, 0, size);
       preload_dictionary ();
 
-      /* Now the system is assumed fully functional: */
-      throw = real_throw;
-
       /* Action of ABORT and QUIT, but don't enter the interactive QUIT */
-      if (setjmp (abort_dest))
-	{
-	  sys.dict = saved_sysdict;
-	  return 0;
-	}
       abort_initializations ();
       reset_order ();
+      quit_initializations ();
 
-      if (!setjmp (quit_dest))
-	{
-	  quit_initializations ();
+      /* Include .pferc if it exists: */
+      if (option.pferc_file && access (option.pferc_file, R_OK) == 0)
+	included (option.pferc_file, strlen (option.pferc_file));
 
-	  /* Include .pferc if it exists: */
-	  if (option.pferc_file && access (option.pferc_file, R_OK) == 0)
-	    included (option.pferc_file, strlen (option.pferc_file));
-
-	  /* Include file from command line: */
-	  if (option.include_file)
-	    included (option.include_file, strlen (option.include_file));
-	}
+      /* Include file from command line: */
+      if (option.include_file)
+	included (option.include_file, strlen (option.include_file));
     }
 
   /* Switch back to the former dictionary: */
   sys.dict = saved_sysdict;
-  return 1;
 }
 
-int				/* set up all system variables */
+void				/* set up all system variables */
 initialize_system (void)	/* and initialize the dictionary */
 {
   memset (&sys, 0, sizeof sys);
@@ -1734,33 +1703,30 @@ initialize_system (void)	/* and initialize the dictionary */
   strcpy (sys.stdErr->mdstr, "a");
   sys.stdErr->mode = FMODE_WO;
 
-  if (option.block_file && access (option.block_file, R_OK) == 0)
-    BLOCK_FILE = open_file (option.block_file, strlen (option.block_file),
-			    FMODE_BIN + file_access (option.block_file));
+  if (option.block_file)
+    if (access (option.block_file, R_OK) == 0)
+      BLOCK_FILE = open_file (option.block_file, strlen (option.block_file),
+			      FMODE_BIN + file_access (option.block_file));
+    else
+      if (strcmp (option.block_file, DEFAULT_BLKFILE))
+	fatal ("Can't find block file %s", option.block_file);
+      else
+	BLOCK_FILE = NULL;
 
-  if (!init_dictionary (sys.dict, memsiz.dict))
-    return 0;
+  init_dictionary (sys.dict, memsiz.dict);
   if (option.save_dict)
     {
       extern void *getmem (size_t n);
       Dict *dict2 = (Dict *)getmem ((size_t)memsiz.dict);
-      throw = preliminary_throw;
-      if (init_dictionary (dict2, memsiz.dict))
-	{
-	  long size;
-	  size = save_dictionary (sys.dict, dict2, option.save_dict);
-	  if (size)
-	    outf ("\nSaved dictionary to %s, wrote %ld bytes.\n",
-		  option.save_dict, size);
-	  else
-	    outs ("\nCouldn't create reloacatable dictionary image.\n");
-	  free (dict2);
-	}
+      long size;
+
+      init_dictionary (dict2, memsiz.dict);
+      size = save_dictionary (sys.dict, dict2, option.save_dict);
+      if (size)
+	outf ("\nSaved dictionary to %s, wrote %ld bytes.\n",
+	      option.save_dict, size);
       else
-	{
-	  free (dict2);
-	  return 0;
-	}
+	outs ("\nCouldn't create relocatable dictionary image.\n");
+      free (dict2);
     }
-  return 1;
 }
