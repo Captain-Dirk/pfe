@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -61,8 +61,9 @@ static char                     /* replacement strings for the key codes, */
   "\023", "\004", "\005", "\030",
   "\021S","\021D","\003", "\022",
   "\008", "\007", "\026", "\026",
-  "\016", "\021Y","\031", "\021Z"
-},
+  "\016", "\021Y","\031", "\021Z",
+/*NULL
+*/},
 *raw2ekey [NO_OF_KEYS] =	/* version for EKEY */
 {
   "\000", "\001", "\002", "\003", "\004",
@@ -71,8 +72,9 @@ static char                     /* replacement strings for the key codes, */
   "\012", "\013", "\014", "\015",
   "\016", "\017", "\020", "\021",
   "\022", "\023", "\024", "\025",
-  "\026", "\027", "\030", "\031"
-};
+  "\026", "\027", "\030", "\031",
+/*"\032"
+*/};
 
 static Byte
         keybuf [8],
@@ -91,7 +93,7 @@ get_remap_key (Byte *replace [])
   n = 0;
   for (;;)
     {
-      keybuf [n++] = getch ();
+      keybuf [n++] = getkey ();
       m = -1;
       for (i = m; ++i < NO_OF_KEYS; )
         {
@@ -121,7 +123,9 @@ getekey (void)
   int key = get_remap_key ((Byte **)raw2ekey);
   if (key == EKEY_kb)
     return '\b';
-  return key;
+/*if (key == EKEY_enter)
+    return '\r';
+*/return key;
 }
 
 int
@@ -131,16 +135,22 @@ getwskey (void)
 }
 
 int
+ekeypressed (void)
+{
+  return (keyptr && *keyptr) || keypressed ();
+}
+
+int
 printable (int c)
 {
   return
-#if defined (EMX)
-    !isascii (c) || !iscntrl (c) /* almost everything can be displayed */
+#if EMX
+    !isascii (c) || !iscntrl (c) /* almost anything can be displayed */
 #else
       isprint (c)
-#  if defined (ISO_CHARSET)
+# if defined (ISO_CHARSET)
 	|| (0xA0 <= (Byte)c && (Byte)c <= 0xFF)
-#  endif
+# endif
 #endif
 	  ;
 }

@@ -95,7 +95,7 @@ case $system in
 	echo "STRIP=	-s"
 	echo "LFLAGS=	-N"
 	echo "LIBS=	-ltermcap"
-	echo "TERM_O=	term-ux.o"
+	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 	;;
   "FreeBSD")
@@ -109,7 +109,7 @@ case $system in
 	echo "STRIP=	-s"
 	echo "LFLAGS=	-static"
 	echo "LIBS=	-ltermcap"
-	echo "TERM_O=	term-ux.o"
+	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 	;;
   "EMX")
@@ -134,12 +134,12 @@ case $system in
                 echo "CCANS=    gcc"
                 echo "CCENV=    gcc"
                 echo "OPTS=     "
-                echo "OPTIM=    -O2 -fomit-frame-pointer"
+                echo "OPTIM=    -O6 -fomit-frame-pointer"
                 echo "DEBUG=    -g"
                 echo "STRIP=    -s"
                 echo "LFLAGS=   "
                 echo "LIBS=     -lcurses"
-                echo "TERM_O=   term-ux.o"
+                echo "TERM_O=   termcap.o"
                 echo "SYS_O=    unix.o"
                 ;;
         *)      echo "# AIX 3 version."
@@ -152,7 +152,7 @@ case $system in
                 echo "STRIP=    -s"
                 echo "LFLAGS=   "
                 echo "LIBS=     -lcurses"
-                echo "TERM_O=   term-ux.o"
+                echo "TERM_O=   termcap.o"
                 echo "SYS_O=    unix.o"
                 ;;
         esac
@@ -169,7 +169,7 @@ case $system in
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
 	echo "LIBS=	-lcurses"
-	echo "TERM_O=	term-ux.o"
+	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 	;;
   "ULTRIX")
@@ -183,17 +183,19 @@ case $system in
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
 	echo "LIBS=	-ltermlib"
-	echo "TERM_O=	term-ux.o"
+	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 	;;
   *)
 	echo "I don't know your UNIX system. Using defaults." >&2
-	echo "Please ignore a warning about gcc not found!"
+	echo "You'll have to check the files config.h and makefile." >&2
+	echo "Please read the file install!" >&2
 	echo "# Generic UNIX version."
 	echo "SYSTEM=	UNIX"
 	#
 	# check for gcc:
 	#
+	echo "Please ignore a warning about gcc not found!" >&2
 	if gcc -v 2>/dev/null
 	then
 	  echo "CCANS=	gcc -Wall -ansi"
@@ -217,17 +219,22 @@ case $system in
 	#
 	# defaults for all other options:
 	#
+	echo "# uncomment this line if your system is BSD-like:"
+	echo "# OPTS=	-DBSD"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
 	echo "LFLAGS=	"
 	if [ -f /lib/libtermcap.a -o -f /usr/lib/libtermcap.a ]
 	then
 	  echo "LIBS=	-ltermcap"
+	elif [ -f /lib/libtermc.a -o -f /usr/lib/libtermc.a ]
+	then
+	  echo "LIBS=	-ltermc"
 	elif [ -f /lib/libcurses.a -o -f /usr/lib/libcurses.a ]
 	then
 	  echo "LIBS=	-lcurses"
 	fi
-	echo "TERM_O=	term-ux.o"
+	echo "TERM_O=	termcap.o"
 	echo "SYS_O=	unix.o"
 esac
 
@@ -327,7 +334,7 @@ echo '#define HOST_SYSTEM "'`uname`'"'
 
 if cc check_c.c -o check_c >&2
 then
-  check_c
+  ./check_c
   rm check_c
 else
   echo compiling test program failed >&2
@@ -416,7 +423,7 @@ then
   echo "#define HAVE_ATEXIT 1"
 else
   echo "typedef void (*atexit_fp) (void);"
-  echo "void atexit (atexit_fp);"
+  echo "int atexit (atexit_fp);"
   echo "#define exit(X) trick_exit(X)"
 fi
 
@@ -432,15 +439,15 @@ fi
 
 # check for siglongjmp:
 #######################
-
-if grep siglongjmp $INCDIR/setjmp.h >/dev/null 2>&1
-then
-  echo "#define HAVE_SIGLONGJMP 1"
-else
-  echo "#define sigjmp_buf jmp_buf"
-  echo "#define sigsetjmp(BUF) setjmp (BUF)"
-  echo "#define siglongjmp(BUF,N) longjmp (BUF,N)"
-fi
+#
+# if grep siglongjmp $INCDIR/setjmp.h >/dev/null 2>&1
+# then
+#   echo "#define HAVE_SIGLONGJMP 1"
+# else
+#   echo "#define sigjmp_buf jmp_buf"
+#   echo "#define sigsetjmp(BUF) setjmp (BUF)"
+#   echo "#define siglongjmp(BUF,N) longjmp (BUF,N)"
+# fi
 
 # check for remove:
 ###################
@@ -509,9 +516,9 @@ then
   echo "#define HAVE_POLL 1"
 fi
 
+
 echo "#endif"
 
 
 echo "config finished" >&2
 exit 0
-

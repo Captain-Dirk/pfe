@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -68,6 +68,8 @@
 #define BLK_EXTENSIONS	".BLK;.SCR"
 #define PFERC_FILE	"PFE0.RC"
 #define DEFAULT_BLKFILE	"PFE.BLK"
+#define LLCMD		"DIR"
+#define LSCMD		"DIR /W"
 #else
 #define	PATH_DELIMITER	':'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'/'	/* separates directories in a path */
@@ -77,6 +79,8 @@
 #define BLK_EXTENSIONS	".blk:.scr"
 #define PFERC_FILE	"~/.pferc"
 #define DEFAULT_BLKFILE	"pfe.blk"
+#define LLCMD		"ls -alF"
+#define LSCMD		"ls -C"
 #endif
 
 
@@ -113,8 +117,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.4a"
-#define	DATE		"07-May-94"
+#define	VERSION		"0.9.5"
+#define	DATE		"15-May-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

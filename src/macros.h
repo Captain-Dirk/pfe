@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -52,14 +52,14 @@
 #define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
-#if defined (GLOBREG)
-/* use non-ANSI extensions avoiding address-of operator, we have gcc anyway: */
+#if defined __GNUC__ && !defined __cplusplus
+/* Use non-ANSI extensions avoiding address-of operator: */
 #define INC(P,T)	(((T *)(P))++)
 #define DEC(P,T)	(--((T *)(P)))
 #define ADD(P,N)	((char *)(P) += (N))
 #else
-/* force (or fool) ANSI-C to do typecast's it normally refuses */
-/* by casting pointers, not objects, and reference the casted pointers: */
+/* Force (or fool) ANSI-C to do typecast's it normally refuses by */
+/* casting pointers, not objects, then reference the casted pointers: */
 #define INC(P,T)	((*(T **)&(P))++)
 #define DEC(P,T)	(--(*(T **)&(P)))
 #define ADD(P,N)	(*(char **)&(P) += (N))
@@ -95,6 +95,7 @@
 #define RPUSH(X)	PUSH (Cell, X, rp)
 #define RPOP(X)		POP (Cell, rp, X)
 #define	BRANCH		ADD (ip, *(Cell *)ip)
+#define SKIP_STRING	ADD (ip, aligned (*(Byte *)ip + 1))
 #define ALIGNED(P)	(((size_t)(P) & (CELL_ALIGN - 1)) == 0)
 #define DFALIGNED(P)	(((size_t)(P) & (DFLOAT_ALIGN - 1)) == 0)
 #define SFALIGNED(P)	(((size_t)(P) & (SFLOAT_ALIGN - 1)) == 0)

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -524,7 +524,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 
   for (i = 0; i < n; )
     {
-      switch (c = getch ())
+      switch (c = getkey ())
 	{
 	default:
 	  p [i++] = c;
@@ -551,7 +551,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
 	case '\b':
 	  if (i <= 0)
 	    {
-	      bell ();
+	      bing ();
 	      continue;
 	    }
 	  i--;
@@ -579,11 +579,11 @@ accept (char *p, int n)		/* better input facility using lined() */
 int
 question_stop (void)		/* check for 'q' pressed */
 {
-  if (keypressed ())
+  if (ekeypressed ())
     {
-      if (tolower (getch ()) == 'q')
+      if (tolower (getkey ()) == 'q')
 	return 1;
-      if (tolower (getch ()) == 'q')
+      if (tolower (getkey ()) == 'q')
 	return 1;
     }
   return 0;
@@ -597,7 +597,7 @@ question_cr (void)		/* like CR but stop after one screenful */
     return 0;
   sys.lines = 0;
   for (;;)
-    switch (tolower (getch ()))
+    switch (tolower (getkey ()))
       {
       case 'q':
 	return 1;
@@ -609,7 +609,7 @@ question_cr (void)		/* like CR but stop after one screenful */
 	sys.more = 1;
 	return 0;
       default:
-	bell ();
+	bing ();
       }
 }
 
@@ -624,7 +624,7 @@ static char open_mode [][4] =	/* mode strings for fopen() */
   "rb", "wb", "r+b"		/* after application of BIN */
 };
 
-static void
+void
 file_error (void)
 {
   tHrow (-256 - errno);
@@ -1100,7 +1100,7 @@ parse (char del, char **p, uCell *l)
   q += TO_IN;
   n -= TO_IN;
   if (del == ' ')
-    for (i = 0; i < n && !isspace (q [i]); i++);
+    for (i = 0; i < n && !(isascii (q [i]) && isspace (q [i])); i++);
   else
     for (i = 0; i < n && q [i] != del; i++);
   *p = q;
@@ -1122,7 +1122,7 @@ word (char del)			/* action of WORD callable from C functions */
   q += TO_IN;
   n -= TO_IN;
   if (del == ' ')
-    for (i = 0; i < n && isspace (*q); i++)
+    for (i = 0; i < n && isascii (*q) && isspace (*q); i++)
       q++;
   else
     for (i = 0; i < n && *q == del; i++)
@@ -1131,7 +1131,7 @@ word (char del)			/* action of WORD callable from C functions */
   TO_IN += i;
   p = (char *)DP + 1;
   if (del == ' ')
-    for (i = 0; i < n && !isspace (*q); i++)
+    for (i = 0; i < n && !(isascii (*q) && isspace (*q)); i++)
       *p++ = *q++;
   else
     for (i = 0; i < n && *q != del; i++)

@@ -9,7 +9,7 @@ Currently the program is tested by myself with these systems:
 	- Linux
 	- FreeBSD 1.1 BETA
 	- MS-DOS with emx
-	- AIX 3.2
+	- AIX 3.2 and AIX 1.2
 	- HP-UX on 9000/7xx
 	- Ultrix RISC 4.3.1
 
@@ -19,7 +19,7 @@ tetris demo without problems.
 Others ran it on SGI with IRIX, SunOS, DomainOS, Xenix, Intel based
 System VR3 systems and OS/2. Any reasonably up to date Unix system
 with a true ANSI-C compiler should do it with almost no change. Please
-report any problems!
+report any problems, I'll try to make it easier for you if you do!
 
 A configuration script is provided in src/config.
 
@@ -28,8 +28,9 @@ How to configure and compile on a Unix system:
 
 Overview
 
-1) If your system is one of Linux, FreeBSD, AIX 3.2, HP-UX on HP
-   700/800 or Ultrix RISC:
+1) If your system is one of Linux, FreeBSD, AIX 3.2, AIX 1.2, HP-UX on
+   HP 700/800 or Ultrix RISC:
+
    Simply change to directory pfexxx/src and type ./config.
    This makes two important files:
 
@@ -183,7 +184,7 @@ On a RISC-machine the original compiler may be faster than GNU-C
 (rs6000, DEC Ultrix RISC).
 
 If the system vendor's compiler is old and/or buggy and/or produces
-slow code, you better switch to gcc.  Any gcc will do fine. The eldest
+slow code, you better switch to gcc. Any gcc will do fine. The eldest
 I recently tried was version 1.42.
 
 You can compile pfe with a C++ compiler too (tested with g++).
@@ -227,8 +228,9 @@ Write at least one new source file for the terminal stuff. Check
 `src/term.h' for which definitions are exported by the terminal driver
 and rewrite them from scratch e.g. in a file called `src/term-st.c'
 for an Atari. Then set the variable TERM_O in Makefile to your file's
-name, e.g. `term-st.o'. For an example you better refer to
-`src/term-emx.c' since it is much simpler than `src/term-ux.c'.
+name, e.g. `term-st.o'. For an example you can refer to
+`src/termcap.c' (complex), `src/term-emx.c' or `src/curses.c'
+(recommended).
 
 
 Configuring the Forth system
@@ -248,7 +250,8 @@ You should set convenient defaults at least for
   - the amount of memory the system uses
 
 The system might crash if the default system size or the size for the
-stacks is too small. You'll need a stack-size of at least 1024 items.
+stacks is too small. You'll need a stack-size of at least 1024 items
+(just a guess :-).
 
 After the program compiled without errors you can test it with the
 program `testsuite.4th' by either typing
@@ -304,7 +307,7 @@ Since pfe was developed on a Linux box, there are no serions problems.
    . If you prefer xterm, you might want to correct your /etc/termcap.
      A changed termcap entry for use with Linux/xterm is found in
      etc/termcap.linux-xterm
-   More problems can arise if your .Xmodmap is set up wrong
+   More problems can arise if your .Xmodmap is set up wrong.
 
    Lennard Benshop writes:
    Last week I installed the new Linux system, Slackware 1.1.0 with
@@ -312,6 +315,12 @@ Since pfe was developed on a Linux box, there are no serions problems.
    of the xterm, the regular xterm, the color xterm and a vt100
    emulating xterm, only the last one is O.K. under PFE with respect
    to cursor keys.
+
+ - If you want to use the curses-based terminal driver curses.c, then
+   you'll first have to set up your /usr/include a little:
+	cd /usr/include
+	mv curses.h curses-old.h
+	ln -s ncurses/* .
 
 -duz
 =======================================================================
@@ -376,16 +385,16 @@ HP-UX
 =====
 
 I never saw a C-compiler by HP with optimization not broken. You can
-use the lowest optimization +O1 at first, this works on the systems
-I have access to. +O2 and -O don't work (you get an error-message when
-typing return in pfe). gcc -O2 is significantly faster than c89 +O1.
+use the lowest optimization +O1 at first, this works on the systems I
+have access to. +O2 and -O don't work (you get an error-message when
+typing return in pfe). gcc -O2 is faster than c89 +O1 but c89 +O2
+would again be faster than gcc -- if it only worked.
 
 -duz
-
 ======================================================================
 
 Ultrix
 ======
 
 The system's compiler compiles pfe fine. But it behaves strangely when
-it comes to floating point exceptions. Use gcc.
+it comes to floating point exceptions. I don't know why, use gcc.

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -525,7 +525,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 #define	cls_			clrscr
 #define	clreol_			clreol
 #define	home_			home
-#define bell_			bell
+#define bell_			bing
 #define highlight_		standout_on
 #define minus_highlight_	standout_off
 #define underline_		underline_on
@@ -669,7 +669,7 @@ Code (edit_error)
 	  break;
 	}
     case -1:
-      bell ();
+      bing ();
       break;
     default:
       {
@@ -696,7 +696,7 @@ code (system_quote_execution)
 {
   char *p = (char *)ip;
 
-  ADD (ip, aligned (*p + 1));
+  SKIP_STRING;
   *--sp = systemf ("%.*s", *p, p + 1);
 }
 
@@ -835,6 +835,14 @@ LISTWORDS (misc) =
   CO ("-REVERSE",	minus_reverse),
   CO ("NORMAL",		normal),
   /* setting function keys on commandline: */
+  OC ("K-LEFT",		EKEY_kl),
+  OC ("K-RIGHT",	EKEY_kr),
+  OC ("K-UP",		EKEY_ku),
+  OC ("K-DOWN",		EKEY_kd),
+  OC ("K-HOME",		EKEY_kh),
+  OC ("K-END",		EKEY_kH),
+  OC ("K-PRIOR",	EKEY_kP),
+  OC ("K-NEXT",		EKEY_kN),
   OC ("K1",		EKEY_k1),
   OC ("K2",		EKEY_k2),
   OC ("K3",		EKEY_k3),
@@ -847,12 +855,10 @@ LISTWORDS (misc) =
   OC ("K10",		EKEY_k0),
   CS ("EXECUTES",	executes),
   /* the editors and system hooks: */
-  SC ("STDIN",		sys.stdIn),
-  SC ("STDOUT",		sys.stdOut),
-  SC ("STDERR",		sys.stdErr),
-  SC ("ARGC",		_argc),
-  SC ("ARGV",		_argv),
-  SC ("BLOCK-FILE",	BLOCK_FILE),
+  SC ("STDIN",		sys.stdIn),	/* --- fid */
+  SC ("STDOUT",		sys.stdOut),	/* --- fid */
+  SC ("STDERR",		sys.stdErr),	/* --- fid */
+  SC ("BLOCK-FILE",	BLOCK_FILE),	/* --- fid */
   CO ("EXPAND-FN",	expand_fn),
   CO ("USING",		using),
   CO ("USING-NEW",	using_new),

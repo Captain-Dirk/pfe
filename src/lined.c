@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -191,7 +191,7 @@ lined (struct lined *l, char *dflt)
       switch (c)
 	{
 	case 'P'-'@':
-	  c = getch ();
+	  c = getkey ();
 	  if (l->caps)
 	    c = change_case (c);
 	default:
@@ -199,7 +199,7 @@ lined (struct lined *l, char *dflt)
 	    {
 	      if (!l->executes || c < EKEY_k1 || EKEY_k0 < c)
 		{
-		  bell ();
+		  bing ();
 		  break;
 		}
 	      right (L - C);
@@ -224,7 +224,7 @@ lined (struct lined *l, char *dflt)
 	      c = l->complete (cpl, cpl);
 	      if (c == 0)
 		{
-		  bell ();
+		  bing ();
 		  continue;
 		}
 	      for (i = C; i < strlen (cpl); i++)
@@ -232,7 +232,7 @@ lined (struct lined *l, char *dflt)
 	      if (c == 1)
 		insertc (l, ' ');
 	      else
-		bell ();
+		bing ();
 	    }
 	  else
 #endif
@@ -249,7 +249,7 @@ lined (struct lined *l, char *dflt)
 	case EKEY_kr:
 	  if (C == L)
 	    {
-	      bell ();
+	      bing ();
 	      break;
 	    }
 	  goright ();
@@ -259,7 +259,7 @@ lined (struct lined *l, char *dflt)
 	case EKEY_kl:
 	  if (C == 0)
 	    {
-	      bell ();
+	      bing ();
 	      break;
 	    }
 	  goleft ();
@@ -278,7 +278,7 @@ lined (struct lined *l, char *dflt)
 	case 'H'-'@':
 	  if (C == 0)
 	    {
-	      bell ();
+	      bing ();
 	      break;
 	    }
 	  C--;
@@ -293,7 +293,7 @@ lined (struct lined *l, char *dflt)
 	case 'G'-'@':
 	  if (C == L)
 	    {
-	      bell ();
+	      bing ();
 	      break;
 	    }
 	  for (i = C; ++i < L; )
@@ -312,12 +312,12 @@ lined (struct lined *l, char *dflt)
 	case EKEY_ku:
 	case 'E'-'@':
 	  if (!H || !back_history (l))
-	    bell ();
+	    bing ();
 	  break;
 	case EKEY_kd:
 	case 'X'-'@':
 	  if (!H || !fwd_history (l))
-	    bell ();
+	    bing ();
 	  break;
 	case EKEY_kh:
 	  left (C);
@@ -328,7 +328,7 @@ lined (struct lined *l, char *dflt)
 	  C = L;
 	  break;
 	case 'Q'-'@':
-	  switch (toupper (getch ()) | '@')
+	  switch (toupper (getkey ()) | '@')
 	    {
 	    case 'S':
 	      left (C);
@@ -339,7 +339,7 @@ lined (struct lined *l, char *dflt)
 	      C = L;
 	      break;
 	    default:
-	      bell ();
+	      bing ();
 	    }
 	  break;
 	case 'U'-'@':
@@ -347,7 +347,8 @@ lined (struct lined *l, char *dflt)
 	  return 0;
 	case 'J'-'@':
 	case 'M'-'@':
-	  goto end;
+/*	case EKEY_enter:
+*/	  goto end;
 	}
       dflt = 0;
     }

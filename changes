@@ -10,6 +10,42 @@ Thanks to your bug reports and suggestions,
 I was able to fix these errors and do the following improvements:
 =================================================================
 
+0.9.4 -- 0.9.5
+
+	- Fixed parse and word to accept any whitespace given blank
+	  as delimiter. (Replaces a hack in READ-LINE.)
+	- fixed EKEY?, now matches EKEY and KEY? matches KEY.
+	- More constants for e-keys defined, K-LEFT etc.
+	- Some renaming in the C source files to avoid name clashes
+	  with the curses library.
+	- added experimental terminal driver curses.c replacing termcap.c,
+	  (formerly term-ux.c). The latter still is better.
+	- added file shell.c with words for manipulating files and
+	  directories interactively like with a shell:
+		RM file		--- ; removes the file
+		TOUCH file	--- ; sets last file modification time
+					to current time or creates file
+		CD directory	--- ; changes directory
+		RMDIR directory --- ; removes directory
+		MKDIR directory --- ; creates new directory
+		LN file altname	--- ; creates link altname to file file
+		MV file newname	--- ; moves or renames file to name newname
+		CP file1 file1	--- ; copies file1 to file2
+		LL pattern	--- ; lists files long matching pattern
+		LS pattern	--- ; lists files short matching pattern
+
+		$$		--- pid ; pid of the running pfe
+		$UID		--- uid ; real user id of running pfe
+		$EUID		--- uid ; real user id of running pfe
+		$GID		--- gid ; your group id
+		$HOME		--- addr cnt ; home directory
+		$CWD		--- addr cnt ; current working directory
+		PWD		--- ; print current working directory
+		UMASK		new --- old ; change umask, returns old
+	  Note: No globbing except in LS and LL, no directory as
+		destination for cp, mv, ln.
+		Not all of them available with EMX.
+
 0.9.3 -- 0.9.4
 
 	- Reworked the installation procedure:
@@ -37,9 +73,7 @@ I was able to fix these errors and do the following improvements:
 	- C-Source: Changed type name `CFA' to `Xt' and `pcode' to `pCode'.
 		(better uniformity: type names have one capital letter)
 	- Dropped support for global register variables. It never worked.
-a)	- Fixed several bugs introduced with 0.9.4.
-	- Fixed parse and word to accept any whitespace
-		with blank as delimiter.
+a)	- Fixed several bugs introduced with 0.9.4, again signals...
 
 0.9.2 -- 0.9.3
 

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -213,6 +213,15 @@ alloc_parsed_string (char del)
 
   parse (del, &p, &n);
   return alloc_string (p, (int)n);
+}
+
+char *
+alloc_word (char del)
+{
+  char *p = word (del);
+  DP += *DP + 1;
+  align_();
+  return p;
 }
 
 static void			/* written to cfa by make_head() */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -129,6 +129,7 @@ code (start_question_cr);	/* in misc.c */
 
 /* files =================================================================== */
 
+void file_error (void);
 int file_access (const char *fn);
 File *create_file (const char *p, int n, int mode);
 File *open_file (const char *p, int n, int mode);
@@ -139,6 +140,7 @@ int read_file (void *p, uCell *n, File *f);
 int write_file (void *p, uCell n, File *f);
 int read_line (char *p, uCell *u, File *f, Cell *ior);
 fpos_t file_copy (const char *dst, const char *src, fpos_t limit);
+int file_move (const char *src, const char *dst);
 int lengthen_file (const char *fn, fpos_t n);
 int resize (const char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
@@ -179,6 +181,7 @@ code (aligned);
 
 char *alloc_string (const char *s, int l);
 char *alloc_parsed_string (char del);
+char *alloc_word (char del);
 void header (pCode cfa, char flags);
 
 char **name_to_link (const char *p);

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -26,7 +26,7 @@
  */
 /*
  * term-ux.c ---	Terminal driver for UNIX-like systems
- *			using termcap or terminfo/curses.
+ *			using termcap or termcap emulation in terminfo/curses.
  *
  * Refer to this file as an example of how to write such a driver, though
  * other drivers for non-portable operating systems should be much simpler.
@@ -210,11 +210,13 @@ static char			/* in case termcap doesn't work... */
   NULL,				/* kA - insert line key */
   NULL,				/* kE - clear end of line key */
   NULL,				/* kL - delete line key */
-  NULL				/* kC - clear screen key */
+  NULL,				/* kC - clear screen key */
+
+  "\r"				/* enter key, for uniformity with curses */
 };
 
 static char
-tckeycode [NO_OF_KEYS][3] =	/* Strings to query the termcap data base, */
+tckeycode [][3] =		/* Strings to query the termcap data base, */
 {
   "k1", "k2", "k3", "k4", "k5",	/* keys in same order as enum keycode */
   "k6", "k7", "k8", "k9", "k0",	/* from term.h */
@@ -271,7 +273,8 @@ query_termcap (void)
       p = tgetstr (tckeycode [i], &tctop);
       rawkey_string [i] = (unsigned char *)(p ? p : vt100key [i]);
     }
-
+/*rawkey_string [EKEY_enter - EKEY_k1] = "\r";
+*/
 #if HAVE_TERMCAP && !BSD
   /* these are defined inside the termcap-library for use by tgoto(): */
   BC = control_string [bc];
@@ -563,7 +566,7 @@ keypressed (void)
 }
 
 int
-getch (void)
+getkey (void)
 {
   int c;
 
@@ -661,7 +664,7 @@ void home (void)		{ ct_puts (ho, 1); row = col = 0; }
 void clrscr (void)		{ ct_puts (cl, ymax); home (); }
 void clreol (void)		{ ct_puts (ce, 1); }
 void clrdown (void)		{ ct_puts (cd, 1); }
-void bell (void)		{ ct_puts (bl, 1); }
+void bing (void)		{ ct_puts (bl, 1); }
 
 void standout_on (void)		{ ct_puts (so, 1); }
 void standout_off (void)	{ ct_puts (se, 1); }

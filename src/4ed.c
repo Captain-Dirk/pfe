@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -405,7 +405,7 @@ show_status (void)
       if (scr_changed ())
 	{
 	  memcpy (buf, blk, sizeof (blck));
-	  bell ();
+	  bing ();
 	  show_all_lines (0);
 	}
     }
@@ -528,7 +528,7 @@ yesno (char *prompt)
   reverse ();
   cprintf ("%15s?%*s", prompt, 64, "");
   setcursor (16, 0);
-  do c = toupper (getch ());
+  do c = toupper (getkey ());
   while (c != 'N' && c != 'Y');
   show_line_stack ();
   return c == 'Y';
@@ -646,7 +646,7 @@ join_line (void)
   if (row < 15 && append_line (buf [row + 1]))
     deletel (row + 1);
   else
-    bell ();
+    bing ();
 }
 
 static void
@@ -761,7 +761,7 @@ push_to_linestk (char *p, int n)
 {
   if (linesp == linestk)
     {
-      bell ();
+      bing ();
       return 0;
     }
   linesp--;
@@ -782,7 +782,7 @@ popln (char *to)
 {
   if (linesp == linetop)
     {
-      bell ();
+      bing ();
       return 0;
     }
   memcpy (to, *linesp++, 64);
@@ -817,7 +817,7 @@ pop_spread_line (void)
       show_all_lines (row);
     }
   else
-    bell ();
+    bing ();
 }
 
 void
@@ -848,7 +848,7 @@ pop_line_end (void)
 
   if (c >= 63)
     {
-      bell ();
+      bing ();
       return;
     }
   col = c ? c + 1 : 0;
@@ -859,7 +859,7 @@ pop_line_end (void)
       show_line (row, col);
     }
   else
-    bell ();
+    bing ();
 }
 
 
@@ -978,7 +978,7 @@ do_ctlK (void)
   switch (c)
     {
     default:
-      bell ();
+      bing ();
     case ' ':
     case '\033':
       break;
@@ -1058,7 +1058,7 @@ do_ctlO (void)
   switch (c)
     {
     default:
-      bell ();
+      bing ();
     case ' ':
     case '\033':
       break;
@@ -1084,7 +1084,7 @@ do_ctlQ (void)
   switch (c)
     {
     default:
-      bell ();
+      bing ();
     case ' ':
     case '[':
       break;
@@ -1131,13 +1131,13 @@ do_ctlQ (void)
       break;
     case 'F':
       if (!search_string (1))
-	bell ();
+	bing ();
       was_replacing = 0;
       show_options ();
       break;
     case 'A':
       if (!replace_string (1))
-	bell ();
+	bing ();
       was_replacing = 1;
       show_options ();
       break;
@@ -1161,7 +1161,7 @@ do_key (char c)
       do_ctlO ();
       break;
     case 'P'-'@':
-      c = getch ();
+      c = getkey ();
     default:
       if (overtype)
 	{
@@ -1241,12 +1241,12 @@ do_key (char c)
       if (was_replacing
 	  ? replace_string (0)
 	  : search_string (0))
-	bell ();
+	bing ();
       break;
     case 'R'-'@':
       if (SCR <= 0)
 	{
-	  bell ();
+	  bing ();
 	  break;
 	}
       changescr (SCR - 1);
@@ -1255,7 +1255,7 @@ do_key (char c)
     case 'C'-'@':
       if (SCR == BLOCK_FILE->size && !scr_changed ())
 	{
-	  bell ();
+	  bing ();
 	  break;
 	}
       changescr (SCR + 1);

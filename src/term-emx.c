@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -44,9 +44,8 @@ rawkey_string [NO_OF_KEYS] =	/* what function keys send */
   "\377K", "\377M", "\377H", "\377P",
   "\377G", "\377O", "\377Q", "\377I",
   NULL,	   "\377S", NULL,    "\377R",
-  NULL,    NULL,    NULL,    NULL
+  NULL,    NULL,    NULL,    NULL,    /*"\r"*/
 };
-
 
 int set_interrupt_key (char ch)		{ return 0; }
 void interactive_terminal (void)	{ v_init (); }
@@ -91,7 +90,7 @@ getch0 (void)
 }
 
 int				/* return '\377' instead of DOS' '\0' */
-getch (void)			/* for function keys. */
+getkey (void)			/* for function keys. */
 {
   int c = getch0 ();
   return c == 0 ? '\377' : c;
@@ -136,7 +135,7 @@ clrdown (void)
   gotoxy (col, row);
 }
 
-void bell (void)		{ putchar ('\a'); }
+void bing (void)		{ putchar ('\a'); }
 
 void standout_on (void)		{ v_attrib (v_getattr () | INTENSITY); }
 void standout_off (void)	{ v_attrib (v_getattr () & ~INTENSITY); }

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -67,10 +67,15 @@ enum ekey_codes			/* The function keys known to pfe */
   EKEY_kA,			/* insert line key */
   EKEY_kE,			/* clear to end of line key */
   EKEY_kL,			/* delete line key */
-  EKEY_kC			/* clear screen key */
+  EKEY_kC,			/* clear screen key */
+				/* Enter key: defined by curses */
+/*EKEY_enter,
+*/
+  /* count the keys: */
+  EKEY_LAST,
+  NO_OF_KEYS = EKEY_LAST - EKEY_k1
 };
 
-#define NO_OF_KEYS (EKEY_kC - EKEY_k1 + 1)
 extern unsigned char *rawkey_string [NO_OF_KEYS];
 				/* what all those keys really send */
 
@@ -91,7 +96,7 @@ void query_winsize (void);
 int prepare_terminal (void);
 
 int keypressed (void);
-int getch (void);
+int getkey (void);
 
 void cputc (int c);
 void cputs (const char *s);
@@ -107,7 +112,7 @@ void home (void);
 void clrscr (void);
 void clreol (void);
 void clrdown (void);
-void bell (void);
+void bing (void);
 
 void standout_on (void);
 void standout_off (void);
@@ -124,6 +129,7 @@ int printable (int c);		/* like isprint() for ISO-characters */
 void cputc_printable (int c);	/* like cputc() but certainly visible */
 int change_case (int key);	/* exchange lower case with upper case char */
 int getekey (void);		/* get a character like EKEY */
+int ekeypressed (void);		/* check for extended key available */
 int getwskey (void);		/* get a character, for block editor */
 int getckey (void);		/* get a control character mapping it to A-Z */
 

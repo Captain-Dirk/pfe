@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -162,7 +162,7 @@ code (dot_quote_execution)
 {
   char *p = (char *)ip;
   type (p + 1, *p);
-  ADD (ip, aligned (*p + 1));
+  SKIP_STRING;
 }
 
 Code (dot_quote)
@@ -352,7 +352,7 @@ code (abort_quote_execution)
 {
   char *p = (char *)ip;
 
-  ADD (ip, aligned (*p + 1));
+  SKIP_STRING;
   if (*sp++ == 0)
     return;
   tHrow (THROW_ABORT_QUOTE, p + 1, *(Byte *)p);
@@ -944,7 +944,7 @@ code (s_quote_execution)
   sp -= 2;
   sp [0] = *p;
   sp [1] = (Cell)(p + 1);
-  ADD (ip, aligned (*p + 1));
+  SKIP_STRING;
 }
 
 Code (s_quote)
@@ -1236,9 +1236,8 @@ COMPILES (again, else_execution,
 code (c_quote_execution)
 {
   *--sp = (Cell)ip;
-  ADD (ip, aligned (*(char *)ip + 1));
+  SKIP_STRING;
 }
-
 Code (c_quote)
 {
   if (STATE)

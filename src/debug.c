@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4a of 07-May-94
+ * This file is version 0.9.5 of 15-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -126,8 +126,18 @@ decompile_word (Xt *ip, char *p, Decomp *d)
       sprintf (p, "%.*s %.*s\" ",
 	       *nfa & 0x1F, nfa + 1,
 	       (int)*(Byte *)ip, (Byte *)ip + 1);
-      ADD (ip, aligned (*(Byte *)ip + 1));
+      SKIP_STRING;
       return ip;
+    case SKIPS_2STRINGS:
+      {
+	Byte *s1 = (Byte *)ip;
+	SKIP_STRING;
+	sprintf (p, "%.*s %.*s %.*s ",
+		 *nfa & 0x1F, nfa + 1, (int)*s1, s1 + 1,
+		 (int)*(Byte *)ip, (Byte *)ip + 1);
+	SKIP_STRING;
+	return ip;
+      }
     }
 }
 
@@ -231,7 +241,7 @@ interaction (Xt *ip)
       switch (c)
 	{
 	default:
-	  bell ();
+	  bing ();
 	  continue;
 	case EKEY_kd:
 	case 'M':

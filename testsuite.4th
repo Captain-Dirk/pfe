@@ -37,6 +37,7 @@ INCLUDE test/compare.4th	WAIT
 INCLUDE test/arith.4th		WAIT
 INCLUDE test/float.4th		WAIT
 INCLUDE test/exception.4th	WAIT
+INCLUDE test/intactv.4th	WAIT
 
 
 CR
