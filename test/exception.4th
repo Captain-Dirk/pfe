@@ -1,5 +1,5 @@
 \
-\ exception.4 --- tests the exception word set
+\ test/exception.4th --- tests the exception word set
 \ (duz 10Aug93)
 \
 

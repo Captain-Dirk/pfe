@@ -7,22 +7,24 @@ This file describes the future of the system.
 After the following things are achieved I'll increment the version
 number of this package to 1.0:
 
-  - provide a test-suite that ensures proper operation of those
-    hundreds of words
+  - more documentation, maybe online help
 
-  - more features to the block editor
+  - enhance the test-suite to cover the whole system
 
-  - more features for the debugger
+  - some more features to the block editor
+
+  - some more features for the debugger
 
   - ability to save a set of compiled words
-
-  - some more documentation
 
 
 2. Long term projects / plans / ideas:
 --------------------------------------
 
-  - provide or adapt a metacompiler for a simple Forth-kernel in Forth source
+  - sort of multitasking inside the Forth system
+
+  - provide or adapt a metacompiler for a simple Forth-kernel
+    in Forth source
 
   - provide the ability to link (and maybe dynamically create) object
     files created by the C-compiler. How about constructions like
@@ -40,6 +42,6 @@ number of this package to 1.0:
 3. Contributions
 ----------------
 
-  - Kevin Haddock currently makes C-library functions callable
-    from within Forth.
-
+  - Kevin Haddock has provided the ability to call Linux' shared
+    library functions from within Forth. Still experimental.
+    Work on that continues with the creation of header files.

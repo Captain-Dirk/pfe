@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -194,12 +194,12 @@ Code (latest)			/* LATEST */
 
 code (smudge)			/* SMUDGE (modified from FIG definition) */
 {				/* FIG definition toggles the bit! */
-  *latest () |= SMUDGED;
+  *sys.last |= SMUDGED;
 }
 
 code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 {				/* neccessary because SMUDGE modified */
-  *latest () &= ~SMUDGED;
+  *sys.last &= ~SMUDGED;
 }
 
 
@@ -240,12 +240,12 @@ Code (dash_roll)		/* -ROLL */
   sp [i] = h;
 }
 
-Code (r_from_drop)		/* R>DROP */
+Code (r_from_drop)		/* R>DROP	I saw that in CSI-Forth */
 {
   rp++;
 }
 
-Code (dup_to_r)			/* DUP>R */
+Code (dup_to_r)			/* DUP>R	dito */
 {
   RPUSH (*sp);
 }
@@ -404,6 +404,24 @@ Code (u_min)
 /* implementation							     */
 /*****************************************************************************/
 
+Code (source_line)		/* SOURCE-LINE (--- n) */
+{
+  switch (SRC)
+    {
+    case -1:			/* string from EVALUATE */
+      *--sp = 0;
+      break;
+    case 0:			/* string from QUERY or BLOCK */
+      if (IN.blk)
+	*--sp = IN.in % 64;
+      else
+	*--sp = 0;
+      break;
+    default:			/* source line from text file */
+      *--sp = SRCF->n + 1;
+    }
+}
+
 code (pocket)			/* POCKET (--- addr u) */
 {				/* returns string from last interactive S" */
   sp -= 2;
@@ -439,8 +457,8 @@ Code (paren_forget)		/* (FORGET) (addr ---) */
   forget ((char *)*sp++);
 }
 
-Code (tab)			/* TAB (n --) jump to next divisible column */
-{
+Code (tab)			/* TAB (n --)	jump to next column */
+{				/*		divisible by n */
   tab (*sp++);
 }
 
@@ -830,6 +848,7 @@ LISTWORDS (misc) =
   CO ("?STACK",		question_stack),
   CO ("TOGGLE",		toggle),
   CO ("LATEST",		latest),
+  SV ("LAST",		sys.last),
   SV ("OUT",		sys.out),
   SV ("R0",		sys.r0),
   SV ("S0",		sys.s0),
@@ -862,6 +881,8 @@ LISTWORDS (misc) =
   CO ("FLIT",		f_literal_execution),
   SV ("F0",		sys.f0),
   SV ("LOWER-CASE",	sys.lower_case),
+  SV ("REDEFINED-MSG",	sys.redefined_msg),
+  CO ("SOURCE-LINE",	source_line),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
   CO ("W@",		w_fetch),

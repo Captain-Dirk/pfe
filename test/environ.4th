@@ -1,5 +1,5 @@
 \
-\ test/environ.4 ---	prints, what ENVIRONMENT? reports.
+\ test/environ.4th ---	prints, what ENVIRONMENT? reports.
 \ (duz 05Aug93)
 \
 

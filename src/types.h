@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -54,7 +54,7 @@ typedef struct
 	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
 
 typedef Cell			Flag;
-typedef unsigned HALF_CELL_TYPE	Word;	/* a smaller unsigned number */
+typedef unsigned HALF_CELL_TYPE	hCell;	/* a smaller unsigned number */
 typedef unsigned char		Byte;	/* an 8-bit unsigned number */
 
 typedef struct { Cell	quot, rem; } fdiv_t;
@@ -63,9 +63,9 @@ typedef struct { uCell	quot, rem; } udiv_t;
 typedef struct			/* "map" of a Cell */
 {
 #if BIG_ENDIAN
-	Word	hi, lo;
+	hCell	hi, lo;
 #else
-	Word	lo, hi;
+	hCell	lo, hi;
 #endif
 }	Cmap;
 
@@ -170,7 +170,7 @@ struct sysvar			/* all FORTH system variables */
 	Input	in;		/* active input source, full specification */
 	Input	err;		/* input specification when error occurred */
 	Flag	lower_case;	/* do toupper() before dictionary search */
-	Iframe *saved_input;	/* links to chain of saved inputs */
+	Iframe *saved_input;	/* links to chain of saved input specs */
 	Except *catch;		/* links to chain of CATCHed words */
 	uCell	span;		/* char count of last EXPECT */
 	uCell	scr;		/* latest LISTed block number */
@@ -185,6 +185,7 @@ struct sysvar			/* all FORTH system variables */
 	Cell	fprec;		/* floating point output precision */
 	Byte *	dp;		/* actual top of the dictionary */
 	Byte *	fence;		/* can't forget below that PFA */
+	char *	last;		/* NFA of most recently CREATEd header */
 	Wordl *	voclk;		/* link to chained word lists */
 	Wordl *	context [ORDER_LEN]; /* dictionary search order */
 	Wordl *	only;		/* ONLY is always searched */
@@ -203,6 +204,7 @@ struct sysvar			/* all FORTH system variables */
 	CFA	expect;		/* executed by EXPECT */
 	CFA	type;		/* executed by TYPE */
 #endif
+	Cell	redefined_msg;	/* no `"xxx" is redefined' msg if false */
 	File *	stdIn;		/* C-library standard files */
 	File *	stdOut;		/* mapped to Forth-files */
 	File *	stdErr;

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -65,15 +65,15 @@
 #if defined (EMX)
 #define	PATH_DELIMITER	';'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'\\'	/* separates directories in a path */
-#define INC_PATHS	".:\\pfe\\include"
-#define INC_EXTENSIONS	".4:.4th:.fth:.pfe"
+#define INC_PATHS	".;\\PFE\\INCLUDE"
+#define INC_EXTENSIONS	".4;.4TH;.PFE;.FTH"
 #define BLK_PATHS	INC_PATHS
-#define BLK_EXTENSIONS	".blk:.scr"
+#define BLK_EXTENSIONS	".BLK;.SCR"
 #else
 #define	PATH_DELIMITER	':'	/* separates path names in a paths list */
 #define	DIR_DELIMITER	'/'	/* separates directories in a path */
 #define INC_PATHS	".:/usr/local/lib/pfe:~/.pfe"
-#define INC_EXTENSIONS	".4:.4th:.forth:.pfe"
+#define INC_EXTENSIONS	".4:.4th:.pfe:.fth:.forth"
 #define BLK_PATHS	INC_PATHS
 #define BLK_EXTENSIONS	".blk:.scr"
 #endif
@@ -112,8 +112,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.0b"
-#define	DATE		"08-Nov-93"
+#define	VERSION		"0.9.1"
+#define	DATE		"15-Dec-93"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

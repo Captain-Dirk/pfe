@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -39,87 +39,87 @@
 
 Code (block)
 {
-	*sp = (Cell)block (*sp);
+  *sp = (Cell)block (*sp);
 }
 
 Code (buffer)
 {
-	int n;
-	*sp = (Cell)buffer (*sp, &n);
+  int n;
+  *sp = (Cell)buffer (*sp, &n);
 }
 
 Code (empty_buffers)
 {
-	File *f = BLKF;
+  File *f = BLKF;
 
-	question_file_open (f);
-	ZERO (f->buffer);
-	f->n = UINT_MAX;
-	f->updated = 0;
+  question_file_open (f);
+  ZERO (f->buffer);
+  f->n = UINT_MAX;
+  f->updated = 0;
 }
 
 Code (flush)
 {
-	save_buffers_();
-	empty_buffers_();
+  save_buffers_();
+  empty_buffers_();
 }
 
 Code (list)
 {
-	int i;
+  int i;
 
-	for (i = 0; i < 16; i++)
-	{
-		cr_();
-		outf ("%2d: ", i);
-		dot_line (*sp, i);
-	}
-	sys.scr = *sp++;
+  for (i = 0; i < 16; i++)
+    {
+      cr_();
+      outf ("%2d: ", i);
+      dot_line (*sp, i);
+    }
+  sys.scr = *sp++;
 }
 
 Code (load)
 {
-	load (*sp++);
+  load (*sp++);
 }
 
 code (save_buffers)
 {
-	File *f = BLKF;
-	if (f && f->updated)
-	{
-		read_write (f, f->buffer, f->n, FALSE);
-		fflush (f->f);
-		f->updated = 0;
-	}
+  File *f = BLKF;
+  if (f && f->updated)
+    {
+      read_write (f, f->buffer, f->n, FALSE);
+      fflush (f->f);
+      f->updated = 0;
+    }
 }
 
 Code (thru)
 {
-	Cell i = sp [1];
-	Cell n = sp [0];
-	sp += 2;
-	while (i <= n)
-		load (i++);
+  Cell i = sp [1];
+  Cell n = sp [0];
+  sp += 2;
+  while (i <= n)
+    load (i++);
 }
 
 code (update)
 {
-	question_file_open (BLKF);
-	BLKF->updated = 1;
+  question_file_open (BLKF);
+  BLKF->updated = 1;
 }
 
 LISTWORDS (block) =
 {
-	SV ("BLK",		IN.blk),
-	CO ("BLOCK",		block),
-	CO ("BUFFER",		buffer),
-	CO ("EMPTY-BUFFERS",	empty_buffers),
-	CO ("FLUSH",		flush),
-	CO ("LIST",		list),
-	CO ("LOAD",		load),
-	CO ("SAVE-BUFFERS",	save_buffers),
-	SV ("SCR",		sys.scr),
-	CO ("THRU",		thru),
-	CO ("UPDATE",		update),
+  SV ("BLK",		IN.blk),
+  CO ("BLOCK",		block),
+  CO ("BUFFER",		buffer),
+  CO ("EMPTY-BUFFERS",	empty_buffers),
+  CO ("FLUSH",		flush),
+  CO ("LIST",		list),
+  CO ("LOAD",		load),
+  CO ("SAVE-BUFFERS",	save_buffers),
+  SV ("SCR",		sys.scr),
+  CO ("THRU",		thru),
+  CO ("UPDATE",		update),
 };
 COUNTWORDS (block, "Block + extensions");

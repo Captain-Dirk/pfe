@@ -1,5 +1,5 @@
 \
-\ test/float.4 ---	Does a few tests of the floating point word set.
+\ test/float.4th ---	Does a few tests of the floating point word set.
 \			Only the most basic things.
 \ (duz 05Aug93)
 \

@@ -1,5 +1,5 @@
 \
-\ test/compare.4 ---	test comparision operators
+\ test/compare.4th ---	test comparision operators
 \ (duz 05Aug93)
 \
 

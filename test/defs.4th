@@ -1,6 +1,6 @@
 \
-\ defs.4 ---	test VARIABLE and CONSTANT and simple colon definitions
-\		provide some shortcuts
+\ test/defs.4th ---	test VARIABLE and CONSTANT and simple colon definitions
+\			provide some shortcuts
 \ (duz 05Aug93)
 \
 

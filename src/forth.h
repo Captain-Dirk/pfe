@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * forth.h ---	gathers some common includes, types and variable for main.c .
+ * forth.h ---	gathers some common includes, types and variables for main.c .
  * (duz 08Feb93)
  */
 

@@ -1,5 +1,5 @@
 \
-\ arith.4 ---	test integer arithmetic operators
+\ arith.4th ---	test integer arithmetic operators
 \ (duz 05Aug93)
 \
 

@@ -15,7 +15,7 @@ NAME =		pfe
 # comment out other systems than your's:
   LINUX =	1		# PC clone running dos/replace
 # EMX =		1		# PC clone with Eberhard Mattes' EMX system
-# AIX3 =	1		# IBM RS 6000 running AIX 3.x
+# AIX3 =	1		# IBM RS 6000 running AIX 3.2
 # HPUX =	1		# HP 9000/730 running HP-UX
 # APOLLO =	1		# Apollo 68k Domain-OS (bsd4.3)
 # ULTRIX =	1		# ULTRIX 4.3.0 RISC
@@ -60,7 +60,7 @@ ifdef AIX3
 # CC =		gcc -pipe
 # OPTIMIZE =	-O2 -fomit-frame-pointer
   CC =		cc
-  OPTIMIZE =	-O
+  OPTIMIZE =	-O3
   DEBUG =	-g
   STRICT =
   STRIPPED =	-s
@@ -74,7 +74,7 @@ ifdef HPUX
   ifdef FINAL
     CC =	gcc -pipe
   endif
-  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall -DGLOBREG
+  OPTIMIZE =	-O2 -fomit-frame-pointer -Wall #-DGLOBREG
   DEBUG =	-g
   STRICT =
   STRIPPED =	-s
@@ -168,4 +168,4 @@ $(OBJECTS):	$(HEADERS)
 clean: ;	rm -rf $(NAME) core *.o *~ #*#
 
 testit:		$(NAME)
-		( cd ..; src/$(NAME) test.4; cd src )
+		( cd ..; src/$(NAME) testsuite; cd src )

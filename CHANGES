@@ -243,12 +243,17 @@ a)	- Improved fakemake-script by Giorgio Richelli.
 
 	- search path and default extensions for
 		include- and block files.
-		See const.h for defaults,
+		See source file `const.h' for defaults,
 		environment variable `PFEINCLUDE' and
 		command line option `-Ipath'.
 	- `EXPAND-FN' ( addr1 cnt1 addr2 --- addr2 cnt2 )
 		expands a given file name with path and extension.
-
+	- added variable `LAST' pointing to the most recently CREATEd
+		word. Changed `DOES>' to work with this variable instead
+		of `LATEST' (which is - roughly - `CURRENT @ @').
+	- added variable `REDEFINED-MSG'. If false, the message
+		`"xxx" is redefined' is omitted.
+	- `SOURCE-LINE' returns the line number while INCLUDing a file.
 
 If I haven't fixed the bug you've seen, please drop a line to
 

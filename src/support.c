@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -89,14 +89,14 @@ compile2 (void)			/* of an even smarter word (e.g. TO) */
 /*****************************************************************************/
 
 void
-to_lower (char *p, int n)
+to_lower (char *p, int n)	/* tolower() applied to counted string */
 {
   while (--n >= 0)
     *p = tolower (*p), p++;
 }
 
 void
-to_upper (char *p, int n)
+to_upper (char *p, int n)	/* toupper() applied to counted string */
 {
   while (--n >= 0)
     *p = toupper (*p), p++;
@@ -104,6 +104,7 @@ to_upper (char *p, int n)
 
 char *
 stpcpy (char *dst, const char *src)
+/* like strcpy() but return end of destination string. */
 {
   while ((*dst++ = *src++) != '\0');
   return dst - 1;
@@ -232,7 +233,8 @@ u_d_div (udCell *ud, uCell denom)
 
 void
 u_d_mul (udCell *ud, uCell w, uCell c)
-/* Computes *ud * w + c, leaves result in *ud. */
+/* Computes *ud * w + c, where w is actually only half of a Cell in size. */
+/* Leaves result in *ud. */
 /* For number input conversion: multiply by BASE and add digit. */
 {
   c += D3 (*ud) * w; D3 (*ud) = W1 (c); c >>= HALFCELL;
@@ -511,9 +513,9 @@ dot_line (Cell n, Cell l)
 /* input */
 
 int
-expect (char *p, Cell n)	/* EXPECT counted string from terminal */
-{
-  int i;
+expect (char *p, Cell n)	/* EXPECT counted string from terminal, */
+{				/* simple editing facility with Backspace, */
+  int i;			/* very traditional, use lined() instead! */
   char c;
 
   for (i = 0; i < n; )
@@ -559,7 +561,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal */
 }
 
 int
-accept (char *p, int n)
+accept (char *p, int n)		/* better input facility using lined() */
 {
   extern struct lined accept_lined;
 
@@ -571,7 +573,7 @@ accept (char *p, int n)
 }
 
 int
-question_stop (void)
+question_stop (void)		/* check for 'q' pressed */
 {
   if (keypressed ())
     {
@@ -584,8 +586,8 @@ question_stop (void)
 }
 
 int
-question_cr (void)
-{
+question_cr (void)		/* like CR but stop after one screenful */
+{				/* and return flag if 'q' pressed */
   cr_();
   if (sys.lines < sys.more)
     return 0;
@@ -1132,7 +1134,7 @@ parse (char del, char **p, uCell *l)
 }
 
 char *
-word (char del)
+word (char del)			/* action of WORD callable from C functions */
 {
   char *p, *q;
   int n, i;
@@ -1195,7 +1197,15 @@ forget (char *above)
     throw (THROW_CURRENT_DELETED);
 }
 
-/* pick the right thread */
+/* A vocabulary is organized as a mixture between hash-table and linked list.
+ * (This is a practice you can observe in several systems.)
+ * It works like this: Given a name, first a hash-code is generated. This
+ * hash-code selects one of several linked lists called threads.
+ * The hooks to these threads are stored in a table.
+ * The body of a WORDLIST is essentially such an array of pointers to threads,
+ * where in FIG-Forth it was just a pointer to the one and only linked list
+ * a VOCABULARY consits of in these systems.
+ */
 
 int
 wl_hash (char *s, int l)
@@ -1207,6 +1217,13 @@ wl_hash (char *s, int l)
     n = n * 37 + *s++ - '@';
   return n & (THREADS - 1);
 }
+
+/* If we want to traverse a WORDLIST in it's entirety, we must follow all
+ * threads simultaneously. The following definition eases this by locating
+ * the thread with the hook pointing to the highest memory location, assuming
+ * that this thread contains the latest definition entered in the given
+ * WORDLIST. For usage refer to the definition of WORDS.
+ */
 
 char **
 thrwlw (Wordl *w)
@@ -1221,8 +1238,8 @@ thrwlw (Wordl *w)
   return p;
 }
 
-char *
-latest (void)
+char *				/* return the NFA of the latest */
+latest (void)			/* definition in the CURRENT WORDLIST */
 {
   return *thrwlw (sys.current);
 }
@@ -1319,8 +1336,8 @@ alloc_parsed_string (char del)
 }
 
 static void			/* written to cfa by make_head() */
-illegal_xt (void)
-{
+illegal_xt (void)		/* to give an error msg when calling */
+{				/* a word without execution semantics */
   throw (THROW_INVALID_NAME);
 }
 
@@ -1335,9 +1352,9 @@ make_head (char *name, int count, char **nfa, Wordl *wid)
     throw (THROW_ZERO_NAME);
   if (count > 0x1F)
     throw (THROW_NAME_TOO_LONG);
-  if (find (name, count))
+  if (sys.redefined_msg && find (name, count))
     outf ("\"%.*s\" is redefined\n", count, name);
-  *nfa = alloc_string (name, count);
+  *nfa = sys.last = alloc_string (name, count);
   if (sys.lower_case)
     to_upper (*nfa + 1, *(Byte *)*nfa);
   **nfa |= 0x80;
@@ -1389,7 +1406,7 @@ link_to_name (char **l)
   return NULL;
 }
 
-Semant *
+Semant *			/* I don't like this either. */
 to_semant (CFA cfa)
 {
 #define TO_SEMANT(CFA,ELEMENT) \
@@ -1435,7 +1452,7 @@ to_name (CFA c)
 CFA
 runtime (void)
 {
-  return name_from (latest ());
+  return name_from (sys.last);
 }
 
 void
@@ -1458,6 +1475,7 @@ dot_name (char *nfa)
 static char *
 search_incomplete (char *name, int len, Wordl *w)
 /* traverses the entire given wordlist to find a matching word */
+/* caution: clobbers *w. This is needed to be able to continue searching. */
 {
   char **t, *s;
 
@@ -1858,8 +1876,8 @@ unnest_input (Iframe *p)
 /*****************************************************************************/
 
 static void real_throw (int, ...);
-jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which jmps here */
-jmp_buf abort_dest;		/* thus C-stack gets cleaned up too */
+jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which longjmp() */
+jmp_buf abort_dest;		/* here thus C-stack gets cleaned up too */
 
 static void
 do_quit (void)
@@ -1909,9 +1927,9 @@ do_abort (void)
 }
 
 static void
-abortq (char *fmt, ...)
+show_error (char *fmt, ...)
 {
-  char buf [80];
+  char buf [128];
   va_list p;
   int n;
 
@@ -2065,7 +2083,7 @@ real_throw (int code, ...)
 	msg = va_arg (p, char *);
 	len = va_arg (p, int);
 	va_end (p);
-	abortq ("%.*s", len, msg);
+	show_error ("%.*s", len, msg);
       }
     case -1:
       longjmp (abort_dest, 1);
@@ -2073,15 +2091,26 @@ real_throw (int code, ...)
       longjmp (quit_dest, 1);
     }
   if (-1 - DIM (throw_code_explanation) < code && code <= -1)
-    abortq (throw_code_explanation [-1 - code]);
+    show_error (throw_code_explanation [-1 - code]);
   if (-2048 < code && code <= -256)
-    abortq ("[%d] %s", -256 - code, strerror (-256 - code));
+    show_error ("[%d] %s", -256 - code, strerror (-256 - code));
   if (-2048 - DIM (pfe_throw_code_explanation) < code && code <= -2048)
-    abortq (pfe_throw_code_explanation [-2048 - code]);
-  abortq ("%d THROW unassigned", code);
+    show_error (pfe_throw_code_explanation [-2048 - code]);
+  show_error ("%d THROW unassigned", code);
 }
 
 void (*throw) (int, ...) = preliminary_throw;
+
+void
+abortq (char *fmt, ...)
+{
+  char buf [128];
+  va_list p;
+
+  va_start (p, fmt);
+  throw (-1, buf, vsprintf (buf, fmt, p));
+  va_end (p);
+}
 
 void
 question_pairs (Cell n)
@@ -2214,6 +2243,7 @@ cold (void)
   sys.dp = membot.pfa;
   dictionary_preload ();
   sys.fence = sys.dp;
+  sys.redefined_msg = TRUE;
 
   memset (memtop.files - 3, 0, sizeof (File) * 3);
   sys.stdIn = memtop.files - 3;

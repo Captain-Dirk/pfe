@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -42,18 +42,18 @@
 
 /* very simple error handling for fatal errors ============================ */
 
-char *argv0 = NULL;
+char *progname = NULL;
 
 void
 fatal (char *msg, ...)
 {
-  char buf [256];
-  void *p;
+  char buf [128];
+  va_list p;
 
   va_start (p, msg);
   vsprintf (buf, msg, p);
-  if (argv0)
-    fprintf (stderr, "\n%s: %s (fatal)\n", argv0, buf);
+  if (progname)
+    fprintf (stderr, "\n%s: %s (fatal)\n", progname, buf);
   else
     fprintf (stderr, "\n%s (fatal)\n", buf);
   exit (2);

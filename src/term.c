@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -67,13 +67,15 @@ typedef struct termio tmode;
 #define set_tmode(F,M) ioctl (F, TCSETAW, M)
 #define get_tmode(F,M) ioctl (F, TCGETA, M)
 
-#ifndef EMX
+#if !defined (EMX)
 #define	VMIN	4
 #define	VTIME	5
 #define	VINTR	0
 #define	VQUIT	1
 #endif
-#define	VSUSP	3 /* there is no suspend in old systems, but 3 does no harm */
+#define	VSUSP	3		/* I assume in old systems these are */
+#define VSTART	3		/* not available. */
+#define VSTOP	3		/* Using 3 does no harm (means kill) */
 
 #else
 
@@ -239,7 +241,8 @@ no_waitchar (int fd)		/* "don't wait for character" */
   fcntl (fd, F_SETFL, flags | O_NDELAY);
 }
 
-#define	C_IFLAGS_OFF	(ICRNL | IGNBRK | IGNCR | INLCR | ISTRIP | IXOFF)
+#define	C_IFLAGS_OFF	(ICRNL | IGNBRK | IGNCR | INLCR | \
+			 ISTRIP | IXOFF | IXON)
 #define C_IFLAGS_ON	(BRKINT)
 #define C_OFLAGS_OFF	(0)
 #define C_OFLAGS_ON	(0)
@@ -269,6 +272,8 @@ init_tmode (void)
   t.c_cc [VINTR] = INTR_KEY;
   t.c_cc [VQUIT] = QUIT_KEY;
   t.c_cc [VSUSP] = SUSP_KEY;
+  t.c_cc [VSTART] = '\xFF';
+  t.c_cc [VSTOP] = '\xFF';
   intra_tmode = t;
 }
 
@@ -463,15 +468,23 @@ get_remap_key (unsigned char *tcreplace [])
 }
 
 int
+getekey (void)
+{
+  return get_remap_key ((unsigned char **)tc2ekey);
+}
+
+int
 getwskey (void)
 {
   return get_remap_key ((unsigned char **)tc2ws) & ~0x100;
 }
 
 int
-getekey (void)
+getckey (void)
 {
-  return get_remap_key ((unsigned char **)tc2ekey);
+  char c = getwskey ();
+  return c < ' ' ? c + '@'
+		 : toupper (c);
 }
 
 int

@@ -1,5 +1,5 @@
 \
-\ stack.4 ---	test stack and return stack operators
+\ test/stack.4th ---	test stack and return stack operators
 \ (duz 05Aug93)
 \
 

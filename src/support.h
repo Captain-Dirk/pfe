@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0b of 08-Nov-93
+ * This file is version 0.9.1 of 15-Dec-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -223,7 +223,8 @@ extern jmp_buf abort_dest;
 void do_abort (void);
 
 int catch (CFA xt);
-void (*throw) (int code, ...);
+void (*throw) (int code, ...);	/* accepts -2 addr cnt */
+void abortq (char *fmt, ...);	/* accepts printf() like parameters */
 
 code (question_comp);		/* in misc.c */
 code (question_exec);
