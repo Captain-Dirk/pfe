@@ -1,27 +1,29 @@
-/* Copyright (C) 1993 Dirk Uwe Zoller.
-This file is part of the portable Forth environment written in ANSI C.
-
-The Forth environment is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-The Forth environment is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public License
-along with this file; see the file COPYING. If not, write to the
-Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-This file is version 0.8.0 of 11-Aug-93
-Check for the latest version of this package via anonymous ftp at
-	roxi.rz.fht-mannheim.de
-	/pub/unix/languages/ef-VERSION.tar.z
-Please direct any comments via internet to
-	duz@roxi.rz.fht-mannheim.de.
-Thank You.  */
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.8.1 of 13-Aug-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/ef-VERSION.tar.z
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
 /*
  * support.h ---	declare types and prototypes for support.c
  * (duz 09Jul93)
@@ -106,6 +108,7 @@ code (unsmudge);
 
 /* strings ================================================================= */
 
+void to_upper (char *p, int n);
 char *search (char *p1, int u1, char *p2, int u2);
 
 /* floored divide and number i/o conversion ================================ */
@@ -128,6 +131,8 @@ code (d_dot);			/* in double.c */
 code (d_dot_r);			/* in double.c */
 
 /* i/o on standard input/output ============================================ */
+
+code (standard_io);
 
 void outc (char c);
 void outs (char *s);
@@ -241,7 +246,9 @@ void included (char *fn, int n);
 
 /* ABORT and exception handling ============================================ */
 
+extern jmp_buf abort_dest;
 void do_abort (void);
+
 int catch (CFA xt);
 void throw (int code, ...);
 
@@ -253,6 +260,13 @@ code (question_csp);
 code (question_loading);
 code (question_stack);
 void question_pairs (Cell n);
-void question_file_open ();
+void question_file_open (File *f);
+
+long save_system (FILE *f);
+long load_system (FILE *f);
+long save (char *fn);
+long reload (char *fn);
+
+void cold (void);
 
 #endif

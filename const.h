@@ -1,27 +1,29 @@
-/* Copyright (C) 1993 Dirk Uwe Zoller.
-This file is part of the portable Forth environment written in ANSI C.
-
-The Forth environment is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-The Forth environment is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public License
-along with this file; see the file COPYING. If not, write to the
-Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-This file is version 0.8.0 of 11-Aug-93
-Check for the latest version of this package via anonymous ftp at
-	roxi.rz.fht-mannheim.de
-	/pub/unix/languages/ef-VERSION.tar.z
-Please direct any comments via internet to
-	duz@roxi.rz.fht-mannheim.de.
-Thank You.  */
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.8.1 of 13-Aug-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/ef-VERSION.tar.z
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
 /*
  * efconst.h ---	constants determining size of system
  * (duz 09Jul93)
@@ -56,8 +58,8 @@ Thank You.  */
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.0"
-#define DATE		"11-Aug-93"
+#define VERSION		"0.8.1"
+#define DATE		"13-Aug-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -86,6 +88,7 @@ Thank You.  */
 
 #define EXCEPTION_MAGIC	0x58435054 /* 'XCPT' exception */
 #define INPUT_MAGIC	0x5356494E /* 'SVIN' saved input */
+#define	SAVE_MAGIC	0x50464553
 
 #define DEST_MAGIC	0x44455354 /* was wohl? */
 #define ORIG_MAGIC	0x4F524947
@@ -97,6 +100,7 @@ Thank You.  */
 
 #define EXCEPTION_MAGIC	0x54504358
 #define INPUT_MAGIC	0x4E495653
+#define	SAVE_MAGIC	0x53454650
 
 #define DEST_MAGIC	0x54534544
 #define ORIG_MAGIC	0x4749524F
@@ -143,5 +147,8 @@ Thank You.  */
 #define THROW_FLOATING_POINT	-55
 #define THROW_QUIT		-56
 #define THROW_IF_ELSE		-58
+
+#define THROW_NO_BINARY		-2048
+#define THROW_BIN_TOO_BIG	-2049
 
 #endif

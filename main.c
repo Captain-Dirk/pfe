@@ -1,27 +1,29 @@
-/* Copyright (C) 1993 Dirk Uwe Zoller.
-This file is part of the portable Forth environment written in ANSI C.
-
-The Forth environment is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-The Forth environment is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public License
-along with this file; see the file COPYING. If not, write to the
-Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-This file is version 0.8.0 of 11-Aug-93
-Check for the latest version of this package via anonymous ftp at
-	roxi.rz.fht-mannheim.de
-	/pub/unix/languages/ef-VERSION.tar.z
-Please direct any comments via internet to
-	duz@roxi.rz.fht-mannheim.de.
-Thank You.  */
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.8.1 of 13-Aug-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/ef-VERSION.tar.z
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
 /* 
  * main.c ---	basic initializations, startup
  * (duz 15Jul93)
@@ -31,6 +33,7 @@ Thank You.  */
 
 #include <stdlib.h>
 #include <string.h>
+#include <locale.h>
 
 #include <unistd.h>
 #include <signal.h>
@@ -77,6 +80,7 @@ struct options option =		/* initialized with defaults */
 		? RET_STACK_SIZE
 		: (TOTAL_SIZE >> 4) / sizeof (Cell),
 	MAX_FILES,		/* files */
+	NULL,			/* binary file containing dictionary */
 	EDITOR_IS,		/* preferred text file editor */
 	NULL,			/* blkfile */
 	NULL,			/* incfile */
@@ -125,43 +129,19 @@ allocate (void *p, uCell size)
 }
 
 static void
-init0 (void)
-/* initialisiert Systemvariablen */
-{
-	ZERO (sys);
-	sys.s0 = memtop.stack;
-	sys.f0 = memtop.fstack;
-	sys.r0 = memtop.rstack;
-	sys.base = 10;
-	sys.dpl = -1;
-	sys.fprec = 6;
-	sys.lower_case = option.lower;
-	sys.dp = membot.pfa;
-	sys.in.tib = membot.tib;
-	sys.local = (char (*) [32])membot.stack;
-	dictionary_preload ();
-	sys.fence = sys.dp;
-	if (option.blkfile)
-	{
-		char *fn = option.blkfile;
-		int n = strlen (option.blkfile);
-		BLKF = open_file (fn, n, FMODE_BIN + file_access (fn, n));
-	}
-}
-
-static void
 howto (void)
 {
 	fprintf (stderr,
 		"Usage: %s [-befhkrsv] [file]\n"
-		"  -bFILE"	"\tuse file as block device\n"
-		"  -eNAME"	"\tname of preferred editor [%s]\n"
+		"  -bFILE"	"\tuse FILE as block device\n"
+		"  -dFILE"	"\treload dictionary from FILE\n"
+		"  -eNAME"	"\tNAME of preferred editor [%s]\n"
 		"  -fN\t"	"\tmaximum N simultaneously open files [%d]\n"
 		"  -h\t"	"\tdisplay this message and exit\n"
-		"  -kSIZE"	"\tsize of system in KBytes [%dK]\n"
+		"  -kSIZE"	"\tSIZE of system in KBytes [%dK]\n"
 		"  -l\t"	"\tallow input of lower case words [%s]\n"
-		"  -rSIZE"	"\tsize of return stack in cells [%d]\n"
-		"  -sSIZE"	"\tsize of stack in cells [%d]\n"
+		"  -rSIZE"	"\tSIZE of return stack in cells [%d]\n"
+		"  -sSIZE"	"\tSIZE of stack in cells [%d]\n"
 		"  -v\t"	"\tverbose\n"
 		"the given file is loaded initially\n\n",
 		argv0,
@@ -242,6 +222,7 @@ main (int argc, char *argv [])
 {
 	char *t;
 
+	setlocale (LC_ALL, "C");
 	additional_initializations ();
 	argv0 = *argv++;
 	for (argc--; argc && *(t = *argv) == '-'; argc--, argv++)
@@ -252,6 +233,9 @@ main (int argc, char *argv [])
 			option.blkfile = ++t;
 			break;
 		case 'd':
+			option.binfile = ++t;
+			break;
+		case 'D':
 			option.debug = *++t != '-';
 			break;
 		case 'e':
@@ -300,8 +284,6 @@ main (int argc, char *argv [])
 	interactive_terminal ();
 	atexit (system_terminal);
 	allocate (t, option.total_size);
-	init0 ();
-	if (option.verbose)
-		dot_memory_();
+	cold ();
 	do_abort ();
 }

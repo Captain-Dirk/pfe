@@ -1,27 +1,29 @@
-/* Copyright (C) 1993 Dirk Uwe Zoller.
-This file is part of the portable Forth environment written in ANSI C.
-
-The Forth environment is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-The Forth environment is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public License
-along with this file; see the file COPYING. If not, write to the
-Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-This file is version 0.8.0 of 11-Aug-93
-Check for the latest version of this package via anonymous ftp at
-	roxi.rz.fht-mannheim.de
-	/pub/unix/languages/ef-VERSION.tar.z
-Please direct any comments via internet to
-	duz@roxi.rz.fht-mannheim.de.
-Thank You.  */
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.8.1 of 13-Aug-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/ef-VERSION.tar.z
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
 /*
  * misc.c ---	Compatiblity with former standards, miscellaneous useful words.
  * (duz 09Jul93)
@@ -30,8 +32,9 @@ Thank You.  */
 #include "sysdep.h"
 
 #include <stdlib.h>
-#include <errno.h>
 #include <string.h>
+#include <setjmp.h>
+#include <errno.h>
 
 #include "term.h"
 #include "forth.h"
@@ -39,8 +42,57 @@ Thank You.  */
 
 
 /*****************************************************************************/
+/* vectorized I/O							     */
+/*****************************************************************************/
+
+Code (paren_emit)
+{
+	outc ((char)*sp++);
+}
+
+Code (paren_expect)
+{
+	expect ((char *)sp [1], sp [0]);
+	sp += 2;
+}
+
+Code (paren_key)
+{
+	int c;
+	do c = getekey ();
+	while (c >= 0x100);
+	*--sp = c;
+}
+
+Code (paren_type)
+{
+	type ((char *)sp [1], sp [0]);
+	sp += 2;
+}
+
+PROVIDE_CFA (paren_emit);
+PROVIDE_CFA (paren_expect);
+PROVIDE_CFA (paren_key);
+PROVIDE_CFA (paren_type);
+
+code (standard_io)
+{
+	sys.emit = &paren_emit_cfa;
+	sys.expect = &paren_expect_cfa;
+	sys.key = &paren_key_cfa;
+	sys.type = &paren_type_cfa;
+}
+
+
+/*****************************************************************************/
 /* FIG Forth compatibility						     */
 /*****************************************************************************/
+
+Code (cold)
+{
+	cold ();
+	longjmp (abort_dest, 1);
+}
 
 Code (dot_line)			/* .LINE (line# block# --) */
 {
@@ -163,10 +215,10 @@ Code (dash_rot)			/* -ROT */
 Code (dash_roll)		/* -ROLL */
 {
 	Cell n = *sp++;
-	Cell h = sp [n];
-	Cell i;
+	Cell h, i;
 
-	for (i = 0; i <= n; i++)
+	h = sp [0];
+	for (i = 0; i < n; i++)
 		sp [i] = sp [i + 1];
 	sp [i] = h;
 }
@@ -197,13 +249,6 @@ Code (dup_to_r)			/* DUP>R */
 {
 	RPUSH (*sp);
 }
-
-#if 0
-Code (i_tick)			/* I' */
-{
-	*--sp = RP [1];
-}
-#endif
 
 Code (vocs)			/* VOCS */
 {
@@ -505,14 +550,53 @@ Code (system_quote)
 }
 COMPILES (system_quote, system_quote_execution);
 
+Code (save_system)
+{
+	*sp = save_system (((File *)*sp)->f);
+}
+
+Code (reload_system)
+{
+	*sp = load_system (((File *)*sp)->f);
+}
+
+Code (save)
+{
+	char fn [80], *p;
+
+	p = word (' ');
+	store_asciiz (p + 1, *(Byte *)p, fn, sizeof fn);
+	save (fn);
+}
+
+Code (reload)
+{
+	char fn [80], *p;
+
+	p = word (' ');
+	store_asciiz (p + 1, *(Byte *)p, fn, sizeof fn);
+	reload (fn);
+}
+
 
 LISTWORDS (misc) =
 {
+/* VECTORIZED I/O */
+	SV ("*EMIT*",		sys.emit),
+	SV ("*EXPECT*",		sys.expect),
+	SV ("*KEY*",		sys.key),
+	SV ("*TYPE*",		sys.type),
+	CO ("(EMIT)",		paren_emit),
+	CO ("(EXPECT)",		paren_expect),
+	CO ("(KEY)",		paren_key),
+	CO ("(TYPE)",		paren_type),
+	CO ("STANDARD-I/O",	standard_io),
 /* FIG-FORTH */
 	OC ("0",		0),
 	OC ("1",		1),
 	OC ("2",		2),
 	OC ("3",		3),
+	CO ("COLD",		cold),
 	CO ("LIT",		literal_execution),
 	CO (".LINE",		dot_line),
 	SV ("CSP",		sys.csp),
@@ -590,7 +674,7 @@ LISTWORDS (misc) =
 	CO ("REVERSE",		reverse),
 	CO ("-REVERSE",		minus_reverse),
 	CO ("NORMAL",		normal),
-/* the block editor */
+/* the editors and system hooks: */
 	SC ("BLOCK-FILE",	BLKF),
 	CO ("USING",		using),
 	CO ("USING-NEW",	using_new),
@@ -600,5 +684,9 @@ LISTWORDS (misc) =
 	CO ("INCLUDE",		include),
 	CO ("SYSTEM",		system),
 	CS ("SYSTEM\"",		system_quote),
+	CO ("SAVE-SYSTEM",	save_system),
+	CO ("RELOAD-SYSTEM",	reload_system),
+	CO ("SAVE",		save),
+	CO ("RELOAD",		reload),
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

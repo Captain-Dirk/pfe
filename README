@@ -22,7 +22,10 @@ I implemented every word of every word set mentioned in the dpANS-5
 document of january 1993. Additionally it is compatible to Forth-83.
 
 This set of source files is distributed under the GNU general public
-license. See the file COPYING for conditions.
+license for libraries. See the file COPYING.LIB for conditions.
+This means that programs you write ON TOP of it are not considered
+a 'derived work' of the portable Forth environment and you are free
+to distribute them under any condition you want.
 
 
 Why did I do it?

@@ -94,8 +94,20 @@ a)
 	- changed EDT to EDIT-TEXT and EDIT to EDIT-BLOCK
 	- after an error during compilation:
 		EDIT-ERROR jumps to the source line.
-	- C" can be used outside definitions
-	- fixed `COMPILE,' and `[IF]' with `LOWER-CASE ON'
+	- C" can be used outside definitions.
+	- fixed `COMPILE,' and `[IF]' with `LOWER-CASE ON'.
+
+0.8.0 -- 0.8.1
+
+	- `SAVE filename' saves entire dictionary.
+	- `RELOAD filename' reloads such a saved dictionary.
+	- Command line option -d loads a dictionary at startup.
+	- Vectorized I/O:
+		+  `EMIT' does a `*EMIT* @ EXECUTE'
+		+  which by default executes `(EMIT)'
+		+  same applies to KEY, EXPECT and TYPE
+		+  `STANDARD-I/O' restores the defaults
+
 
 If I haven't fixed the bug you've seen, please drop a line to
 

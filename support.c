@@ -1,27 +1,29 @@
-/* Copyright (C) 1993 Dirk Uwe Zoller.
-This file is part of the portable Forth environment written in ANSI C.
-
-The Forth environment is free software; you can redistribute it and/or
-modify it under the terms of the GNU Library General Public License as
-published by the Free Software Foundation; either version 2 of the
-License, or (at your option) any later version.
-
-The Forth environment is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
-Library General Public License for more details.
-
-You should have received a copy of the GNU Library General Public License
-along with this file; see the file COPYING. If not, write to the
-Free Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-This file is version 0.8.0 of 11-Aug-93
-Check for the latest version of this package via anonymous ftp at
-	roxi.rz.fht-mannheim.de
-	/pub/unix/languages/ef-VERSION.tar.z
-Please direct any comments via internet to
-	duz@roxi.rz.fht-mannheim.de.
-Thank You.  */
+/*
+ * This file is part of the portable Forth environment written in ANSI C.
+ * Copyright (C) 1993  Dirk Uwe Zoller
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Library General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public
+ * License along with this library; if not, write to the Free
+ * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+ *
+ * This file is version 0.8.1 of 13-Aug-93
+ * Check for the latest version of this package via anonymous ftp at
+ *	roxi.rz.fht-mannheim.de
+ *	/pub/unix/languages/ef-VERSION.tar.z
+ * Please direct any comments via internet to
+ *	duz@roxi.rz.fht-mannheim.de.
+ * Thank You.
+ */
 /*
  * support.c ---	Subroutines for the Forth-System
  * (duz 09Jul93)
@@ -168,10 +170,20 @@ dig2num (Byte c, uCell *n)	/* return flag: valid digit */
 	if (c <= '9')
 		c -= '0';
 	else
+	{
+		if (sys.lower_case)
+			c = toupper (c);
 		if (c < 'A')
 			return FALSE;
+		if (c <= 'Z')
+			c -= 'A' - ('9' - '0' + 1);
 		else
-			c -= 'A' - 10;
+		{
+			if (sys.lower_case || c < 'a')
+				return FALSE;
+			c -= 'a' - ('9' - '0' + 1) - ('Z' - 'A' + 1);
+		}
+	}
 	if (c >= sys.base)
 		return FALSE;
 	*n = c;
@@ -468,7 +480,10 @@ free_file_slot (void)
 	File *f;
 	for (f = membot.files; f < memtop.files; f++)
 		if (f->f == NULL)
+		{
+			ZERO (*f);
 			return f;
+		}
 	return NULL;
 }
 
@@ -505,7 +520,6 @@ open_file (char *p, int n, int mode)
 	File *f = free_file_slot ();
 	if (f == NULL)
 		return NULL;
-	ZERO (*f);
 	store_asciiz (p, n, f->name, sizeof f->name);
 	f->mode = mode;
 	strcpy (f->mdstr, open_mode [mode - FMODE_RO]);
@@ -752,8 +766,8 @@ code (query)
 	IN.blk = 0;
 	IN.in = 0;
 	IN.tib = membot.tib;
-	sys.span = (option.noterm ? expect : accept) (IN.tib, TIB_SIZE);
-	IN.ntib = sys.span;
+	IN.ntib = (option.noterm ? expect : accept) (IN.tib, TIB_SIZE);
+	sys.span = IN.ntib;
 }
 
 /* 2. read from text-file */
@@ -1330,24 +1344,28 @@ dot_name (char *nfa)
 
 /* load a list of words into the dictionary */
 
+static uCell finger_print;	/* identifies the system */
+
 static int
 load_words (struct words *wl, Wordl *wid)
 {
 	struct word *w = wl->w;
 	Head *h;
 	char *nfa;
+	uCell fp = finger_print;
 	int i;
 
 	for (i = wl->n; --i >= 0; w++)
 	{
 		h = make_head (w->name + 1, strlen (w->name + 1), &nfa, wid);
+		h->exec = illegal_xt;
 		switch (*(Byte *)w->name)
 		{
 		case CS_def:
 			*nfa |= IMMEDIATE;
 			h->comp = ((struct comp_exec_pair *)w->ptr)->comp;
 			h->exec = ((struct comp_exec_pair *)w->ptr)->exec;
-			continue;
+			break;
 		case CI_def:
 			*nfa |= IMMEDIATE;
 		case CO_def:
@@ -1370,8 +1388,9 @@ load_words (struct words *wl, Wordl *wid)
 			word_list ();
 			break;
 		}
-		h->exec = NULL;
+		fp = fp * 37 + (uCell)h->comp * 7 + (uCell)&h->comp;
 	}
+	finger_print = fp;
 	if (option.debug)
 		outf ("preloaded %3d words of %s\n",
 		      wl->n, wl->name);
@@ -1417,6 +1436,7 @@ dictionary_preload (void)
 	char *nfa;		/* to find the real ONLY and FORTH */
 	int i, sum;
 
+	finger_print = 0;
 	memset (membot.pfa, 0, memsiz.pfa);
 	sys.dp = membot.pfa;
 
@@ -1677,10 +1697,11 @@ do_abort (void)
 	also_();
 	definitions_();
 	decimal_();
+	standard_io_();
 	do_quit ();
 }
 
-void
+static void
 abortq (char *fmt, ...)
 {
 	char buf [80];
@@ -1714,10 +1735,11 @@ abortq (char *fmt, ...)
 	longjmp (abort_dest, 2);
 }
 
-static char *throw_code_explanation [] =
+static char *
+throw_code_explanation [] =
 {
-	/*  -1 */ "", /* ABORT */
-	/*  -2 */ "", /* ABORT" */
+	/*  -1 */ NULL, /* ABORT */
+	/*  -2 */ NULL, /* ABORT" */
 	/*  -3 */ "stack overflow",
 	/*  -4 */ "stack underflow",
 	/*  -5 */ "return stack overflow",
@@ -1771,10 +1793,16 @@ static char *throw_code_explanation [] =
 	/* -53 */ "exception stack overflow",
 	/* -54 */ "floating-point underflow",
 	/* -55 */ "floating-point unidentified fault",
-	/* -56 */ "", /* QUIT */
+	/* -56 */ NULL, /* QUIT */
 	/* -57 */ "error in sending or receiving a character",
 	/* -58 */ "[IF], [ELSE] or [THEN] error"
+},
+*pfe_throw_code_explanation [] =
+{
+	/* -2048 */ "no or not matching binary image",
+	/* -2049 */ "binary image too big"
 };
+
 
 int
 catch (CFA xt)
@@ -1823,14 +1851,16 @@ throw (int code, ...)
 		abortq ("%.*s", len, msg);
 	}
 	case -1:
-		longjmp (abort_dest, 2);
+		longjmp (abort_dest, 1);
 	case -56:
 		longjmp (quit_dest, 1);
 	}
 	if (-1 - DIM (throw_code_explanation) < code && code <= -1)
 		abortq (throw_code_explanation [-1 - code]);
-	if (-4096 < code && code <= -256)
+	if (-2048 < code && code <= -256)
 		abortq ("[%d] %s", -256 - code,	strerror (-256 - code));
+	if (-2048 - DIM (pfe_throw_code_explanation) < code && code <= -2048)
+		abortq (pfe_throw_code_explanation [-2048 - code]);
 	abortq ("%d THROW unassigned", code);
 }
 
@@ -1846,4 +1876,129 @@ question_file_open (File *f)
 {
 	if (f == NULL || f->f == NULL)
 		throw (THROW_FILE_NEX);
+}
+
+/*****************************************************************************/
+/* save system state							     */
+/*****************************************************************************/
+
+static void			/* sets up memory map sensitive */
+mem_to_sys (void)		/* system variables */
+{
+	sys.s0 = memtop.stack;
+	sys.f0 = memtop.fstack;
+	sys.r0 = memtop.rstack;
+	sys.in.tib = membot.tib;
+	sys.local = (char (*) [32])membot.stack;
+}
+
+struct saved_header
+{
+	uCell	magic;		/* makes sure it's a saved dictionary */
+	uCell	fgprnt;		/* checksum of forth kernel */
+	uCell	pfabot;		/* base of the dictionary */
+	uCell	size;		/* of the saved dictionary */
+};
+
+long
+save_system (FILE *f)		/* save entire dictionary to file */
+{
+	struct saved_header sv;
+	long len;
+
+	if (f == NULL)
+		throw (THROW_FILE_NEX);
+	sv.magic = SAVE_MAGIC;
+	sv.fgprnt = finger_print;
+	sv.pfabot = (Cell)membot.pfa;
+	sv.size = sys.dp - membot.pfa;
+	len  = fwrite (&sv, 1, sizeof sv, f);
+	len += fwrite (&sys, 1, sizeof sys, f);
+	len += fwrite (membot.pfa, 1, sv.size, f);
+	if (len != sizeof sv + sizeof sys + sv.size)
+		throw (THROW_FILE_ERROR);
+	return len;
+}
+
+long
+load_system (FILE *f)		/* load compiled dictionary from file */
+{
+	struct saved_header sv;
+	long len;
+
+	if (f == NULL)
+		throw (THROW_FILE_NEX);
+	len = fread (&sv, 1, sizeof sv, f);
+	if (len != sizeof sv ||
+	    sv.magic != SAVE_MAGIC ||
+	    sv.fgprnt != finger_print ||
+	    sv.pfabot != (Cell)membot.pfa)
+		throw (THROW_NO_BINARY);
+	if (sv.size > memsiz.pfa)
+		throw (THROW_BIN_TOO_BIG);
+	len += fread (&sys, 1, sizeof sys, f);
+	if (fread (membot.pfa, 1, sv.size, f) != sv.size)
+	{
+		cold ();
+		throw (THROW_FILE_ERROR);
+	}
+	len += sv.size;
+	mem_to_sys ();
+	return len;
+}
+
+long
+save (char *fn)
+{
+	FILE *f;
+	long len;
+
+	f = fopen (fn, "wb");
+	len = save_system (f);
+	fclose (f);
+	if (!option.quiet)
+		outf ("\nSaved dictionary %ld bytes to `%s'.\n", len, fn);
+	return len;
+}
+
+long
+reload (char *fn)
+{
+	FILE *f;
+	long len;
+
+	f = fopen (fn, "rb");
+	len = load_system (f);
+	fclose (f);
+	if (!option.quiet)
+		outf ("\nReloaded dictionary %ld bytes from `%s'.\n", len, fn);
+	return len;
+}
+
+void
+cold (void)
+{
+	ZERO (sys);
+	mem_to_sys ();
+	sys.base = 10;
+	sys.dpl = -1;
+	sys.fprec = 6;
+	sys.lower_case = option.lower;
+	sys.dp = membot.pfa;
+	dictionary_preload ();
+	sys.fence = sys.dp;
+	if (option.verbose)
+		dot_memory_();
+	if (option.blkfile)
+	{
+		char *fn = option.blkfile;
+		int n = strlen (option.blkfile);
+		BLKF = open_file (fn, n, FMODE_BIN + file_access (fn, n));
+	}
+	if (option.binfile)
+	{
+		if (!setjmp (abort_dest))
+			reload (option.binfile);
+		option.binfile = NULL;
+	}
 }
