@@ -30,14 +30,14 @@
  * yours.c ---	This file is the place to add any primitives you might wish.
  * (duz 24Feb94)
 
-   rcsid: @(#)yours.c	1.3 17:39:15 11/17/94   EFC
+   rcsid: @ (#)yours.c	1.3 17:39:15 11/17/94   EFC
 
  */
 
 #include "forth.h"
 #include "support.h"
 
-extern char* getenv(char* name);
+extern char* getenv (char* name);
 
 Code (user_added_primitive)
 {
@@ -47,9 +47,9 @@ Code (user_added_primitive)
 
 Code (GetEnv)
 {
-  sp[1] = (Cell)getenv( (char *)sp [1] );
+  sp[1] = (Cell)getenv ((char *)sp [1] );
   if ( sp[1] )
-     sp[0] = strlen( (char *)sp[1] );
+     sp[0] = strlen ((char *)sp[1] );
   else
      sp[0] = 0;
 }
@@ -110,7 +110,7 @@ Code (GetEnv)
 
 */
 
-static char rcsid[] = "@(#)sopen.c	1.6 17:17:29 2/15/93   EFC";
+static char rcsid[] = "@ (#)sopen.c	1.6 17:17:29 2/15/93   EFC";
 
 #include <stdio.h>
 #include <ctype.h>
@@ -141,11 +141,11 @@ struct sockaddr_in       udp_cli_addr;
 
 
 #ifdef NO_PROTO
-int tcp_open(hostname,port,service,kind)
+int tcp_open (hostname,port,service,kind)
 char *hostname, *service;
 int port, kind;
 #else
-int tcp_open(char* hostname, int port,char* service, int kind)
+int tcp_open (char* hostname, int port,char* service, int kind)
 #endif
 {
 	struct hostent *hp;
@@ -153,22 +153,22 @@ int tcp_open(char* hostname, int port,char* service, int kind)
 	int resvport;
 	int fd = 0;
 
-        bzero( (char *)&sinhim, sizeof(sinhim));
+        bzero ((char *)&sinhim, sizeof (sinhim));
         sinhim.sin_family = AF_INET;
 
         if ( service != NULL )
         {
-             if ( (sp = getservbyname( service, "tcp" )) == NULL )
+             if ((sp = getservbyname ( service, "tcp" )) == NULL )
              {
-#if  (SILENT == 0)
-                        perror( "tcp_open: unknown service");
+#if (SILENT == 0)
+                        perror ( "tcp_open: unknown service");
 #endif
                         return -1;
              }
 
 
              if ( port > 0 )
-                    sinhim.sin_port = htons( port );  /* callers value */
+                    sinhim.sin_port = htons ( port );  /* callers value */
              else
                     sinhim.sin_port = sp->s_port;     /* services value */
 
@@ -178,24 +178,24 @@ int tcp_open(char* hostname, int port,char* service, int kind)
              if ( port <= 0 )
              {
 #if (SILENT == 0)
-                   perror( "tcp_open: must specify either service or port" );
+                   perror ( "tcp_open: must specify either service or port" );
 #endif
                    return -2;
              }
-             sinhim.sin_port = htons( port );
+             sinhim.sin_port = htons ( port );
         }
 
 
 	if (hostname != NULL)
 	{
-		if ( resolve_name( hostname, &hp, SILENT ) )
+		if ( resolve_name ( hostname, &hp, SILENT ) )
 			return -3;
 
 	     bcopy ( hp->h_addr, &sinhim.sin_addr, sizeof (sinhim.sin_addr) );
 
              /* some systems need to do it this way, not sure what ones though */
      /*
-	     bcopy (&(hp->h_addr), &sinhim.sin_addr,sizeof( sinhim.sin_addr) );
+	     bcopy (& (hp->h_addr), &sinhim.sin_addr,sizeof ( sinhim.sin_addr) );
      */
 
 	}
@@ -204,10 +204,10 @@ int tcp_open(char* hostname, int port,char* service, int kind)
 
 	if (port >= 0 )
 	{
-	    if ( (fd = socket( AF_INET, SOCK_STREAM, 0)) < 0)
+	    if ((fd = socket ( AF_INET, SOCK_STREAM, 0)) < 0)
 	    {
 #if (SILENT == 0)
-		perror("tcp_open: socket");
+		perror ("tcp_open: socket");
 #endif
 		return -4;
 	    }
@@ -215,10 +215,10 @@ int tcp_open(char* hostname, int port,char* service, int kind)
          else if ( port < 0 )
          {
               resvport = IPPORT_RESERVED - 1;
-              if ( (fd = rresvport(&resvport)) < 0 )
+              if ((fd = rresvport (&resvport)) < 0 )
               {
 #if (SILENT == 0)
-                  perror("tcp_open: can't get a reserved TCP port" );
+                  perror ("tcp_open: can't get a reserved TCP port" );
 #endif
                   return -7;
               }
@@ -228,20 +228,20 @@ int tcp_open(char* hostname, int port,char* service, int kind)
 
 	if (kind == CLIENT)
 	{
-		if (connect(fd, &sinhim, sizeof(sinhim)) < 0)
+		if (connect (fd, &sinhim, sizeof (sinhim)) < 0)
 		{
 #if (SILENT == 0)
-			perror("tcp_open: connect");
+			perror ("tcp_open: connect");
 #endif
 			return -5;
 		}
 	}
 	else 	/* assume kind == SERVER */
 	{
-		if ( bind(fd, &sinhim, sizeof(sinhim) ) < 0)
+		if ( bind (fd, &sinhim, sizeof (sinhim) ) < 0)
 		{
 #if (SILENT == 0 )
-			perror("tcp_open: bind");
+			perror ("tcp_open: bind");
 #endif
 			return -6;
 		}
@@ -256,13 +256,13 @@ int tcp_open(char* hostname, int port,char* service, int kind)
 
 
 #ifdef NO_PROTO
-int udp_open(hostname, port, service, dontconn)
+int udp_open (hostname, port, service, dontconn)
 char *hostname;
 int port;
 char *service;
 int dontconn;
 #else
-int udp_open(char *hostname, int port, char* service, int dontconn)
+int udp_open (char *hostname, int port, char* service, int dontconn)
 #endif
 {
        int fd;
@@ -270,23 +270,23 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
        struct servent *sp;
        struct hostent *hp;
 
-        bzero( (char *)&udp_srv_addr, sizeof(udp_srv_addr));
+        bzero ((char *)&udp_srv_addr, sizeof (udp_srv_addr));
         udp_srv_addr.sin_family = AF_INET;
 
 
         if ( service != NULL )
         {
-             if ( (sp = getservbyname( service, "udp" )) == NULL )
+             if ((sp = getservbyname ( service, "udp" )) == NULL )
              {
-#if  (SILENT == 0)
-                        perror( "udp_open: unknown service");
+#if (SILENT == 0)
+                        perror ( "udp_open: unknown service");
 #endif
                         return -1;
              }
 
 
              if ( port > 0 )
-                    udp_srv_addr.sin_port = htons( port );  /* callers value */
+                    udp_srv_addr.sin_port = htons ( port );  /* callers value */
              else
                     udp_srv_addr.sin_port = sp->s_port;     /* services value */
 
@@ -296,24 +296,24 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
              if ( port <= 0 )
              {
 #if (SILENT == 0)
-                   perror( "udp_open: must specify either service or port" );
+                   perror ( "udp_open: must specify either service or port" );
 #endif
                    return -2;
              }
-             udp_srv_addr.sin_port = htons( port );
+             udp_srv_addr.sin_port = htons ( port );
         }
 
 
 	if (hostname != NULL)
 	{
-		if ( resolve_name( hostname, &hp, SILENT ) )
+		if ( resolve_name ( hostname, &hp, SILENT ) )
 			return -3;
 
 	     bcopy ( hp->h_addr, &udp_srv_addr.sin_addr, sizeof (udp_srv_addr.sin_addr) );
 
              /* some systems need to do it this way, not sure what ones though */
      /*
-	     bcopy (&(hp->h_addr), &udp_srv_addr.sin_addr,sizeof( udp_srv_addr.sin_addr) );
+	     bcopy (& (hp->h_addr), &udp_srv_addr.sin_addr,sizeof ( udp_srv_addr.sin_addr) );
      */
 
 	}
@@ -323,16 +323,16 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
        if ( port < 0 )
        {
 #if (SILENT == 0)
-	 perror( "udp_open: reserved ports not implemented yet." );
+	 perror ( "udp_open: reserved ports not implemented yet." );
 #endif
 	 return -7;
         }
 
 
-        if ( (fd = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        if ((fd = socket (AF_INET, SOCK_DGRAM, 0)) < 0)
         {
 #if (SILENT == 0)
-                 perror("udp_open: can't create UDP socket" );
+                 perror ("udp_open: can't create UDP socket" );
 #endif
                  return -4;
         }
@@ -341,18 +341,18 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
        if ( hostname != NULL )     /* presumably this means that this is a client */
        {
 	 /* bind any local address */
-	 bzero( (char *)&udp_cli_addr, sizeof(udp_cli_addr));
+	 bzero ((char *)&udp_cli_addr, sizeof (udp_cli_addr));
 	 udp_cli_addr.sin_family = AF_INET;
-	 udp_cli_addr.sin_addr.s_addr = htonl( INADDR_ANY );
-	 udp_cli_addr.sin_port = htons( 0 );
+	 udp_cli_addr.sin_addr.s_addr = htonl ( INADDR_ANY );
+	 udp_cli_addr.sin_port = htons ( 0 );
 
 
 
-       if ( bind( fd, (struct sockaddr *)&udp_cli_addr, sizeof(udp_cli_addr)) < 0)
+       if ( bind ( fd, (struct sockaddr *)&udp_cli_addr, sizeof (udp_cli_addr)) < 0)
        {
-	          close( fd );
+	          close ( fd );
 #if (SILENT == 0)
-	          perror( "udp_open: bind error" );
+	          perror ( "udp_open: bind error" );
 #endif
 		  return -6;
        }
@@ -363,11 +363,11 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
 
 	 /* bind server address */
 
-       if ( bind( fd, (struct sockaddr *)&udp_srv_addr, sizeof(udp_srv_addr)) < 0)
+       if ( bind ( fd, (struct sockaddr *)&udp_srv_addr, sizeof (udp_srv_addr)) < 0)
        {
-	          close( fd );
+	          close ( fd );
 #if (SILENT == 0)
-	          perror( "udp_open: bind error" );
+	          perror ( "udp_open: bind error" );
 #endif
 		  return -8;
        }
@@ -383,17 +383,17 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
 
        if ( dontconn == 0 )
        {
-	   if ( connect(fd, &udp_srv_addr, sizeof( udp_srv_addr )) < 0 )
+	   if ( connect (fd, &udp_srv_addr, sizeof ( udp_srv_addr )) < 0 )
 	   {
 #if (SILENT == 0 )
-	                perror( "udp_open: connect error" );
+	                perror ( "udp_open: connect error" );
 #endif
 			return -5;
 	    }
 
        }
 
-       return( fd );
+       return ( fd );
 
 
 }
@@ -402,23 +402,23 @@ int udp_open(char *hostname, int port, char* service, int dontconn)
 
 
 #ifdef NO_PROTO
-int resolve_name(hname, ph, silent)
+int resolve_name (hname, ph, silent)
 char* hname;
 struct hostent **ph;
 int silent;
 #else
-int resolve_name(char* hname, struct hostent **ph, int silent)
+int resolve_name (char* hname, struct hostent **ph, int silent)
 #endif
 {
     long addr;
 
-        if (isdigit(hname[0]))
+        if (isdigit (hname[0]))
         {
-            addr = inet_addr(hname);
-            *ph = gethostbyaddr(&addr, 4, AF_INET);
+            addr = inet_addr (hname);
+            *ph = gethostbyaddr (&addr, 4, AF_INET);
         }
         else
-            *ph = gethostbyname(hname);
+            *ph = gethostbyname (hname);
 
         if (*ph == (struct hostent *)NULL)
         {
@@ -426,18 +426,18 @@ int resolve_name(char* hname, struct hostent **ph, int silent)
 	  if ( silent == 0 )
 	    {
 #ifdef BSD42
-            fprintf(stderr,"host %s not found\n", hname);
+            fprintf (stderr,"host %s not found\n", hname);
 #else
             switch (h_errno) {
-                case HOST_NOT_FOUND: fprintf(stderr,"host %s not found\n", hname);
+                case HOST_NOT_FOUND: fprintf (stderr,"host %s not found\n", hname);
                                      break;
-                case TRY_AGAIN: fprintf(stderr,"Try again later\n");
+                case TRY_AGAIN: fprintf (stderr,"Try again later\n");
                                 break;
-                case NO_RECOVERY: fprintf(stderr,"No recovery possible\n");
+                case NO_RECOVERY: fprintf (stderr,"No recovery possible\n");
                                   break;
-                case NO_ADDRESS: fprintf(stderr,"No IP address\n");
+                case NO_ADDRESS: fprintf (stderr,"No IP address\n");
                                  break;
-                default: fprintf(stderr,"Unknown error: %d\n", h_errno);
+                default: fprintf (stderr,"Unknown error: %d\n", h_errno);
                          break;
             }
 #endif
@@ -446,7 +446,7 @@ int resolve_name(char* hname, struct hostent **ph, int silent)
             return 1;
         }
 
-        (*ph)->h_addr[ (*ph)->h_length ] = NULL;
+ (*ph)->h_addr[ (*ph)->h_length ] = NULL;
 
         return 0;
 }
@@ -468,7 +468,7 @@ int resolve_name(char* hname, struct hostent **ph, int silent)
 		open routine SOPEN
 
 
-                      (c) Copyright 1994, Everett F. Carter Jr.
+ (c) Copyright 1994, Everett F. Carter Jr.
                       Permission is granted by the author to use
 		      this software for any application provided this
 		      copyright notice is preserved.
@@ -476,7 +476,7 @@ int resolve_name(char* hname, struct hostent **ph, int silent)
 
 */
 
-static char rcsid1[] = "@(#)filehdl.m4	1.4 14:18:37 9/30/94   EFC";
+static char rcsid1[] = "@ (#)filehdl.m4	1.4 14:18:37 9/30/94   EFC";
 
 
 
@@ -505,7 +505,7 @@ Code (Open)
     memcpy (name, fn, u);
   name[u] = '\0';
 
-  fid = open( name, fam);
+  fid = open ( name, fam);
   sp += 2;
   sp[0] = (Cell)fid;
 }
@@ -523,37 +523,37 @@ Code (Open_Create)
     memcpy (name, fn, u);
   name[u] = '\0';
 
-  fid = open( name, flags | O_CREAT, fam);
+  fid = open ( name, flags | O_CREAT, fam);
   sp += 3;
   sp[0] = (Cell)fid;
 
 }
 
 
-Code(Close)
+Code (Close)
 {
-	sp[0] = (Cell)close( sp[0] );
+	sp[0] = (Cell)close ( sp[0] );
 }
 
-Code(Write)
+Code (Write)
 {
         char *c_addr = (char *)sp[2];
         uCell u = sp[1];
         Cell  fid = sp[0];
 
 	sp += 2;
-	sp[0] = (Cell)write( fid, c_addr, u );
+	sp[0] = (Cell)write ( fid, c_addr, u );
 }
 
 
-Code(Read)
+Code (Read)
 {
         char *c_addr = (char *)sp[2];
         uCell u = sp[1];
         Cell  fid = sp[0];
 
 	sp += 2;
-	sp[0] = (Cell)read( fid, c_addr, u );
+	sp[0] = (Cell)read ( fid, c_addr, u );
 
 }
 
@@ -562,7 +562,7 @@ Code(Read)
 typedef long off_t;
 #endif
 
-Code(Lseek)
+Code (Lseek)
 {
         off_t offset;
         int   fh, whence;
@@ -572,13 +572,13 @@ Code(Lseek)
 	fh = sp[0];
 
 	sp += 2;
-	sp[0] = (off_t)lseek( fh, offset, whence );
+	sp[0] = (off_t)lseek ( fh, offset, whence );
 
 }
 
 #ifdef TCP
 
-Code(Sopen)
+Code (Sopen)
 {
   Cell kind = sp[0];
   Cell port = sp[1];
@@ -594,13 +594,13 @@ Code(Sopen)
 
 
 	if ( u > 0 )
-	sp[0] = (Cell)tcp_open( name, port, (char *)NULL, kind );
+	sp[0] = (Cell)tcp_open ( name, port, (char *)NULL, kind );
 	else
-	sp[0] = (Cell)tcp_open( (char *)NULL, port, (char *)NULL, kind );
+	sp[0] = (Cell)tcp_open ((char *)NULL, port, (char *)NULL, kind );
 }
 
 
-Code(Listen)
+Code (Listen)
 {
 	int backlog, fh;
 
@@ -608,10 +608,10 @@ Code(Listen)
 	fh   = sp[0];
 
 	sp += 1;
-	sp[0] = (Cell)listen( fh, backlog );
+	sp[0] = (Cell)listen ( fh, backlog );
 }
 
-Code(Socket_Accept)
+Code (Socket_Accept)
 {
 	int fh, alen;
 	struct sockaddr *addr;
@@ -621,7 +621,7 @@ Code(Socket_Accept)
 	fh   = sp[0];
 
 	sp += 2;
-	sp[0] = (Cell)accept( fh, addr, &alen );
+	sp[0] = (Cell)accept ( fh, addr, &alen );
 
 	/* S[-1] = alen; */
 }
@@ -636,14 +636,14 @@ Code(Socket_Accept)
 
 
 
-                      (c) Copyright 1994, Everett F. Carter Jr.
+ (c) Copyright 1994, Everett F. Carter Jr.
                       Permission is granted by the author to use
                       this software for any application provided this
                       copyright notice is preserved.
 
 */
 
-static char rcsid_xdr[] = "@(#)xdr.m4	1.2 15:28:32 9/29/94   EFC";
+static char rcsid_xdr[] = "@ (#)xdr.m4	1.2 15:28:32 9/29/94   EFC";
 
 #include <fcntl.h>
 #include <rpc/rpc.h>
@@ -657,7 +657,7 @@ static char rcsid_xdr[] = "@(#)xdr.m4	1.2 15:28:32 9/29/94   EFC";
 static XDR xdrs[2];
 
 /* initialize the XDR buffer and associate it with the specified buffer */
-Code(XDR_Buffer_Init)
+Code (XDR_Buffer_Init)
 {
 	u_int size;
 	char *addr;
@@ -675,117 +675,117 @@ Code(XDR_Buffer_Init)
 	else
 		idx = 1;
 
-	xdrmem_create( &xdrs[idx], addr, size, op );
+	xdrmem_create ( &xdrs[idx], addr, size, op );
 
 
 }
 
-Code(XDR_Rewind)      /* rewind XDR buffer for READERS ONLY */
+Code (XDR_Rewind)      /* rewind XDR buffer for READERS ONLY */
 {
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_setpos ( &xdrs[1], 0 );
 
 }
 
 
 /* Conversions between XDR and ThisForth native data types */
 
-Code(XDR2L)      /* convert from XDR to LONG INT */
+Code (XDR2L)      /* convert from XDR to LONG INT */
 {
 	long int i;
 
-	xdr_long( &xdrs[1], &i );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_long ( &xdrs[1], &i );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)i;
 
 }
 
 
-Code(L2XDR)      /* convert from INT to XDR */
+Code (L2XDR)      /* convert from INT to XDR */
 {
 	long int i;
 
 	i = sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_long( &xdrs[0], &i );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_long ( &xdrs[0], &i );
 
 }
 
 
-Code(XDR2UL)      /* convert from XDR to UNSIGNED LONG INT */
+Code (XDR2UL)      /* convert from XDR to UNSIGNED LONG INT */
 {
 	unsigned long int i;
 
-	xdr_u_long( &xdrs[1], &i );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_u_long ( &xdrs[1], &i );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)i;
 
 }
 
 
-Code(UL2XDR)      /* convert from UNSIGNED LONG INT to XDR */
+Code (UL2XDR)      /* convert from UNSIGNED LONG INT to XDR */
 {
 	unsigned long int i;
 
 	i = (unsigned long int)sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_u_long( &xdrs[0], &i );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_u_long ( &xdrs[0], &i );
 
 }
 
-Code(XDR2F)      /* convert from XDR to DOUBLE FLOAT */
+Code (XDR2F)      /* convert from XDR to DOUBLE FLOAT */
 {
 	double x;
 
-	xdr_double( &xdrs[1], &x );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_double ( &xdrs[1], &x );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--fp = x;
 
 }
 
-Code(F2XDR)      /* convert from DOUBLE FLOAT to XDR */
+Code (F2XDR)      /* convert from DOUBLE FLOAT to XDR */
 {
 	double x;
 
 	x = fp[0];
 	fp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_double( &xdrs[0], &x );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_double ( &xdrs[0], &x );
 
 }
 
-Code(XDR2STR)      /* convert from XDR to Forth string */
+Code (XDR2STR)      /* convert from XDR to Forth string */
 {                         
 	char *spp;
 	u_int sizep, maxsize;
 
-	sizep = maxsize = sp[0] + sizeof( u_int );
+	sizep = maxsize = sp[0] + sizeof ( u_int );
 	spp  = (char *)sp[1];
 
-	xdr_bytes( &xdrs[1], &spp, &sizep, maxsize );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_bytes ( &xdrs[1], &spp, &sizep, maxsize );
+	xdr_setpos ( &xdrs[1], 0 );
 
-	sp[0] = sizep - sizeof( u_int );
+	sp[0] = sizep - sizeof ( u_int );
 }
 
 
-Code(STR2XDR)      /* convert from Forth string to XDR */
+Code (STR2XDR)      /* convert from Forth string to XDR */
 {
 	char *spp;
 	u_int sizep, maxsize;
 
-	sizep = maxsize = sp[0] + sizeof( u_int );
+	sizep = maxsize = sp[0] + sizeof ( u_int );
 	spp  = (char *)sp[1];
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_bytes( &xdrs[0], &spp, &sizep, maxsize );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_bytes ( &xdrs[0], &spp, &sizep, maxsize );
 
 	sp++;
 	sp[0] = sizep;
@@ -796,146 +796,146 @@ Code(STR2XDR)      /* convert from Forth string to XDR */
 /* conversions between XDR and non-ThisForth data types, converted to/from
    corresponding ThisForth data types */
 
-Code(XDR2C)      /* convert from XDR to CHAR */
+Code (XDR2C)      /* convert from XDR to CHAR */
 {
 	char c;
 
-	xdr_char( &xdrs[1], &c );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_char ( &xdrs[1], &c );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)c;
 
 }
 
-Code(C2XDR)      /* convert from CHAR to XDR */
+Code (C2XDR)      /* convert from CHAR to XDR */
 {
 	char c;
 
 	c = (char)sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_char( &xdrs[0], &c );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_char ( &xdrs[0], &c );
 
 }
 
-Code(XDR2I)      /* convert from XDR to INT */
+Code (XDR2I)      /* convert from XDR to INT */
 {
 	int i;
 
-	xdr_int( &xdrs[1], &i );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_int ( &xdrs[1], &i );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)i;
 
 }
 
-Code(I2XDR)      /* convert from INT to XDR */
+Code (I2XDR)      /* convert from INT to XDR */
 {
 	int i;
 
 	i = (int)sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_int( &xdrs[0], &i );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_int ( &xdrs[0], &i );
 
 }
 
-Code(XDR2UI)      /* convert from XDR to UNSIGNED INT */
+Code (XDR2UI)      /* convert from XDR to UNSIGNED INT */
 {
 	unsigned int i;
 
-	xdr_u_int( &xdrs[1], &i );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_u_int ( &xdrs[1], &i );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)i;
 
 }
 
-Code(UI2XDR)      /* convert from UNSIGNED INT to XDR */
+Code (UI2XDR)      /* convert from UNSIGNED INT to XDR */
 {
 	unsigned int i;
 
 	i = (unsigned int)sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_u_int( &xdrs[0], &i );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_u_int ( &xdrs[0], &i );
 
 }
 
-Code(XDR2SI)      /* convert from XDR to SHORT INT */
+Code (XDR2SI)      /* convert from XDR to SHORT INT */
 {
 	short int i;
 
-	xdr_short( &xdrs[1], &i );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_short ( &xdrs[1], &i );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--sp = (Cell)i;
 
 }
 
-Code(SI2XDR)      /* convert from SHORT INT to XDR */
+Code (SI2XDR)      /* convert from SHORT INT to XDR */
 {
 	short int i;
 
 	i = (short int)sp[0];
 	sp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_short( &xdrs[0], &i );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_short ( &xdrs[0], &i );
 
 }
 
-Code(XDR2SF)      /* convert from XDR to SINGLE FLOAT */
+Code (XDR2SF)      /* convert from XDR to SINGLE FLOAT */
 {
 	float x;
 
-	xdr_float( &xdrs[1], &x );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_float ( &xdrs[1], &x );
+	xdr_setpos ( &xdrs[1], 0 );
 
 	*--fp = x;
 
 }
 
 
-Code(SF2XDR)      /* convert from SINGLE FLOAT to XDR */
+Code (SF2XDR)      /* convert from SINGLE FLOAT to XDR */
 {
 	float x;
 
 	x = fp[0];
 	fp++;
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_float( &xdrs[0], &x );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_float ( &xdrs[0], &x );
 
 }
 
 
-Code(XDR2CSTR)      /* convert from XDR to C string */
+Code (XDR2CSTR)      /* convert from XDR to C string */
 {                         
 	char *spp;
 	u_int maxsize;
 
 
-	maxsize = sp[0] + sizeof( u_int );
+	maxsize = sp[0] + sizeof ( u_int );
         spp = name;
 
         /* note: presumes that name is big enough */
-	xdr_string( &xdrs[1], &spp, maxsize + 1 );
-	xdr_setpos( &xdrs[1], 0 );
+	xdr_string ( &xdrs[1], &spp, maxsize + 1 );
+	xdr_setpos ( &xdrs[1], 0 );
 
-	maxsize = strlen( name );
+	maxsize = strlen ( name );
 
 
 	/* convert NUL-terminated string to Forth string */
-        memcpy ( (char *)sp[1], name, maxsize);
+        memcpy ((char *)sp[1], name, maxsize);
 
 	sp[0] = maxsize;         /* return actual count */
 }
 
-Code(CSTR2XDR)      /* convert from C string to XDR */
+Code (CSTR2XDR)      /* convert from C string to XDR */
 {
         char *spp;
 	u_int maxsize;
@@ -944,14 +944,14 @@ Code(CSTR2XDR)      /* convert from C string to XDR */
         spp = name;
 
 	/* Make NUL-terminated string, presumes name is big enough */
-        memcpy( name, (char *)sp[1], maxsize );
+        memcpy ( name, (char *)sp[1], maxsize );
         name[ maxsize ] = '\0';
 
-	xdr_setpos( &xdrs[0], 0 );
-	xdr_string( &xdrs[0], &spp, maxsize + 1 );
+	xdr_setpos ( &xdrs[0], 0 );
+	xdr_string ( &xdrs[0], &spp, maxsize + 1 );
 
 	++sp;
-	sp[0] = strlen( name ) + sizeof( u_int ) + 1;
+	sp[0] = strlen ( name ) + sizeof ( u_int ) + 1;
 }
 
 #endif

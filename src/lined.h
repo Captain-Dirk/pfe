@@ -20,7 +20,7 @@ struct lined
   char *history;		/* where the history is kept */
   int history_max;		/* size of history area */
   int (*complete)		/* called on tab key for completion */
-    (char *in,			/* string typed so far */
+ (char *in,			/* string typed so far */
      char *out,			/* possible completion */
      int display);		/* flag: display alternatives */
   void (**executes) (int);	/* NULL or list of functions bound to keys */

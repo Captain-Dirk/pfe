@@ -20,16 +20,16 @@
 
 
 #ifdef HAVE_PID
-Code (getpid)	{ *--sp = (Cell)getpid (); }
+Code (getpid)	{ *--sp = (Cell)getpid(); }
 #endif
 
 #ifdef HAVE_UID
-Code (getuid)	{ *--sp = (Cell)getuid (); }
-Code (geteuid)	{ *--sp = (Cell)geteuid (); }
+Code (getuid)	{ *--sp = (Cell)getuid(); }
+Code (geteuid)	{ *--sp = (Cell)geteuid(); }
 #endif
 
 #ifdef HAVE_GID
-Code (getgid)	{ *--sp = (Cell)getgid (); }
+Code (getgid)	{ *--sp = (Cell)getgid(); }
 #endif
 
 #ifdef HAVE_UMASK
@@ -39,11 +39,11 @@ Code (umask)	{ *sp = (Cell)umask (*sp); }
 Code (home)	{ strpush (getenv ("HOME")); }
 Code (user)	{ strpush (getenv ("USER")); }
 
-Code (cwd)	{ strpush (getcwd (pocket (), PATH_LENGTH)); }
+Code (cwd)	{ strpush (getcwd (pocket(), PATH_LENGTH)); }
 
 Code (pwd)
 {
-  outs (getcwd (pocket (), PATH_LENGTH));
+  outs (getcwd (pocket(), PATH_LENGTH));
   space_();
 }
 
@@ -67,7 +67,7 @@ Code (X)					\
 {						\
   if (STATE)					\
     {						\
-      compile1 ();				\
+      compile1();				\
       alloc_word (' ');				\
     }						\
   else						\
@@ -81,8 +81,8 @@ do_two (char *p1, char *p2, int (*syscall) (const char *, const char *))
 {
   char nm1[PATH_LENGTH], nm2[PATH_LENGTH];
 
-  store_filename (p1 + 1, *(Byte *)p1, nm1, sizeof nm1);
-  store_filename (p2 + 1, *(Byte *)p2, nm2, sizeof nm2);
+  store_filename (p1 + 1, * (Byte *)p1, nm1, sizeof nm1);
+  store_filename (p2 + 1, * (Byte *)p2, nm2, sizeof nm2);
   if (syscall (nm1, nm2))
     file_errorz (nm1);
 }
@@ -99,18 +99,18 @@ Code (X)					\
 {						\
   if (STATE)					\
     {						\
-      compile1 ();				\
+      compile1();				\
       alloc_word (' ');				\
       alloc_word (' ');				\
     }						\
   else						\
     {						\
-      char *p = pocket ();			\
+      char *p = pocket();			\
       strcpy (p, word (' '));			\
       do_two (p, word (' '), X);		\
     }						\
 }						\
-COMPILES (X, APPEND(X,_execution),		\
+COMPILES (X, APPEND (X,_execution),		\
 	  SKIPS_2STRINGS, DEFAULT_STYLE)
 
 #ifdef S_IRUSR
@@ -187,17 +187,17 @@ extern int chdir();
 extern int rmdir();
 #endif
 
-SHWORD1(remove);
-SHWORD1(touch);
-SHWORD1(chdir);
-SHWORD1(rmdir);
-SHWORD1(md);
-SHWORD1(ls);
-SHWORD1(ll);
-SHWORD2(move);
-SHWORD2(cp);
+SHWORD1 (remove);
+SHWORD1 (touch);
+SHWORD1 (chdir);
+SHWORD1 (rmdir);
+SHWORD1 (md);
+SHWORD1 (ls);
+SHWORD1 (ll);
+SHWORD2 (move);
+SHWORD2 (cp);
 #ifdef HAVE_LINK
-SHWORD2(link);
+SHWORD2 (link);
 #endif
 
 LISTWORDS (shell) =

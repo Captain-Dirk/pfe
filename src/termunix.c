@@ -519,7 +519,7 @@ extern "C"
   int tgetnum (char *);
   int tgetflag (char *);
   char *tgetstr (char *, char **);
-  int tputs (char *, int, int (*)(int));
+  int tputs (char *, int, int (*) (int));
   char *tgoto (char *, int, int);
 #ifdef __cplusplus
 }
@@ -746,16 +746,16 @@ prepare_terminal (void)		/* Call only once at startup. */
   /* save state before all changes */
   for (fd = 0; fd < 3; fd++)
     saved_fcntl[fd] = fcntl (fd, F_GETFL, 0);
-  tty_save ();
+  tty_save();
 
   /* initialize termcap-stuff */
-  return query_database ();
+  return query_database();
 }
 
 void				/* set terminal to the sort of */
 interactive_terminal (void)	/* `cbreak' mode used by pfe */
 {
-  tty_interactive ();
+  tty_interactive();
   t_puts (keypad_xmit, 0);
 }
 
@@ -767,7 +767,7 @@ system_terminal (void)		/* as it was before */
   if (!isatty (STDIN_FILENO) || option.canonical)
     return;
   fflush (stdout);
-  tty_restore ();
+  tty_restore();
   t_puts (keypad_local, 0);
   for (fd = 0; fd < 3; fd++)
     fcntl (fd, F_SETFL, saved_fcntl[fd]);
@@ -875,7 +875,7 @@ int
 c_getkey (void)
 {
   fflush (stdout);
-  return nextch ();
+  return nextch();
 }
 
 /************************************************************************/
@@ -956,7 +956,7 @@ void c_goup (void)		{ t_puts (cursor_up,    0); --row; }
 void c_godown (void)		{ t_puts (cursor_down,  0); ++row; }
 
 void c_home (void)		{ t_puts (cursor_home, 1); row = col = 0; }
-void c_clrscr (void)		{ t_puts (clear_screen, rows); c_home (); }
+void c_clrscr (void)		{ t_puts (clear_screen, rows); c_home(); }
 void c_clreol (void)		{ t_puts (clr_eol, 1); }
 void c_clrdown (void)		{ t_puts (clr_eos, rows - row); }
 void c_bell (void)		{ t_puts (bell, 0); }

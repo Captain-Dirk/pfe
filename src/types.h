@@ -173,7 +173,7 @@ struct sysvar			/* all FORTH system variables */
     uCell base;			/* of number i/o conversion */
     Cell precision;		/* floating point output precision */
 
-#if defined(AIX3) && !defined(__GNUC__)
+#if defined (AIX3) && !defined (__GNUC__)
     /* avoid "internal compiler error" from AIX 3.2 cc compiler */
     void *key;			/* executed by KEY */
     void *emit;			/* executed by EMIT */

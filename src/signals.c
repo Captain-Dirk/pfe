@@ -308,15 +308,15 @@ stop_hdl (int sig)
 #if !KEEPS_SIGNALS
   signal (sig, stop_hdl);
 #endif
-  on_stop ();
-  swap_signals ();
+  on_stop();
+  swap_signals();
 #if _BSD
-  kill (getpid (), SIGSTOP);
+  kill (getpid(), SIGSTOP);
 #else
   raise (SIGTSTP);
 #endif
-  swap_signals ();
-  on_continue ();
+  swap_signals();
+  on_continue();
 }
 #endif
 
@@ -327,7 +327,7 @@ winchg_hdl (int sig)
 #if !KEEPS_SIGNALS
   signal (sig, winchg_hdl);
 #endif
-  on_winchg ();
+  on_winchg();
 }
 #endif
 

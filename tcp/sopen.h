@@ -7,7 +7,7 @@
            Prentice-Hall, Englewood Cliffs, N.J., 772 pages
 
 
-rcsid: @(#)sopen.h	1.1 00:36:18 2/8/94   EFC
+rcsid: @ (#)sopen.h	1.1 00:36:18 2/8/94   EFC
 
 */
 
@@ -31,9 +31,9 @@ int tcp_open();
 int udp_open();
 int resolve_name();
 #else
-int tcp_open(char* hostname, int port, char* service, int kind);
-int udp_open(char *hostname, int port, char* service, int dontconn);
-int resolve_name(char* hname, struct hostent **ph, int silent);
+int tcp_open (char* hostname, int port, char* service, int kind);
+int udp_open (char *hostname, int port, char* service, int dontconn);
+int resolve_name (char* hname, struct hostent **ph, int silent);
 #endif
 
 #ifdef __cplusplus

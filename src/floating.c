@@ -258,7 +258,7 @@ Code (d_to_f)
     sign = 0;
 #if Linux
   /* slackware 2.2.0.1 (at least) has a bug in ldexp()  */
-  res = (uCell) sp[0] * ((double)(1<<31) * 2) + (uCell) sp[1];
+  res = (uCell) sp[0] * ((double) (1<<31) * 2) + (uCell) sp[1];
 #else
   res = ldexp ((uCell) sp[0], CELLBITS) + (uCell) sp[1];
 #endif
@@ -268,7 +268,7 @@ Code (d_to_f)
 
 Code (f_store)
 {
-  *(double *) *sp++ = *fp++;
+  * (double *) *sp++ = *fp++;
 }
 
 Code (f_star)
@@ -330,19 +330,19 @@ Code (f_to_d)
 
 Code (f_fetch)
 {
-  *--fp = *(double *) *sp++;
+  *--fp = * (double *) *sp++;
 }
 
 void
 f_constant_runtime (void)
 {
-  *--fp = *(double *) dfaligned ((Cell) PFA);
+  *--fp = * (double *) dfaligned ((Cell) PFA);
 }
 
 Code (f_constant)
 {
   header (f_constant_runtime, 0);
-  d_f_align_ ();
+  d_f_align_();
   FCOMMA (*fp++);
 }
 
@@ -373,9 +373,9 @@ code (f_literal)
     {
 #if DFLOAT_ALIGN > CELL_ALIGN
       if (DFALIGNED (DP))
-	compile2 ();
+	compile2();
 #endif
-      compile1 ();
+      compile1();
       FCOMMA (*fp++);
     }
 }
@@ -443,7 +443,7 @@ f_variable_runtime (void)
 Code (f_variable)
 {
   header (f_variable_runtime, 0);
-  d_f_align_ ();
+  d_f_align_();
   FCOMMA (0.);
 }
 
@@ -567,7 +567,7 @@ Code (f_proximate)
 
 #else
   *--sp = FLAG
-    (c > 0 ? fabs (a - b) < c :
+ (c > 0 ? fabs (a - b) < c :
      c < 0 ? fabs (a - b) < -c * (fabs (a) + fabs (b))
      : a == b);
 #endif
@@ -580,12 +580,12 @@ Code (set_precision)
 
 Code (s_f_store)
 {
-  *(float *) *sp++ = (float) *fp++;
+  * (float *) *sp++ = (float) *fp++;
 }
 
 Code (s_f_fetch)
 {
-  *--fp = *(float *) *sp++;
+  *--fp = * (float *) *sp++;
 }
 
 Code (s_float_plus)

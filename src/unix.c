@@ -68,7 +68,7 @@ call_c (pCode * sub)
 {
   int i, high, low, result_type;
   udCell *tmp;
-  control_word x = *(control_word *) sp++;
+  control_word x = * (control_word *) sp++;
 
   i = x.nargs;
   result_type = x.restype;
@@ -87,7 +87,7 @@ call_c (pCode * sub)
 	case DYN_FLOAT:
 	  cpush (tmp++->lo);
 	}
-      *(uCell *) & x >>= 2;
+      * (uCell *) & x >>= 2;
     }
   exec (sub, high, low);
   switch (result_type)
@@ -116,7 +116,7 @@ Code (call_c)
 #endif /* Linux shared library calls */
 
 
-#if !(defined EMX || defined WATCOM || defined WIN32)
+#if ! (defined EMX || defined WATCOM || defined WIN32)
 
 /* defining `#!' to support forth scripts executed by the unix kernel: */
 #define ignore_line_ (pCode)refill
@@ -132,7 +132,7 @@ Code (termcap)			/* display what we got from termcap */
 
 Code (clock)			/* CLOCK ( --- ticks )	return clock() */
 {
-  *--sp = (Cell)clock ();
+  *--sp = (Cell)clock();
 }
 
 
@@ -144,7 +144,7 @@ LISTWORDS (system) =
   CO ("USELIBRARY",	uselibrary),
 #endif
 
-#if !(defined EMX || defined WATCOM || defined WIN32)
+#if ! (defined EMX || defined WATCOM || defined WIN32)
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
 #endif

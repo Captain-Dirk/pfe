@@ -16,8 +16,8 @@
 #include "missing.h"
 
 /* *INDENT-OFF* */
-static void left (int dist)	{ while (--dist >= 0) c_goleft (); }
-static void right (int dist)	{ while (--dist >= 0) c_goright (); }
+static void left (int dist)	{ while (--dist >= 0) c_goleft(); }
+static void right (int dist)	{ while (--dist >= 0) c_goright(); }
 /* *INDENT-ON* */
 
 /* Some shortcuts. All functions in this file work on a "struct lined *l" */
@@ -168,13 +168,13 @@ lined (struct lined *l, char *dflt)
     replace_string (l, dflt);
   while (L < MAX)
     {
-      c = getekey ();
+      c = getekey();
       if (l->caps)
 	c = change_case (c);
       switch (c)
 	{
 	case 'P' - '@':
-	  c = c_getkey ();
+	  c = c_getkey();
 	  if (l->caps)
 	    c = change_case (c);
 	default:
@@ -182,7 +182,7 @@ lined (struct lined *l, char *dflt)
 	    {
 	      if (!l->executes || c < EKEY_k1 || EKEY_FA < c)
 		{
-		  c_bell ();
+		  c_bell();
 		  break;
 		}
 	      right (L - C);
@@ -208,9 +208,9 @@ lined (struct lined *l, char *dflt)
 		{
 		  extern void cr_ (void);
 
-		  cr_ ();
+		  cr_();
 		  c = l->complete (cpl, cpl, 1);
-		  cr_ ();
+		  cr_();
 		  redisplay (l);
 		}
 	      else
@@ -221,7 +221,7 @@ lined (struct lined *l, char *dflt)
 
 	      if (c == 0)
 		{
-		  c_bell ();
+		  c_bell();
 		  continue;
 		}
 	      n = strlen (cpl);
@@ -230,13 +230,13 @@ lined (struct lined *l, char *dflt)
 	      if (c == 1)
 		insertc (l, ' ');
 	      else
-		c_bell ();
+		c_bell();
 	      continue;
 	    }
 #endif
 	  do
 	    if (C < L && l->overtype)
-	      ++C, c_goright ();
+	      ++C, c_goright();
 	    else
 	      insertc (l, ' ');
 	  while (C % 8 != 0);
@@ -245,55 +245,55 @@ lined (struct lined *l, char *dflt)
 	case EKEY_kr:
 	  if (C == L)
 	    {
-	      c_bell ();
+	      c_bell();
 	      break;
 	    }
-	  c_goright ();
+	  c_goright();
 	  C++;
 	  break;
 	case 'S' - '@':
 	case EKEY_kl:
 	  if (C == 0)
 	    {
-	      c_bell ();
+	      c_bell();
 	      break;
 	    }
-	  c_goleft ();
+	  c_goleft();
 	  C--;
 	  break;
 	case 'A' - '@':
 	  while (C && P[C - 1] == ' ')
-	    c_goleft (), C--;
+	    c_goleft(), C--;
 	  while (C && P[C - 1] != ' ')
-	    c_goleft (), C--;
+	    c_goleft(), C--;
 	  break;
 	case 'F' - '@':
 	  while (C < L && P[C] != ' ')
-	    c_goright (), C++;
+	    c_goright(), C++;
 	  while (C < L && P[C] == ' ')
-	    c_goright (), C++;
+	    c_goright(), C++;
 	  break;
 	case EKEY_kb:
 	case '\x7F':
 	case 'H' - '@':
 	  if (C == 0)
 	    {
-	      c_bell ();
+	      c_bell();
 	      break;
 	    }
 	  C--;
-	  c_goleft ();
+	  c_goleft();
 	  if (l->overtype)
 	    {
 	      c_putc_printable (P[C] = ' ');
-	      c_goleft ();
+	      c_goleft();
 	      break;
 	    }
 	case EKEY_kD:
 	case 'G' - '@':
 	  if (C == L)
 	    {
-	      c_bell ();
+	      c_bell();
 	      break;
 	    }
 	  for (i = C; ++i < L;)
@@ -312,12 +312,12 @@ lined (struct lined *l, char *dflt)
 	case EKEY_ku:
 	case 'E' - '@':
 	  if (!H || !back_history (l))
-	    c_bell ();
+	    c_bell();
 	  break;
 	case EKEY_kd:
 	case 'X' - '@':
 	  if (!H || !fwd_history (l))
-	    c_bell ();
+	    c_bell();
 	  break;
 	case EKEY_kh:
 	  left (C);
@@ -328,7 +328,7 @@ lined (struct lined *l, char *dflt)
 	  C = L;
 	  break;
 	case 'Q' - '@':
-	  switch (toupper (c_getkey ()) | '@')
+	  switch (toupper (c_getkey()) | '@')
 	    {
 	    case 'S':
 	      left (C);
@@ -339,7 +339,7 @@ lined (struct lined *l, char *dflt)
 	      C = L;
 	      break;
 	    default:
-	      c_bell ();
+	      c_bell();
 	    }
 	  break;
 	case 'U' - '@':

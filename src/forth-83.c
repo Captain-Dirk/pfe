@@ -36,8 +36,8 @@ Code (two_minus)		/* 2- */
 
 Code (compile)			/* COMPILE */
 {
-  compile1 ();
-  bracket_compile_ ();
+  compile1();
+  bracket_compile_();
 }
 code (postpone_execution);
 COMPILES (compile, postpone_execution,
@@ -52,7 +52,7 @@ vocabulary_runtime (void)
 Code (vocabulary)		/* VOCABULARY */
 {
   header (vocabulary_runtime, 0);
-  word_list ();
+  word_list();
 }
 
 /************************************************************************/
@@ -64,13 +64,13 @@ code (else_execution);		/* BRANCH */
 
 code (backward_mark)		/* <MARK */
 {
-  question_comp_ ();
+  question_comp_();
   *--sp = (Cell) DP;
 }
 
 code (backward_resolve)		/* <RESOLVE */
 {
-  question_comp_ ();
+  question_comp_();
 #if 0
   COMMA ((char *) *sp++ - (char *) DP);
 #else
@@ -80,18 +80,18 @@ code (backward_resolve)		/* <RESOLVE */
 
 code (forward_mark)		/* MARK> */
 {
-  backward_mark_ ();
+  backward_mark_();
   INC (DP, Cell);
 }
 
 code (forward_resolve)		/* RESOLVE> */
 {
-  question_comp_ ();
+  question_comp_();
 #if 0
-  *(Cell *) *sp = (char *) DP - (char *) *sp;
+  * (Cell *) *sp = (char *) DP - (char *) *sp;
   sp++;
 #else
-  *(Byte **) *sp++ = DP;
+  * (Byte **) *sp++ = DP;
 #endif
 }
 
@@ -101,8 +101,8 @@ code (forward_resolve)		/* RESOLVE> */
 
 Code (next_block)		/* --> */
 {
-  question_loading_ ();
-  refill ();
+  question_loading_();
+  refill();
 }
 
 Code (k)			/* K (3rd loop index) */
@@ -176,7 +176,7 @@ Code (byte_swap_move)		/* >MOVE< */
 
 Code (fetch_bits)		/* @BITS */
 {
-  sp[1] = *(Cell *) sp[1] & sp[0];
+  sp[1] = * (Cell *) sp[1] & sp[0];
   sp++;
 }
 

@@ -38,7 +38,7 @@ madd (dCell * a, Cell b)	/* add b to a */
   D3 (*a) = c  = (uCell)D3 (*a) + W1 (b); c >>= HALFCELL;
   D2 (*a) = c += (uCell)D2 (*a) + W0 (b); c >>= HALFCELL;
   D1 (*a) = c += (uCell)D1 (*a);	   c >>= HALFCELL;
-  D0 (*a) = c +  (uCell)D0 (*a);
+  D0 (*a) = c + (uCell)D0 (*a);
 }
 
 void
@@ -49,7 +49,7 @@ dadd (dCell * a, dCell *b)	/* add b to a */
   D3 (*a) = c  = (uCell)D3 (*a) + D3 (*b); c >>= HALFCELL;
   D2 (*a) = c += (uCell)D2 (*a) + D2 (*b); c >>= HALFCELL;
   D1 (*a) = c += (uCell)D1 (*a) + D1 (*b); c >>= HALFCELL;
-  D0 (*a) = c +  (uCell)D0 (*a) + D0 (*b);
+  D0 (*a) = c + (uCell)D0 (*a) + D0 (*b);
 }
 
 void
@@ -60,7 +60,7 @@ dsub (dCell * a, dCell * b)	/* subtract b from a */
   D3 (*a) = c  = (Cell)D3 (*a) - (Cell)D3 (*b); c >>= HALFCELL;
   D2 (*a) = c += (Cell)D2 (*a) - (Cell)D2 (*b); c >>= HALFCELL;
   D1 (*a) = c += (Cell)D1 (*a) - (Cell)D1 (*b); c >>= HALFCELL;
-  D0 (*a) = c +  (Cell)D0 (*a) - (Cell)D0 (*b);
+  D0 (*a) = c + (Cell)D0 (*a) - (Cell)D0 (*b);
 }
 
 void
@@ -68,10 +68,10 @@ dnegate (dCell * a)		/* negate a */
 {
   Cell c;			/* carry */
 
-  D3 (*a) = c = -(Cell)D3 (*a); c >>= HALFCELL;
+  D3 (*a) = c = - (Cell)D3 (*a); c >>= HALFCELL;
   D2 (*a) = c -= (Cell)D2 (*a); c >>= HALFCELL;
   D1 (*a) = c -= (Cell)D1 (*a); c >>= HALFCELL;
-  D0 (*a) = c -  (Cell)D0 (*a);
+  D0 (*a) = c - (Cell)D0 (*a);
 }
 /* *INDENT-ON */
 
@@ -138,7 +138,7 @@ mmul (Cell a, Cell b)		/* signed multiply, mixed precision */
     a = -a, s ^= 1;
   if (b < 0)
     b = -b, s ^= 1;
-  *(udCell *) & res = ummul (a, b);
+  * (udCell *) & res = ummul (a, b);
   if (s)
     dnegate (&res);
   return res;
@@ -217,7 +217,7 @@ smdiv (dCell num, Cell denom)	/* symmetric divide procedure, mixed prec */
       sq ^= 1;
     }
   shift_subtract ((udCell *) & num, denom);
-  res.quot = sq ? -(Cell)num.lo : num.lo;
+  res.quot = sq ? - (Cell)num.lo : num.lo;
   res.rem  = sr ? -      num.hi : num.hi;
   return res;
 }

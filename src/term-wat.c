@@ -79,7 +79,7 @@ c_keypressed (void)
   KbdPeek (&kbci, 0);
   return kbci.fbStatus >> 6 & 1;
 #else
-  return kbhit ();
+  return kbhit();
 #endif
 }
 
@@ -92,7 +92,7 @@ c_getkey (void)			/* for function keys. */
   KbdCharIn (&kbci, 0, 0);
   c = kbci.chChar;
 #else
-  c = getch ();
+  c = getch();
 #endif
   return (c &0xFF) == 0 ? '\377' : c;
 }
@@ -135,7 +135,7 @@ void
 c_putc (char c)
 {
   c_putc_noflush (c);
-  c_flush ();
+  c_flush();
 }
 
 void
@@ -143,7 +143,7 @@ c_puts (const char *s)
 {
   while (*s)
     c_putc_noflush (*s++);
-  c_flush ();
+  c_flush();
 }
 
 void
@@ -212,7 +212,7 @@ void c_goup (void)		{ addxy ( 0, -1); }
 void c_godown (void)		{ addxy ( 0,  1); }
 
 void c_home (void)		{ c_gotoxy (0, 0); }
-void c_clrscr (void)		{ c_home (); c_clrdown (); }
+void c_clrscr (void)		{ c_home(); c_clrdown(); }
 void c_bell (void)		{ CPUTS ("\a"); }
 
 void
@@ -250,12 +250,12 @@ c_clrdown (void)
 
   int x, y, i;
 
-  c_clreol ();
+  c_clreol();
   c_wherexy (&x, &y);
   for (i = y + 1; i < rows; i++)
     {
       c_gotoxy (i, 0);
-      c_clreol ();
+      c_clreol();
     }
   c_gotoxy (x, y);
 
@@ -289,7 +289,7 @@ clrattr (int attr)
 {
   int i;
 
-  attrib &= ~(1 << attr);
+  attrib &= ~ (1 << attr);
   CPUTS ("\033[0");
   for (i = bold; i <= concealed; i++)
     if (attrib >> i & 1)

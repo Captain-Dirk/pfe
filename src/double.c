@@ -40,7 +40,7 @@ Code (two_literal)
 {
   if (STATE)
     {
-      compile1 ();
+      compile1();
       COMMA (DSP->hi);
       COMMA (DSP->lo);
       sp += 2;
@@ -71,8 +71,8 @@ Code (d_minus)
 code (d_dot)
 {
   *--sp = 0;
-  d_dot_r_ ();
-  space_ ();
+  d_dot_r_();
+  space_();
 }
 
 code (d_dot_r)
@@ -84,13 +84,13 @@ code (d_dot_r)
     sign = 1, dnegate (&DSP[0]);
   else
     sign = 0;
-  less_number_sign_ ();
-  number_sign_s_ ();
+  less_number_sign_();
+  number_sign_s_();
   if (sign)
     hold ('-');
-  number_sign_greater_ ();
+  number_sign_greater_();
   spaces (w - *sp);
-  type_ ();
+  type_();
 }
 
 Code (d_zero_less)

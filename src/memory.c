@@ -23,7 +23,7 @@ Code (allocate)
 Code (free)
 {
   errno = 0;
-  free (*(void **) sp);
+  free (* (void **) sp);
   *sp = errno;
 }
 

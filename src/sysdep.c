@@ -96,7 +96,7 @@ rename (const char *source, const char *target)
 {
   char save_name [PATH_LENGTH+1]; /* Name of saved file */
 
-  if (access(target, 0) == 0)
+  if (access (target, 0) == 0)
     {
       sprintf (save_name, "%s~", target);
       if (access (save_name, 0) == 0 ||
@@ -142,7 +142,7 @@ eXit (int n)
   int i;
 
   for (i = atexitfuns; --i >= 0; )
-    (*atexitfun [i]) ();
+ (*atexitfun [i])();
   exit (n);
 }
 

@@ -71,7 +71,7 @@ Code (set_order)
 
 Code (wordlist)
 {
-  *--sp = (Cell) word_list ();
+  *--sp = (Cell) word_list();
 }
 
 /* Search order extension words ============================================ */
@@ -97,14 +97,14 @@ Code (order)
 {
   int i;
 
-  get_order_ ();
+  get_order_();
   for (i = *sp++; --i >= 0;)
     {
       Wordl *w = (Wordl *) *sp++;
 
       dot_name (to_name (BODY_FROM (w)));
     }
-  cr_ ();
+  cr_();
   dot_name (to_name (BODY_FROM (ONLY)));
   dot_name (to_name (BODY_FROM (CURRENT)));
 }

@@ -9,7 +9,7 @@
  * To make a new primitive Forth word, you have to write a C function
  * of type
  *
- *	static void name_(void)
+ *	static void name_ (void)
  *
  * Use the preprocessor macro
  *

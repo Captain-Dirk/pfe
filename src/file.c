@@ -66,7 +66,7 @@ Code (file_position)
       ud.lo = ud.hi = UCELL_MAX;
       sp[0] = errno;		/* ior */
     }
-  *(udCell *) &sp[1] = ud;	/* ud */
+  * (udCell *) &sp[1] = ud;	/* ud */
 }
 
 Code (file_size)
@@ -86,7 +86,7 @@ Code (file_size)
       ud.lo = ud.hi = UCELL_MAX;
       sp[0] = errno;		/* ior */
     }
-  *(udCell *) &sp[1] = ud;	/* ud */
+  * (udCell *) &sp[1] = ud;	/* ud */
 }
 
 Code (include_file)
@@ -204,7 +204,7 @@ Code (flush_file)
 
   if (BLOCK_FILE == fid)
     {
-      save_buffers_ ();
+      save_buffers_();
       sp[0] = 0;
     }
   else

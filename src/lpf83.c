@@ -33,7 +33,7 @@ Code (bounds)			/* BOUNDS */
 
 Code (perform)			/* PERFORM ( addr --- ) */
 {				/* same as `@ EXECUTE' */
-  execute (*(Xt *) *sp++);
+  execute (* (Xt *) *sp++);
 }
 
 Code (question_leave)		/* ?LEAVE */
@@ -62,7 +62,7 @@ Code (r_p_store)		/* RP! (addr ---) */
 
 Code (s_p_store)		/* SP! (... addr ---) */
 {				/* sets stack pointer */
-  sp = *(Cell **) sp;
+  sp = * (Cell **) sp;
 }
 
 Code (dash_rot)			/* -ROT */
@@ -76,30 +76,30 @@ Code (dash_rot)			/* -ROT */
 
 Code (c_set)			/* CSET ( n addr --- ) */
 {				/* set bits in byte at given address */
-  *(char *) sp[0] |= (char) sp[1];
+  * (char *) sp[0] |= (char) sp[1];
   sp += 2;
 }
 
 Code (c_reset)			/* CRESET ( n addr --- ) */
 {				/* reset bits in byte at given address */
-  *(char *) sp[0] &= ~(char) sp[1];
+  * (char *) sp[0] &= ~ (char) sp[1];
   sp += 2;
 }
 
 Code (c_toggle)			/* CTOGGLE ( n addr --- ) */
 {				/* toggle bits in byte at given address */
-  *(char *) sp[0] ^= (char) sp[1];
+  * (char *) sp[0] ^= (char) sp[1];
   sp += 2;
 }
 
 Code (off)			/* OFF */
 {
-  *(Cell *) *sp++ = FALSE;
+  * (Cell *) *sp++ = FALSE;
 }
 
 Code (on)			/* ON */
 {
-  *(Cell *) *sp++ = TRUE;
+  * (Cell *) *sp++ = TRUE;
 }
 
 Code (three_dup)		/* 3DUP */
@@ -181,11 +181,11 @@ Code (ascii)			/* state smart version of CHAR/[CHAR] */
     tHrow (THROW_INVALID_NAME);
   if (STATE)
     {
-      compile1 ();
-      COMMA (*(Byte *) p);
+      compile1();
+      COMMA (* (Byte *) p);
     }
   else
-    *--sp = *(Byte *) p;
+    *--sp = * (Byte *) p;
 }
 COMPILES (ascii, literal_execution,
 	  SKIPS_CELL, DEFAULT_STYLE);
@@ -200,12 +200,12 @@ Code (control)			/* like ASCII but returns char - '@' */
   parse (' ', &p, &n);
   if (n == 0)
     tHrow (THROW_INVALID_NAME);
-  c = *(Byte *) p;
+  c = * (Byte *) p;
   if ('@' <= c && c <= '_')
     c -= '@';
   if (STATE)
     {
-      compile1 ();
+      compile1();
       COMMA (c);
     }
   else
@@ -219,7 +219,7 @@ Code (number_question)		/* NUMBER? ( addr --- d flag ) */
   char *p = (char *) *sp;
 
   sp -= 2;
-  sp[0] = number_question (p + 1, *(Byte *) p, (dCell *) &sp[1]);
+  sp[0] = number_question (p + 1, * (Byte *) p, (dCell *) &sp[1]);
 }
 
 /************************************************************************/

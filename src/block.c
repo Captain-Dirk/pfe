@@ -33,8 +33,8 @@ Code (empty_buffers)
 
 Code (flush)
 {
-  save_buffers_ ();
-  empty_buffers_ ();
+  save_buffers_();
+  empty_buffers_();
 }
 
 Code (list)

@@ -166,7 +166,7 @@ const char *
 find_word (void)		/* find next word in input stream */
 {
   char *w = word (' ');
-  const char *nfa = find (w + 1, *(Byte *) w);
+  const char *nfa = find (w + 1, * (Byte *) w);
   if (!nfa)
     tHrow (THROW_UNDEFINED);
   return nfa;
@@ -185,7 +185,7 @@ alloc_string (const char *s, int len)
   *DP++ = len;			/* store count byte */
   while (--len >= 0)		/* store string */
     *DP++ = (Byte) *s++;
-  align_ ();
+  align_();
   return p;
 }
 
@@ -205,7 +205,7 @@ alloc_word (char del)
   char *p = word (del);
 
   DP += *p + 1;
-  align_ ();
+  align_();
   return p;
 }
 
@@ -230,7 +230,7 @@ make_head (const char *name, int count, char **nfa, Wordl *wid)
     outf ("\n\"%.*s\" is redefined ", count, name);
   *nfa = LAST = alloc_string (name, count);
   if (LOWER_CASE)
-    upper (*nfa + 1, *(Byte *) *nfa);
+    upper (*nfa + 1, * (Byte *) *nfa);
   **nfa |= 0x80;
   h = (Head *) DP;
   INC (DP, Head);
@@ -248,7 +248,7 @@ header (pCode cfa, char flags)
 {
   char *p = word (' ');
 
-  make_head (p + 1, *(Byte *) p, &p, CURRENT)->cfa = cfa;
+  make_head (p + 1, * (Byte *) p, &p, CURRENT)->cfa = cfa;
   *p |= flags;
 }
 
@@ -290,7 +290,7 @@ Semant *			/* I don't like this either. :-) */
 to_semant (Xt xt)
 {
 #define TO_SEMANT(XT,ELEMENT) \
-  ((Semant *)((char *)XT - OFFSET_OF (Semant, ELEMENT)))
+ ((Semant *) ((char *)XT - OFFSET_OF (Semant, ELEMENT)))
   Semant *s;
 
   s = TO_SEMANT (xt, exec[0]);
@@ -343,14 +343,14 @@ dot_name (const char *nfa)
 {
   int len;
 
-  if (!nfa || !(*nfa & 0x80))
+  if (!nfa || ! (*nfa & 0x80))
     {
       outs ("<\?\?\?> ");	/* avoid trigraph interpretation */
       return;
     }
   len = *nfa++ & 0x1F;
   type (nfa, len);
-  space_ ();
+  space_();
 }
 
 /* words with wildcards */
@@ -366,8 +366,8 @@ wild_words (const Wordl *wl, const char *pattern, const char *categories)
   Wordl wcopy = *wl;		/* clobbered while following it */
   char **t;
 
-  cr_ ();
-  start_question_cr_ ();
+  cr_();
+  start_question_cr_();
   if (categories && *categories == '\0')
     categories = NULL;
   for (t = topmost (&wcopy); *t; t = topmost (&wcopy))
@@ -385,7 +385,7 @@ wild_words (const Wordl *wl, const char *pattern, const char *categories)
 	    {
 	      if (OUT + 20 - OUT % 20 + 2 + l > cols)
 		{
-		  if (question_cr ())
+		  if (question_cr())
 		    break;
 		}
 	      else
@@ -444,7 +444,7 @@ complete_word (const char *in, int len, char *out, int display)
 	{
 	  if (display)
 	    {
-	      space_ ();
+	      space_();
 	      type_on_line (t + 1, *t & 0x1F);
 	    }
 	  if (cnt == 0)
@@ -513,7 +513,7 @@ load_words (const Words *wl, Wordl *wid)
 	case _CS:
 	  h->aux = w->ptr;
 	  h->cfa = ((Semant *) w->ptr)->comp;
-	  ((Semant *) w->ptr)->name = nfa;
+	 ((Semant *) w->ptr)->name = nfa;
 	  continue;
 	case _CI:
 	case _CO:
@@ -521,11 +521,11 @@ load_words (const Words *wl, Wordl *wid)
 	  continue;
 	case _VO:
 	  h->cfa = vocabulary_runtime;
-	  ((preloadList *) w->ptr)->wid = word_list ();
+	 ((preloadList *) w->ptr)->wid = word_list();
 	  continue;
 	case _OY:
 	  h->cfa = only_runtime;
-	  ((preloadList *) w->ptr)->wid = word_list ();
+	 ((preloadList *) w->ptr)->wid = word_list();
 	  continue;
 	case _SV:
 	  h->cfa = sysvar_runtime;
@@ -785,14 +785,14 @@ save_dictionary (Dict *d1, Dict *d2, const char *fn)
   unsigned long len;
 
   svhd.magic = SAVE_MAGIC;
-  svhd.pfe_ver = pfe_version_code ();
+  svhd.pfe_ver = pfe_version_code();
   svhd.size = d1->dp - (Byte *) d1;
 
 #if NEED_RELOCATION
   if (!compare_dictionary ((uCell *) d1,
-			   (uCell *) d2,
+			 (uCell *) d2,
 			   svhd.size / sizeof (Cell),
-			   (Byte *) d2 + svhd.size,
+			 (Byte *) d2 + svhd.size,
 			   &svhd.reloc_size))
       return 0;
 #else
@@ -828,7 +828,7 @@ fixnames (void)			/* semantics: fill in pointer back from */
 	  hd = (Head *) name_to_link (nfa);
 	  s = (Semant *) hd->aux;
 	  if (*nfa & IMMEDIATE && s && s->magic == SEMANT_MAGIC)
-	    ((Semant *) hd->aux)->name = nfa;
+	 ((Semant *) hd->aux)->name = nfa;
 	}
 }
 
@@ -843,13 +843,13 @@ reload_dictionary (const char *fn, Dict *dict)
     tHrow (THROW_FILE_NEX);
   len = fread (&svhd, 1, sizeof svhd, f);
   if (svhd.magic != SAVE_MAGIC ||
-      svhd.pfe_ver != pfe_version_code ())
+      svhd.pfe_ver != pfe_version_code())
     return 0;
   len += fread (dict, 1, svhd.size + svhd.reloc_size, f);
   fclose (f);
   if (len != sizeof svhd + svhd.size + svhd.reloc_size)
     return 0;
   relocate ((uCell *) dict, (Byte *) dict + svhd.size, svhd.reloc_size);
-  fixnames ();
+  fixnames();
   return 1;
 }

@@ -99,7 +99,7 @@ Code (search)
 
 Code (sliteral)
 {
-  compile1 ();
+  compile1();
   alloc_string ((char *)sp[1], sp[0]);
   sp += 2;
 }

@@ -15,7 +15,7 @@
 void sig_hdl (int sig) {}
 
 int
-main ()
+main()
 {
   union
     {

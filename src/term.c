@@ -74,7 +74,7 @@ get_remap_key (Byte *replace[])
   n = 0;
   for (;;)
     {
-      keybuf[n++] = c_getkey ();
+      keybuf[n++] = c_getkey();
       m = -1;
       for (i = m; ++i < NO_OF_KEYS;)
 	{
@@ -117,7 +117,7 @@ getwskey (void)
 int
 ekeypressed (void)
 {
-  return (keyptr && *keyptr) || c_keypressed ();
+  return (keyptr && *keyptr) || c_keypressed();
 }
 
 int
@@ -142,9 +142,9 @@ c_putc_printable (int c)	/* ensure visible result */
     c_putc ((char) c);
   else
     {
-      c_standout_on ();
+      c_standout_on();
       c_putc ((char) ((Byte) c < ' ' ? c + '@' : '?'));
-      c_standout_off ();
+      c_standout_off();
     }
 }
 

@@ -29,7 +29,7 @@ char *
 
 /* *INDENT-OFF* */
 int tty_interrupt_key (char ch)		{ return 0; }
-void interactive_terminal (void)	{ v_init (); }
+void interactive_terminal (void)	{ v_init(); }
 void system_terminal (void)		{}
 void query_winsize (void)		{}
 /* *INDENT-ON* */
@@ -37,7 +37,7 @@ void query_winsize (void)		{}
 int
 prepare_terminal (void)
 {
-  v_init ();
+  v_init();
   v_dimen (&cols, &rows);
   return 1;
 }
@@ -81,7 +81,7 @@ getch0 (void)
 int				/* return '\377' instead of DOS' '\0' */
 c_getkey (void)			/* for function keys. */
 {
-  int c = getch0 ();
+  int c = getch0();
 
   return c == 0 ? '\377' : c;
 }
@@ -98,7 +98,7 @@ c_putc_noflush (char c)
       v_gotoxy (0, y);
       break;
     case '\b':
-      c_goleft ();
+      c_goleft();
       break;
     case '\t':
       do
@@ -160,12 +160,12 @@ void c_goup (void)		{ addxy ( 0, -1); }
 void c_godown (void)		{ addxy ( 0,  1); }
 
 #if 0
-void c_clrscr (void)		{ v_clear (); }
+void c_clrscr (void)		{ v_clear(); }
 #else
-void c_clrscr (void)		{ c_home (); c_clrdown (); }
+void c_clrscr (void)		{ c_home(); c_clrdown(); }
 #endif
 void c_home (void)		{ v_gotoxy (0, 0); }
-void c_clreol (void)		{ v_clreol (); }
+void c_clreol (void)		{ v_clreol(); }
 /* *INDENT-ON* */
 
 void
@@ -174,22 +174,22 @@ c_clrdown (void)
   int i, row, col;
 
   v_getxy (&col, &row);
-  v_clreol ();
+  v_clreol();
   for (i = row + 1; i < rows; i++)
     {
       v_gotoxy (0, i);
-      v_clreol ();
+      v_clreol();
     }
   v_gotoxy (col, row);
 }
 /* *INDENT-OFF* */
 void c_bell (void)		{ putchar ('\a'); }
 
-void c_standout_on (void)	{ v_attrib (v_getattr () | INTENSITY); }
-void c_standout_off (void)	{ v_attrib (v_getattr () & ~INTENSITY); }
-void c_bright (void)		{ c_standout_on (); }
+void c_standout_on (void)	{ v_attrib (v_getattr() | INTENSITY); }
+void c_standout_off (void)	{ v_attrib (v_getattr() & ~INTENSITY); }
+void c_bright (void)		{ c_standout_on(); }
 void c_reverse (void)		{ v_attrib (BW_REVERSE); }
-void c_blinking (void)		{ v_attrib (v_getattr () | BLINK); }
+void c_blinking (void)		{ v_attrib (v_getattr() | BLINK); }
 void c_normal (void)		{ v_attrib (BW_NORMAL); }
 void c_underline_on (void)	{ v_attrib (BW_UNDERLINE); }
 void c_underline_off (void)	{ v_attrib (BW_NORMAL); }

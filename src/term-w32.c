@@ -40,14 +40,14 @@ prepare_terminal (void)
 int
 c_keypressed (void)
 {
-  return kbhit ();
+  return kbhit();
 }
 
 int				/* return '\377' instead of DOS' '\0' */
 c_getkey (void)			/* for function keys. */
 {
   int c;
-  c = getch ();
+  c = getch();
   return (c &0xFF) == 0 ? '\377' : c;
 }
 
@@ -135,7 +135,7 @@ void c_goup (void)		{ addxy ( 0, -1); }
 void c_godown (void)		{ addxy ( 0,  1); }
 
 void c_home (void)		{ c_gotoxy (0, 0); }
-void c_clrscr (void)		{ c_puts ("\033[2J"); c_home (); }
+void c_clrscr (void)		{ c_puts ("\033[2J"); c_home(); }
 void c_bell (void)		{ cputs ("\a"); }
 
 void
@@ -149,12 +149,12 @@ c_clrdown (void)
 {
   int x, y, i;
 
-  c_clreol ();
+  c_clreol();
   c_wherexy (&x, &y);
   for (i = y + 1; i < rows; i++)
     {
       c_gotoxy (i, 0);
-      c_clreol ();
+      c_clreol();
     }
   c_gotoxy (x, y);
 }
@@ -186,7 +186,7 @@ clrattr (int attr)
 {
   int i;
 
-  attrib &= ~(1 << attr);
+  attrib &= ~ (1 << attr);
   cputs ("\033[0");
   for (i = bold; i <= concealed; i++)
     if (attrib >> i & 1)

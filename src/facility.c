@@ -21,19 +21,19 @@ Code (at_x_y)
 
 code (key_question)
 {
-  *--sp = FLAG (c_keypressed ());
+  *--sp = FLAG (c_keypressed());
 }
 
 Code (page)
 {
-  c_clrscr ();
+  c_clrscr();
 }
 
 /* Facility Extension Words */
 
 Code (ekey)
 {
-  *--sp = (Cell) getekey ();
+  *--sp = (Cell) getekey();
 }
 
 Code (ekey_to_char)
@@ -44,7 +44,7 @@ Code (ekey_to_char)
 
 Code (ekey_question)
 {
-  *--sp = FLAG (ekeypressed ());
+  *--sp = FLAG (ekeypressed());
 }
 
 Code (emit_question)

@@ -206,7 +206,7 @@ main (int argc, char *argv[])
   else
     progname = argv[0];
   if (argc < 3)
-    usage ();
+    usage();
 
   /*
    * process

@@ -66,9 +66,9 @@ insert (HRecord *new)
 	  return 0;
 	}
       if (cmp < 0)
-	p = &(*p)->left;
+	p = & (*p)->left;
       else if (cmp > 0)
-	p = &(*p)->right;
+	p = & (*p)->right;
     }
   NEW (q, 1);
   q->rec = *new;
@@ -97,7 +97,7 @@ scan_record (FILE * f, char *name)
       if (p == NULL)
 	{
 	  if (ferror (f))
-	    sys_error ();
+	    sys_error();
 	  else
 	    return -1;
 	}
@@ -127,7 +127,7 @@ skip_record (FILE* f)
       if (p == NULL)
 	{
 	  if (ferror (f))
-	    sys_error ();
+	    sys_error();
 	  else
 	    return;
 	}
@@ -174,7 +174,7 @@ write_tree (Node *p, FILE * f)
     return;
   write_tree (p->left, f);
   if (fwrite (&p->rec, sizeof p->rec, 1, f) != 1)
-    sys_error ();
+    sys_error();
   write_tree (p->right, f);
 }
 
@@ -184,7 +184,7 @@ write_file (FILE * f)
   fwrite (&hheader, 1, sizeof hheader, f);
   fwrite (file, hheader.nfiles, sizeof *file, f);
   if (ferror (f))
-    sys_error ();
+    sys_error();
   write_tree (root, f);
 }
 
@@ -228,7 +228,7 @@ main (int argc, char *argv[])
 	case ':':
 	  fatal ("option %s requires an argument", argv[optind]);
 	case 'h':
-	  usage ();
+	  usage();
 	case 'o':
 	  outfile = optarg;
 	  break;
@@ -236,7 +236,7 @@ main (int argc, char *argv[])
     }
   n = argc - optind;
   if (n <= 0)
-    usage ();
+    usage();
 
   /*
    * process

@@ -8,7 +8,7 @@
 *    This program is free software; you can redistribute it and/or modify
 *    it under the terms of the GNU General Public License as published by
 *    the Free Software Foundation; either version 2 of the License, or
-*    (at your option) any later version.
+* (at your option) any later version.
 *
 *    This program is distributed in the hope that it will be useful,
 *    but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -64,14 +64,14 @@ typedef enum EADRESSIERUNG ADRESSIERUNG;
 
 const char RCS[]="$Id: dis6301.c,v 1.1.1.1 1997/01/19 20:28:43 duz Exp $";
 
-BOOLEAN interpret(short int b,char *m,char *op,char *adr,char *source);
-ADRESSIERUNG mnemonic80hsub(short int b,char m[4],char *op);
-ADRESSIERUNG mnemonic40hsub(short int b,char m[4],char *op);
-ADRESSIERUNG branchsub(short int b,char *m);
-ADRESSIERUNG mnemonic30hsub(short int b,char *m,char *op);
-ADRESSIERUNG mnemonic0sub(short int b,char *m);
-BOOLEAN fetchbyte(int *value,char *source);
-char *makeext(char *buffer,char *filename,char *ext);
+BOOLEAN interpret (short int b,char *m,char *op,char *adr,char *source);
+ADRESSIERUNG mnemonic80hsub (short int b,char m[4],char *op);
+ADRESSIERUNG mnemonic40hsub (short int b,char m[4],char *op);
+ADRESSIERUNG branchsub (short int b,char *m);
+ADRESSIERUNG mnemonic30hsub (short int b,char *m,char *op);
+ADRESSIERUNG mnemonic0sub (short int b,char *m);
+BOOLEAN fetchbyte (int *value,char *source);
+char *makeext (char *buffer,char *filename,char *ext);
 
 const char REGISTER[5]={'A','B','D','X','S'};
 #define D_REG 2
@@ -119,7 +119,7 @@ const char xarithmetics[2][4]={"SUB","ADD"}; /* 16bit Extensions of the 6301 */
 FILE *dump;
 unsigned int mpc;  /********* GLOBAL ************/
 
-int main(int argc,char *argv[])
+int main (int argc,char *argv[])
 {
   int b;
   unsigned int mpco,mpstart,mpend;
@@ -135,14 +135,14 @@ int main(int argc,char *argv[])
   if (--argc)
   {
     #ifdef DUMP
-    dump=fopen(argv[1],"r");
+    dump=fopen (argv[1],"r");
     #else
-    dump=fopen(makeext(buffer,argv[1],"bin"),"rb"); /* Binary file */
+    dump=fopen (makeext (buffer,argv[1],"bin"),"rb"); /* Binary file */
     #endif
     if (--argc)
     {
-      sscanf(argv[2],"%x",&mpstart);
-      if (--argc) sscanf(argv[3],"%x",&mpend);
+      sscanf (argv[2],"%x",&mpstart);
+      if (--argc) sscanf (argv[3],"%x",&mpend);
     }
     ;
   }
@@ -150,54 +150,54 @@ int main(int argc,char *argv[])
   if (dump)
   {
     #ifdef DUMP
-    while (fetchbyte(&b,source))  /* read until mpstart */
+    while (fetchbyte (&b,source))  /* read until mpstart */
       if (mpc+1>=mpstart) break;
       else source[0]='\0';
     #else
     mpc=mpstart;
-    fetchbyte(&b,source);
+    fetchbyte (&b,source);
     #endif
 
     do                          /******** main loop *****************/
     {
       mpco=mpc-1; /* save mpc */
-      success=interpret((short int)b,mnemonic,&op,adr,source);
-      printf("%04X: %-10s %s %c",mpco,source,mnemonic,op);
+      success=interpret ((short int)b,mnemonic,&op,adr,source);
+      printf ("%04X: %-10s %s %c",mpco,source,mnemonic,op);
       if (*adr)
       {
-	if (op!=' ') putchar(',');
-	printf("%s",adr);
+	if (op!=' ') putchar (',');
+	printf ("%s",adr);
       }
-      putchar('\n');
-      source[0]='\0'; /*strlne(source)=0*/
+      putchar ('\n');
+      source[0]='\0'; /*strlne (source)=0*/
     }
-    while ((fetchbyte(&b,source))&&(mpc<=mpend));
+    while ((fetchbyte (&b,source))&& (mpc<=mpend));
 
-    fclose(dump);
-    return(0);
+    fclose (dump);
+    return (0);
   }
-  else puts("File open error!");
-  /* fclose(dump); * isn't open !? */
-  return(1); /* return error code to OS */
+  else puts ("File open error!");
+  /* fclose (dump); * isn't open !? */
+  return (1); /* return error code to OS */
 }
 
 
-BOOLEAN interpret(short int b,char *m,char *op,char *adr,char *source)
+BOOLEAN interpret (short int b,char *m,char *op,char *adr,char *source)
 {
   ADRESSIERUNG adressierung;
   char buffer[7];
   unsigned int lo,hi;
 
-  if (b&128) adressierung=mnemonic80hsub(b,m,op);
-  else if (b&64) adressierung=mnemonic40hsub(b,m,op);
-       else if (b&32) if (b&16) adressierung=mnemonic30hsub(b,m,op);
+  if (b&128) adressierung=mnemonic80hsub (b,m,op);
+  else if (b&64) adressierung=mnemonic40hsub (b,m,op);
+       else if (b&32) if (b&16) adressierung=mnemonic30hsub (b,m,op);
 		      else {
 			     *op=' ';
-			     adressierung=branchsub(b,m);
+			     adressierung=branchsub (b,m);
 			   }
 	    else
 	    {
-	      adressierung=mnemonic0sub(b,m);
+	      adressierung=mnemonic0sub (b,m);
 	      *op=' ';
 	    }
   if (m[0]=='?')
@@ -205,94 +205,94 @@ BOOLEAN interpret(short int b,char *m,char *op,char *adr,char *source)
     adressierung=IMPLIED;
     *op=' ';
   }
-  strcpy(adr,"");
-  strcpy(buffer,"");
-  SWITCHADR: switch(adressierung)
+  strcpy (adr,"");
+  strcpy (buffer,"");
+  SWITCHADR: switch (adressierung)
   {
   case IMPLIED: break;
-  case IMMEDIATE: fetchbyte(&hi,source);
-		  if ((*op==REGISTER[D_REG])||(*op==REGISTER[X_REG])||(*op==REGISTER[S_REG])||(b==0x8C/*CPX*/))
+  case IMMEDIATE: fetchbyte (&hi,source);
+		  if ((*op==REGISTER[D_REG])|| (*op==REGISTER[X_REG])|| (*op==REGISTER[S_REG])|| (b==0x8C/*CPX*/))
 		  {  /* 16Bit Immediate */
-		    fetchbyte(&lo,source);
-		    sprintf(buffer,"#0%04X%c",(hi<<8)+lo,'h');
+		    fetchbyte (&lo,source);
+		    sprintf (buffer,"#0%04X%c", (hi<<8)+lo,'h');
 		  }
-		  else sprintf(buffer,"#0%02hX%c",hi,'h');
+		  else sprintf (buffer,"#0%02hX%c",hi,'h');
 		  break;
-  case EXTENDED: fetchbyte(&hi,source);
-		 fetchbyte(&lo,source);
-		 sprintf(buffer,"0%04X%c",(hi<<8)+lo,'h');
+  case EXTENDED: fetchbyte (&hi,source);
+		 fetchbyte (&lo,source);
+		 sprintf (buffer,"0%04X%c", (hi<<8)+lo,'h');
 		 break;
-  case DIRECT: fetchbyte(&lo,source);
-	       sprintf(buffer,"0%02X%c",lo,'h');
+  case DIRECT: fetchbyte (&lo,source);
+	       sprintf (buffer,"0%02X%c",lo,'h');
 	       break;
-  case INDEXED: fetchbyte(&lo,source);
-		sprintf(buffer,"X%+-d",lo); /* offset 0..255 */
+  case INDEXED: fetchbyte (&lo,source);
+		sprintf (buffer,"X%+-d",lo); /* offset 0..255 */
 		break;
-  case RELATIVE: fetchbyte(&lo,source);
-		 sprintf(buffer,"0%04X%c",mpc+(signed char)lo,'h');
+  case RELATIVE: fetchbyte (&lo,source);
+		 sprintf (buffer,"0%04X%c",mpc+ (signed char)lo,'h');
 		 break;
-  case IMMEDIATE_DIRECT: fetchbyte(&hi,source); /* immediate data */
-                         sprintf(adr,"#0%02Xh ",hi);
+  case IMMEDIATE_DIRECT: fetchbyte (&hi,source); /* immediate data */
+                         sprintf (adr,"#0%02Xh ",hi);
                          adressierung=DIRECT;
                          goto SWITCHADR;
-  case IMMEDIATE_INDEXED: fetchbyte(&hi,source);
-                          sprintf(adr,"#0%02Xh ",hi);
+  case IMMEDIATE_INDEXED: fetchbyte (&hi,source);
+                          sprintf (adr,"#0%02Xh ",hi);
                           adressierung=INDEXED;
                           goto SWITCHADR;
   }
-  strcat(adr,buffer);
+  strcat (adr,buffer);
 
-  return((BOOLEAN)!(m[0]=='?'));
+  return ((BOOLEAN)! (m[0]=='?'));
 }
 
 
 
 /*******************  Op-Codes >=80h **************************/
-ADRESSIERUNG mnemonic80hsub(short int b,char *m,char *op)
+ADRESSIERUNG mnemonic80hsub (short int b,char *m,char *op)
 {
   ADRESSIERUNG adressierung;
   short int mnc;
 
-  adressierung=(ADRESSIERUNG)(b>>4) & 3;
+  adressierung= (ADRESSIERUNG) (b>>4) & 3;
   *op=' ';
   if ((mnc=b&15)==13)
-    if (!(b&64))
-      strcpy(m,subcalls[adressierung==IMMEDIATE?adressierung=RELATIVE,0:1]);
+    if (! (b&64))
+      strcpy (m,subcalls[adressierung==IMMEDIATE?adressierung=RELATIVE,0:1]);
     else
     {
-      strcpy(m,ST);
+      strcpy (m,ST);
       *op=REGISTER[D_REG];
     }
   else
-    if (mnc==12) if (!(b&64))
-		   { strcpy(m,CPX); *op='X'; }
-		 else { strcpy(m,LD);  *op=REGISTER[D_REG]; }
-    else if (mnc==3){ strcpy(m,xarithmetics[(b>>6)&1]);*op=REGISTER[D_REG]; }
+    if (mnc==12) if (! (b&64))
+		   { strcpy (m,CPX); *op='X'; }
+		 else { strcpy (m,LD);  *op=REGISTER[D_REG]; }
+    else if (mnc==3){ strcpy (m,xarithmetics[ (b>>6)&1]);*op=REGISTER[D_REG]; }
       else
       {
-	strcpy(m,mnemonics80h[mnc]);
-	if (mnc==15&&adressierung==IMMEDIATE) strcpy(m,UMO);
-	if (mnc==7&&adressierung==IMMEDIATE) strcpy(m,UMO);
+	strcpy (m,mnemonics80h[mnc]);
+	if (mnc==15&&adressierung==IMMEDIATE) strcpy (m,UMO);
+	if (mnc==7&&adressierung==IMMEDIATE) strcpy (m,UMO);
 	if (mnc>13) if (b&64) *op=REGISTER[X_REG];
 		    else *op=REGISTER[S_REG];
-	else if (mnc<12) *op=REGISTER[(b>>6) & 1]; /* Akkumulator */
+	else if (mnc<12) *op=REGISTER[ (b>>6) & 1]; /* Akkumulator */
       }
-  return(adressierung);
+  return (adressierung);
 }
 
 
 /******************  Op-Codes 40h...7Fh ************************/
-ADRESSIERUNG mnemonic40hsub(short int b,char *m,char *op)
+ADRESSIERUNG mnemonic40hsub (short int b,char *m,char *op)
 {
   ADRESSIERUNG adressierung;
   short int mnc;
 
-  adressierung=(ADRESSIERUNG)(b>>4) & 3;
+  adressierung= (ADRESSIERUNG) (b>>4) & 3;
   *op=' ';
   mnc=b & 15;
-  strcpy(m,mnemonics40h[mnc]);
+  strcpy (m,mnemonics40h[mnc]);
   if (mnc==1||mnc==2||mnc==5||mnc==0xB||mnc==0xE) /* Raum fÅr Verbesserungen !*/
-    if (!(b&32)) strcpy(m,UMO);
+    if (! (b&32)) strcpy (m,UMO);
     else {if (mnc<14) if (adressierung==INDEXED) adressierung=IMMEDIATE_INDEXED;
 		      else adressierung=IMMEDIATE_DIRECT;}
   else if (adressierung==IMMEDIATE)
@@ -305,121 +305,121 @@ ADRESSIERUNG mnemonic40hsub(short int b,char *m,char *op)
 	      adressierung=IMPLIED;
 	      *op='B';
 	    }
-  return(adressierung);
+  return (adressierung);
 }
 
 
 
 /***************** OP-Codes 20h..2fh :  BRANCH ****************/
-ADRESSIERUNG branchsub(short int b,char *m)
+ADRESSIERUNG branchsub (short int b,char *m)
 {
   ADRESSIERUNG adressierung;
 
   adressierung=RELATIVE;
-  strcpy(m,branch[b&15]);
-  return(adressierung);
+  strcpy (m,branch[b&15]);
+  return (adressierung);
 }
 
 
 
 /**************** OP-Codes 30h..3fh *************************/
-ADRESSIERUNG mnemonic30hsub(short int b,char *m,char *op)
+ADRESSIERUNG mnemonic30hsub (short int b,char *m,char *op)
 {
   ADRESSIERUNG adressierung;
 
   adressierung=IMPLIED;
-  strcpy(m,mnemonics30h[b&15]);
-  if ((b&2) && !(b&8)) *op=REGISTER[b&1];
+  strcpy (m,mnemonics30h[b&15]);
+  if ((b&2) && ! (b&8)) *op=REGISTER[b&1];
   else *op=' ';
-  return(adressierung);
+  return (adressierung);
 }
 
 
 /***************  Op-Codes 0...1fh ***************************/
-ADRESSIERUNG mnemonic0sub(short int b,char *m)
+ADRESSIERUNG mnemonic0sub (short int b,char *m)
 {
   ADRESSIERUNG adressierung;
 
   adressierung=IMPLIED;
-  strcpy(m,mnemonics0[b&31]);
-  return(adressierung);
+  strcpy (m,mnemonics0[b&31]);
+  return (adressierung);
 }
 
 
-int freadline(FILE *fd,char *line)
+int freadline (FILE *fd,char *line)
 {
   int c;
 
-  while((c=getc(fd))!=EOF)
+  while ((c=getc (fd))!=EOF)
   {
    if ((*line++=c)=='\xA') /* CR wird von getc() Åberlesen */
     {
-      *(--line)='\0';
-      /* getc(fd);  LF Åberlesen im binÑrmodus*/
-      return(1);
+      * (--line)='\0';
+      /* getc (fd);  LF Åberlesen im binÑrmodus*/
+      return (1);
     }
   }
-  *(line)='\0';
-  return(EOF);
+  * (line)='\0';
+  return (EOF);
 }
 
 
 #ifdef TESTMODE
 
-BOOLEAN fetchbyte(int *value,char *source)
+BOOLEAN fetchbyte (int *value,char *source)
 {
   BOOLEAN success;
   static char t[81];
 
   mpc++;
-  if (success=(BOOLEAN)scanf("%2x",value))
-    sprintf(&source[strlen(source)],"%02X ",*value);
-  return(success);
+  if (success= (BOOLEAN)scanf ("%2x",value))
+    sprintf (&source[strlen (source)],"%02X ",*value);
+  return (success);
 }
 #endif
 
 #ifdef dump  /* dumpfile */
-BOOLEAN fetchbyte(int *value,char *source)
+BOOLEAN fetchbyte (int *value,char *source)
 {
   char s[255];
   static char t[81];
   static tx;
 
-  if(!(mpc&15))
+  if (! (mpc&15))
     {
-     if (freadline(dump,t)==EOF) return(FALSE);
+     if (freadline (dump,t)==EOF) return (FALSE);
      tx=0;
-     sscanf(t+tx,"%4x:",&mpc);
+     sscanf (t+tx,"%4x:",&mpc);
      tx+=5;
     }
 
   mpc++;
-  sscanf(t+tx,"%2x",value);
-  sprintf(&source[strlen(source)],"%02X ",*value);
+  sscanf (t+tx,"%2x",value);
+  sprintf (&source[strlen (source)],"%02X ",*value);
   tx+=3;
-  /* if (!(mpc&15)) scanf(t+tx," %*16s",s); ASCII-Dump Åberlesen */
-  return(TRUE);
+  /* if (! (mpc&15)) scanf (t+tx," %*16s",s); ASCII-Dump Åberlesen */
+  return (TRUE);
 }
 #else
-BOOLEAN fetchbyte(int *value,char *source)
+BOOLEAN fetchbyte (int *value,char *source)
 {
   mpc++;
-  *value=getc(dump);
-  sprintf(&source[strlen(source)],"%02X ",*value);
-  return(*value!=EOF);
+  *value=getc (dump);
+  sprintf (&source[strlen (source)],"%02X ",*value);
+  return (*value!=EOF);
 }
 #endif
 
-char *makeext(char *buffer,char *filename,char *ext)
+char *makeext (char *buffer,char *filename,char *ext)
 {
-   if (!strchr(filename,'.'))
+   if (!strchr (filename,'.'))
    {
-     strcpy(buffer,filename);
-     strcat(buffer,".");
-     strcat(buffer,ext);
-     return(buffer);
+     strcpy (buffer,filename);
+     strcat (buffer,".");
+     strcat (buffer,ext);
+     return (buffer);
    }
-   else return(filename);
+   else return (filename);
 }
 
 

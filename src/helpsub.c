@@ -43,7 +43,7 @@ fatal (const char *msg, ...)
 void
 sys_error (void)
 /*
- * quit with an error message from strerror ()
+ * quit with an error message from strerror()
  */
 {
   fatal ("%s", strerror (errno));
@@ -66,6 +66,6 @@ xalloc (size_t size)
 {
   void *p = malloc (size);
   if (p == NULL)
-    sys_error ();
+    sys_error();
   return p;
 }
