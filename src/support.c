@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4 of 30-Apr-94
+ * This file is version 0.9.4a of 07-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -36,7 +36,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
-#include <signal.h>
 
 #include "config.h"
 #include "term.h"
@@ -767,12 +766,10 @@ read_line (char *p, uCell *u, File *f, Cell *ior)
 	return FALSE;
       case '\r':
 	c = getc (f->f);
-	if (c == '\n')
+	if (c != '\n')
 	  ungetc (c, f->f);
       case '\n':
 	goto happy;
-      case '\t':
-	c = ' ';
       default:
 	*p++ = c;
       }
@@ -880,26 +877,19 @@ resize_file (File *f, fpos_t size)
 int
 systemf (const char *s, ...)	/* issue a system() call after formatting */
 {
-#ifdef SIGTSTP
-  extern void sigtstp_hdl (int sig);
-#endif
   char buf [0x100];
   va_list p;
   int r;
 
   va_start (p, s);
   vsprintf (buf, s, p);
-  system_terminal ();
-#ifdef SIGTSTP
-  signal (SIGTSTP, SIG_DFL);
-#endif
-  r = system (buf);
-  interactive_terminal ();
-#ifdef SIGTSTP
-  signal (SIGTSTP, sigtstp_hdl);
-#endif
-  normal ();
   va_end (p);
+  system_terminal ();
+  swap_signals ();
+  r = system (buf);
+  swap_signals ();
+  interactive_terminal ();
+  normal ();
   return r;
 }
 
@@ -1109,7 +1099,10 @@ parse (char del, char **p, uCell *l)
   source (&q, &n);
   q += TO_IN;
   n -= TO_IN;
-  for (i = 0; i < n && q [i] != del; i++);
+  if (del == ' ')
+    for (i = 0; i < n && !isspace (q [i]); i++);
+  else
+    for (i = 0; i < n && q [i] != del; i++);
   *p = q;
   *l = i;
   TO_IN += i;
@@ -1128,13 +1121,21 @@ word (char del)			/* action of WORD callable from C functions */
   source (&q, &n);
   q += TO_IN;
   n -= TO_IN;
-  for (i = 0; i < n && *q == del; i++)
-    q++;
+  if (del == ' ')
+    for (i = 0; i < n && isspace (*q); i++)
+      q++;
+  else
+    for (i = 0; i < n && *q == del; i++)
+      q++;
   n -= i;
   TO_IN += i;
   p = (char *)DP + 1;
-  for (i = 0; i < n && *q != del; i++)
-    *p++ = *q++;
+  if (del == ' ')
+    for (i = 0; i < n && !isspace (*q); i++)
+      *p++ = *q++;
+  else
+    for (i = 0; i < n && *q != del; i++)
+      *p++ = *q++;
   TO_IN += i + (i < n);
   *p = '\0';
   *DP = i;

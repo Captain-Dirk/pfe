@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4 of 30-Apr-94
+ * This file is version 0.9.4a of 07-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -163,15 +163,6 @@ Code (clock)			/* CLOCK ( --- ticks )	return clock() */
   *--sp = clock ();
 }
 
-Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
-{
-  struct timeval tv;
-  struct timezone tz;
-
-  gettimeofday (&tv, &tz);
-  *--sp = (uCell)(tv.tv_sec * 1000000UL + tv.tv_usec);
-}
-
 
 LISTWORDS (system) =
 {
@@ -181,13 +172,10 @@ LISTWORDS (system) =
   CO ("USELIBRARY",	uselibrary),
 #endif
 
-#ifndef EMX
   CO ("#!",		ignore_line),
   CO ("TERMCAP",	termcap),
-#endif
 
   CO ("CLOCK",		clock),
-
 #ifdef AIX1
   OC ("CLK_TCK",	1000000),
 #elif defined (CLOCKS_PER_SEC)
@@ -197,7 +185,5 @@ LISTWORDS (system) =
 #else
   OC ("CLK_TCK",	1000000), /* just a guess :-) */
 #endif
-
-  CO ("U-SEC",		u_sec),	/* i -tho */
 };
 COUNTWORDS (system, "Unix words");

@@ -1,5 +1,5 @@
 \
-\ tt.pfe	Tetris for terminals, redone in ANSI-Forth.
+\ tetris.4th	Tetris for terminals, redone in ANSI-Forth.
 \		Written 05Apr94 by Dirk Uwe Zoller, e-mail:
 \			duz@roxi.rz.fht-mannheim.de.
 \		Look&feel stolen from Mike Taylor's "TETRIS FOR TERMINALS"
@@ -10,8 +10,9 @@
 \		Thank you.
 \
 
-ONLY FORTH
-S" FORGET-TT" DROP 1- FIND NIP [IF] FORGET-TT [THEN] MARKER FORGET-TT
+ONLY FORTH DEFINITIONS
+S" FORGET-TT" DROP 1 CHARS - FIND NIP [IF] FORGET-TT [THEN]
+MARKER FORGET-TT
 
 WORDLIST CONSTANT TETRIS
 GET-ORDER TETRIS DUP ROT 2 + SET-ORDER DEFINITIONS

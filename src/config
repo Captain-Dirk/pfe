@@ -93,7 +93,7 @@ case $system in
 	echo "OPTIM=	-O6 -fomit-frame-pointer"
 	echo "DEBUG=	-g"
 	echo "STRIP=	-s"
-	echo "LFLAGS=	"
+	echo "LFLAGS=	-N"
 	echo "LIBS=	-ltermcap"
 	echo "TERM_O=	term-ux.o"
 	echo "SYS_O=	unix.o"
@@ -254,7 +254,8 @@ ANSOBJ =	core.o block.o double.o xception.o facility.o file.o \
 		dictnry.o vocs.o lined.o term.o version.o
 
 # object files containing environmental dependencies:
-ENVOBJ =	main.o $(TERM_O) 4ed.o signals.o sysdep.o $(SYS_O) yours.o
+ENVOBJ =	main.o $(TERM_O) 4ed.o signals.o sysdep.o $(SYS_O) shell.o \
+		yours.o
 
 OBJECTS =	$(ANSOBJ) $(ENVOBJ)
 

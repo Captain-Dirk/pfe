@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4 of 30-Apr-94
+ * This file is version 0.9.4a of 07-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -113,8 +113,8 @@
 
 /* other constants, do not change! */
 
-#define	VERSION		"0.9.4"
-#define	DATE		"30-Apr-94"
+#define	VERSION		"0.9.4a"
+#define	DATE		"07-May-94"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)

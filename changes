@@ -37,6 +37,9 @@ I was able to fix these errors and do the following improvements:
 	- C-Source: Changed type name `CFA' to `Xt' and `pcode' to `pCode'.
 		(better uniformity: type names have one capital letter)
 	- Dropped support for global register variables. It never worked.
+a)	- Fixed several bugs introduced with 0.9.4.
+	- Fixed parse and word to accept any whitespace
+		with blank as delimiter.
 
 0.9.2 -- 0.9.3
 

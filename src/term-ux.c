@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4 of 30-Apr-94
+ * This file is version 0.9.4a of 07-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -442,6 +442,7 @@ system_terminal (void)		/* as it was before */
 {
   int fd;
 
+  fflush (stdout);
   if (!isatty (0))
     return;
   set_tmode (0, &system_tmode);

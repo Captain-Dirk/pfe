@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.4 of 30-Apr-94
+ * This file is version 0.9.4a of 07-May-94
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -40,35 +40,37 @@
 #include "support.h"
 #include "compiler.h"
 
+typedef void (*SigHdl) (int);
 
-enum { Fatal, Abort, Default };	/* classification of signals */
+enum { Fatal, Abort, Chandled, Default }; /* classification of signals */
 
 typedef struct			/* all we need to know about a signal */
 {
   short sig;			/* the signal */
   short	cLass;			/* a classification */
-  Xt hdl;			/* a forth word to handle the signal */
   char *name;			/* the name of the signal */
 #ifndef HAVE_SYS_SIGLIST
   char *msg;			/* a textual signal description */
 #endif
+  SigHdl old;			/* state of signal before we took it */
+  Xt hdl;			/* a forth word to handle the signal */
 }
 Siginfo;
 
 #ifdef OLDCPP
 
 #ifdef HAVE_SYS_SIGLIST
-# define SIG(NM,CL,MSG)		{ NM, CL, NULL, "NM" }
+# define SIG(NM,CL,MSG)		{ NM, CL, "NM", SIG_DFL }
 #else
-# define SIG(NM,CL,MSG)		{ NM, CL, NULL, "NM", MSG }
+# define SIG(NM,CL,MSG)		{ NM, CL, "NM", MSG, SIG_DFL }
 #endif
 
 #else
 
 #ifdef HAVE_SYS_SIGLIST
-# define SIG(NM,CL,MSG)		{ NM, CL, NULL, #NM }
+# define SIG(NM,CL,MSG)		{ NM, CL, #NM, SIG_DFL }
 #else
-# define SIG(NM,CL,MSG)		{ NM, CL, NULL, #NM, MSG }
+# define SIG(NM,CL,MSG)		{ NM, CL, #NM, MSG, SIG_DFL }
 #endif
 
 #endif
@@ -148,13 +150,13 @@ static Siginfo siginfo [] =
   SIG (SIGTRAP, Abort, "hardware fault (trace trap)"),
 #endif
 #ifdef SIGTSTP
-  SIG (SIGTSTP, Default, "terminal stop character"),
+  SIG (SIGTSTP, Chandled, "terminal stop character"),
 #endif
 #ifdef SIGTTIN
-  SIG (SIGTTIN, Default, "background read from control tty"),
+  SIG (SIGTTIN, Chandled, "background read from control tty"),
 #endif
 #ifdef SIGTTOU
-  SIG (SIGTTOU, Default, "background write to control tty"),
+  SIG (SIGTTOU, Chandled, "background write to control tty"),
 #endif
 #ifdef SIGURG
   SIG (SIGURG, Default, "urgent condition"),
@@ -179,28 +181,32 @@ static Siginfo siginfo [] =
 #endif
 };
 
+static int
+getinfo (int sig)
+{
+  int i;
+
+  for (i = 0; i < DIM (siginfo); i++)
+    if (siginfo [i].sig == sig)
+      return i;
+
+  tHrow (THROW_ARG_TYPE);
+  return i;
+}
+
 static void
 sig_handler (int sig)		/* Signal handler for all signals */
 {
   Siginfo *s;
   const char *msg;
 
-  for (s = siginfo; s < &siginfo [DIM (siginfo)]; s++)
-    if (sig == s->sig)
-      break;
-
-  if (s == &siginfo [DIM (siginfo)] ||
-      (s->cLass == Default && !s->hdl))
-    {
-      signal (sig, SIG_DFL);	/* No C handler and no FORTH handler: */
-      raise (sig);		/* This signal should not have beed caught, */
-      return;			/* so raise it again. */
-    }
 #ifdef EMX
   signal (sig, SIG_ACK);	/* EMX: acknowledge signal */
 #elif !BSD
   signal (sig, sig_handler);	/* other systems: reinstall handler */
 #endif
+
+  s = &siginfo [getinfo (sig)];
   if (s->hdl)
     run_forth (s->hdl);		/* a forth-handled signal */
   else
@@ -229,17 +235,20 @@ sig_handler (int sig)		/* Signal handler for all signals */
  */
 
 #ifdef SIGTSTP
-void
-sigtstp_hdl (int sig)
+static void
+stop_hdl (int sig)
 {
+#if !BSD
+  signal (sig, stop_hdl);
+#endif
   on_stop ();
+  swap_signals ();
 #if BSD
   kill (getpid (), SIGSTOP);
 #else
-  signal (SIGTSTP, SIG_DFL);
   raise (SIGTSTP);
-  signal (SIGTSTP, sigtstp_hdl);
 #endif
+  swap_signals ();
   on_continue ();
 }
 #endif
@@ -248,10 +257,17 @@ sigtstp_hdl (int sig)
 static void
 winchg_hdl (int sig)
 {
+#if !BSD
   signal (sig, winchg_hdl);
+#endif
   on_winchg ();
 }
 #endif
+
+
+/*
+ * install all signal handlers:
+ */
 
 void
 install_signal_handlers (void)
@@ -259,16 +275,40 @@ install_signal_handlers (void)
   int i;
 
   for (i = 0; i < DIM (siginfo); i++)
-    signal (siginfo [i].sig, sig_handler);
-
+    switch (siginfo [i].cLass)
+      {
+      default:
+	siginfo [i].old = signal (siginfo [i].sig, sig_handler);
+      case Chandled:
+      case Default:;
+      }
 #ifdef SIGTSTP
-  signal (SIGTSTP, sigtstp_hdl);
+  if (signal (SIGTSTP, SIG_IGN) == SIG_DFL)
+    {
+      signal (SIGTSTP, stop_hdl);
+      siginfo [getinfo (SIGTSTP)].old = SIG_DFL;
+      siginfo [getinfo (SIGTTIN)].old = signal (SIGTTIN, stop_hdl);
+      siginfo [getinfo (SIGTTOU)].old = signal (SIGTTOU, stop_hdl);
+    }
 #endif
 #ifdef SIGWINCH
+# if BSD
+  signal (SIGWINCH, winchg_hdl);
+# endif
   winchg_hdl (SIGWINCH);
 #endif
 }
 
+void
+swap_signals (void)
+/* switch between pfe setting of signals and state before */
+{
+  int i;
+
+  for (i = 0; i < DIM (siginfo); i++)
+    if (siginfo [i].cLass != Default || siginfo [i].hdl)
+      siginfo [i].old = signal (siginfo [i].sig, siginfo [i].old);
+}
 
 Xt
 forth_signal (int sig, Xt xt)
@@ -277,8 +317,18 @@ forth_signal (int sig, Xt xt)
  * xt == NULL: install pfe default signal handler for signal
  */
 {
-  Xt old = siginfo [sig].hdl;
-  siginfo [sig].hdl = xt;
+  int i = getinfo (sig);
+  Xt old;
+
+  old = siginfo [i].hdl;
+  siginfo [i].hdl = xt;
+
+  if (siginfo [i].cLass == Default)
+    if (xt == NULL)
+      siginfo [i].old = signal (sig, siginfo [i].old);
+    else
+      siginfo [i].old = signal (sig, sig_handler);
+
   return old;
 }
 
