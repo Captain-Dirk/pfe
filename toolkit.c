@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -110,58 +110,73 @@ Code (dump)
 	space_();
 }
 
-Code (see)			/* a quick hack that doesn't work well */
+Code (see)
 {
-	char *nfa;
-	CFA xt, *ip;
+	char *nfa, buf [80];
+	CFA xt;
 
+	cr_();
 	nfa = tick (&xt);
-	if (*xt != colon_runtime)
-		throw (THROW_ARG_TYPE);
-	start_question_cr_();
-	for (ip = (CFA *)TO_BODY (xt); !question_cr (); )
+	if (*xt == create_runtime || *xt == sysvar_runtime)
 	{
-		outf ("%08lX: ", (long)ip);
-		xt = *ip;
-		if (*xt == literal_execution_)
-		{
-			outf ("%d ", *(Cell *)++ip);
-			ip++;
-			continue;
-		}
-		if (*xt == f_literal_execution_)
-		{
-			while (!DFALIGNED (++ip));
-			outf ("%g ", *(double *)ip);
-			ip = (CFA *)((char *)ip + sizeof (double));
-			continue;
-		}
-		nfa = to_name (xt);
+		outs ("VARIABLE ");
 		dot_name (nfa);
-		if (	*xt == if_execution_
-		    ||	*xt == else_execution_
-		    ||	*xt == do_execution_
-		    ||	*xt == question_do_execution_
-		    ||	*xt == of_execution_)
-		{
-			ip++;
-			outf ("%08X ", (char *)ip + *(Cell *)ip);
-			ip++;
-			continue;
-		}
-		if (	*xt == s_quote_execution_
-		    ||	*xt == c_quote_execution_
-		    ||	*xt == dot_quote_execution_
-		    ||	*xt == abort_quote_execution_
-		    ||	*xt == system_quote_execution_)
-		{
-			Byte *s = (Byte *)++ip;
-			ADD (ip, aligned (*s + 1));
-			outf ("%*.*s\"", *s, *s, s + 1);
-			continue;
-		}
-		ip++;
+		return;
 	}
+	if (*xt == constant_runtime)
+	{
+		DOT (*TO_BODY (xt), buf);
+		outs ("CONSTANT ");
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == sysconst_runtime)
+	{
+		DOT (**(Cell **)TO_BODY (xt), buf);
+		outs ("CONSTANT ");
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == two_constant_runtime)
+	{
+		DDOTR (*(dCell *)TO_BODY (xt), 0, buf);
+		outs (". 2CONSTANT ");
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == f_constant_runtime)
+	{
+		outf ("%g FCONSTANT", *(double *)TO_BODY (xt));
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == marker_runtime)
+	{
+		outs ("MARKER ");
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == vocabulary_runtime)
+	{
+		outs ("VOCABULARY ");
+		dot_name (nfa);
+		return;
+	}
+	if (*xt == colon_runtime)
+	{
+		outs (": ");
+		dot_name (nfa);
+		decompile ((CFA *)TO_BODY (xt));
+		return;
+	}
+	if (*xt == does_defined_runtime)
+	{
+		outs ("DOES> ");
+		decompile (((CFA **)xt) [-1]);
+		return;
+	}
+	dot_name (nfa);
+	outf ("is primitive ");
 }
 
 Code (words)

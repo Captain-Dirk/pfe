@@ -1,6 +1,6 @@
 #==============================================================================
 # Makefile for the portable Forth environment written in C.
-# (duz 11Aug93)
+# (duz 31Aug93)
 #==============================================================================
 
 NAME =		pfe
@@ -9,7 +9,7 @@ NAME =		pfe
 # Select system:
 #==============================================================================
 
-  FINAL =	1		# remove comment after debugging
+# FINAL =	1		# remove comment after debugging
 
 # comment out other systems than your's:
   LINUX =	1		# PC clone running dos/replace
@@ -27,7 +27,7 @@ ifdef LINUX
   CC =		gcc -pipe -m486
   OPTIMIZE =	-O6 -fomit-frame-pointer
   DEBUG =	-g -O
-  STRICT =	-ansi -pedantic -Wall
+  STRICT =	-Wall -ansi -pedantic
   STRIPPED =	-s
   LIBS =	-lm -ltermcap -N
 endif
@@ -87,8 +87,8 @@ endif
 
 OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
 		floating.o locals.o memory.o toolkit.o search.o string.o \
-		forth-83.o misc.o dblsub.o support.o 4ed.o lined.o main.o \
-		term.o syserr.o sysdep.o
+		forth-83.o misc.o debug.o dblsub.o support.o 4ed.o lined.o \
+		main.o term.o syserr.o sysdep.o
 
 HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
 		compiler.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h

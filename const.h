@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -46,8 +46,8 @@
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
 #define LD_THREADS	5	/* 2^n is number of threads in words list */
-#define	INTR_KEY	''	/* which key should send a SIG_INT */
-#define	QUIT_KEY	''	/* which key should send a SIG_QUIT */
+#define	INTR_KEY	''	/* which key should send a SIGINT */
+#define	QUIT_KEY	''	/* which key should send a SIGQUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
 #define EDITOR_IS	"emacs -nw"/* preferred editor for text files */
 #define LOWER_CASE	1	/* allow "dup" to find "DUP" */
@@ -55,21 +55,48 @@
 #define LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
 #define ED_TABW		4	/* width of tab steps in block editor */
+#define NO_COMPLETION	0	/* 1, if you don't like completion feature */
+
+/*
+ * decompiler style. Each 5 comma separated numbers, meaning:
+ * additional spaces after print,
+ * cr before print, changed indentation for first cr,
+ * cr after print, changed indentation for second cr.
+ */
+
+#define DEFAULT_STYLE	0, 0,  0, 0,  0
+#define LOCALS_STYLE	0, 0,  0, 1,  0
+#define SEMICOLON_STYLE	0, 0, -4, 1,  0
+#define DOES_STYLE	0, 1, -4, 0,  4
+
+#define IF_STYLE	1, 1,  0, 0,  4
+#define ELSE_STYLE	1, 1, -4, 0,  4
+#define THEN_STYLE	1, 1, -4, 0,  0
+
+#define BEGIN_STYLE	1, 1,  0, 0,  4
+#define WHILE_STYLE	1, 1, -4, 0,  4
+#define REPEAT_STYLE	0, 1, -4, 1,  0
+#define UNTIL_STYLE	0, 1, -4, 1,  0
+#define AGAIN_STYLE	0, 1, -4, 1,  0
+
+#define DO_STYLE	1, 1,  0, 0,  4
+#define LOOP_STYLE	1, 1, -4, 0,  0
+
+#define CASE_STYLE	1, 1,  0, 0,  4
+#define OF_STYLE	1, 1,  0, 0,  4
+#define ENDOF_STYLE	0, 0,  0, 1, -4
+#define ENDCASE_STYLE	0, 1, -4, 1,  0
+
 
 /* other constants, do not change! */
 
-#define VERSION		"0.8.4"
-#define DATE		"24-Aug-93"
+#define VERSION		"0.8.5a"
+#define DATE		"01-Sep-93"
 
-#ifdef TRUE
 #undef TRUE
-#endif
-
-#ifdef FALSE
-#undef FALSE
-#endif
-
 #define	TRUE		((Cell)-1)
+
+#undef FALSE
 #define	FALSE		((Cell)0)
 
 #define	SMUDGED		0x20	/* these bits are flags in */
@@ -81,31 +108,25 @@
 #define MAX_LOCALS	(1<<LD_LOCALS)
 #define THREADS		(1<<LD_THREADS)
 
-#if BIG_ENDIAN	/* some magic numbers to assure proper arguments on stack */
+/* Readable macros for magic numbers suggested by spc@pineal.math.fau.edu */
 
-#define EXCEPTION_MAGIC	0x58435054 /* 'XCPT' exception */
-#define INPUT_MAGIC	0x5356494E /* 'SVIN' saved input */
-#define	SAVE_MAGIC	0x50464553
-
-#define DEST_MAGIC	0x44455354 /* was wohl? */
-#define ORIG_MAGIC	0x4F524947
-#define LOOP_MAGIC	0x4C4F4F50
-#define CASE_MAGIC	0x43415345
-#define OF_MAGIC	0X4F464F46
-
+#if BIG_ENDIAN
+#define MAKE_MAGIC(A,B,C,D)	((Cell)A << 24 | (Cell)B << 16 |\
+				 (Cell)C <<  8 | (Cell)D)
 #else
-
-#define EXCEPTION_MAGIC	0x54504358
-#define INPUT_MAGIC	0x4E495653
-#define	SAVE_MAGIC	0x53454650
-
-#define DEST_MAGIC	0x54534544
-#define ORIG_MAGIC	0x4749524F
-#define LOOP_MAGIC	0x504F4F4C
-#define CASE_MAGIC	0x45415343
-#define OF_MAGIC	0X464F464F
-
+#define MAKE_MAGIC(A,B,C,D)	((Cell)D << 24 | (Cell)C << 16 |\
+				 (Cell)B <<  8 | (Cell)A)
 #endif
+
+#define EXCEPTION_MAGIC	MAKE_MAGIC('X','C','P','T')
+#define INPUT_MAGIC	MAKE_MAGIC('S','V','I','N')
+#define SAVE_MAGIC	MAKE_MAGIC('P','F','E','S')
+#define DEST_MAGIC	MAKE_MAGIC('D','E','S','T')
+#define ORIG_MAGIC	MAKE_MAGIC('O','R','I','G')
+#define LOOP_MAGIC	MAKE_MAGIC('L','O','O','P')
+#define CASE_MAGIC	MAKE_MAGIC('C','A','S','E')
+#define OF_MAGIC	MAKE_MAGIC('O','F','O','F')
+
 
 /* some THROW codes */
 

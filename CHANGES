@@ -134,6 +134,19 @@ a)
 	- Improved `SEE' a little -- yet still not satisfying.
 	- Moved compiler internals related declarations to file `compiler.h'.
 
+0.8.4 -- 0.8.5
+
+	- Improved SEE, produces nicely formatted output now.
+		This required some major changes to the internal
+		organization of the compiler.
+	- KEY fixed for national characters with codes > 127.
+	- Command line completion can be excluded from compilation.
+	- Some changes to *maybe* allow compilation on 64 Bit machines.
+a)
+	- Fixed two bugs introduced in 0.8.5
+	- Commandline supports configurable function keys. Try:
+		: DIR SYSTEM" ls -l" ;  K1 EXECUTES DIR
+	  then press F1!
 
 If I haven't fixed the bug you've seen, please drop a line to
 
@@ -146,8 +159,6 @@ Known Problems
 There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
-	- `SEE' needs to be reworked.
-	- avoid casts of function pointers to arbitrary pointers,
-		some compilers refuse that.
+	- saving and reloading the dictionary will not work on every machine.
 
 Thanks for your patience. -- Dirk Zoller

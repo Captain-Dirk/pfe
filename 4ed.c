@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -75,13 +75,13 @@ search_lined =
 {
 	search_str,	sizeof search_str,
 	search_history,	sizeof search_history,
-	complete_dictionary
+	complete_dictionary, NULL
 },
 replace_lined =
 {
 	replace_str,	sizeof replace_str,
 	replace_history, sizeof replace_history,
-	complete_dictionary
+	complete_dictionary, NULL
 };
 
 #define setcursor(R,C)	gotoxy ((C) + 16, (R))
@@ -147,8 +147,8 @@ stamp_screen (void)
 	time (&t);
 	tm = localtime (&t);
 	n = 64 - 3 - strlen (log_name) - 6 - 9;
-	sprintf (stamp, "\\ %*.*s %s %02d:%02d %02d/%02d/%02d",
-		 n, n, &buf [0][2], log_name, tm->tm_hour, tm->tm_min,
+	sprintf (stamp, "\\ %.*s %s %02d:%02d %02d/%02d/%02d",
+		 n, &buf [0][2], log_name, tm->tm_hour, tm->tm_min,
 		 tm->tm_mon + 1, tm->tm_mday, tm->tm_year);
 	COPY (buf [0], stamp);
 }
@@ -272,10 +272,10 @@ ctl_k_help [] =
 	{  1, 41, "V insert block" },
 	{  2, 40, "DELETE" },
 	{  3, 41, "G delete block" },
-	{  4, 41, "H delete block" },
 
 	{  0, 60, "OTHER" },
 	{  1, 61, "M set mark" },
+	{  2, 61, "L restore block" },
 },
 ctl_o_help [] =
 {
@@ -306,7 +306,6 @@ ctl_q_help [] =
 	{  3, 60, "OTHER" },
 	{  4, 61, "M goto mark" },
 	{  5, 61, "L redraw screen" },
-	{  6, 61, "H restore block" },
 };
 
 static void
@@ -997,6 +996,10 @@ do_ctlK (void)
 		row = 0;
 		col = 2;
 		overtype = 1;
+	case 'L':
+		memcpy (buf, blk, sizeof (blck));
+		show_screen ();
+		break;
 	case 'M':
 		mark.row = row;
 		mark.col = col;
@@ -1064,6 +1067,10 @@ do_ctlQ (void)
 	case 'D':
 		col = coleol (row);
 		break;
+	case 'I':
+		--col;
+		col -= col % ED_TABW;
+		break;
 	case 'N':
 		split_line ();
 		show_all_lines (row);
@@ -1071,10 +1078,6 @@ do_ctlQ (void)
 	case 'Y':
 		clear_endl ();
 		show_line (row, col);
-		break;
-	case 'H':
-		memcpy (buf, blk, sizeof (blck));
-		show_screen ();
 		break;
 	case 'L':
 		show_all ();

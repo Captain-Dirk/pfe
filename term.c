@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -29,9 +29,7 @@
  * (duz 09May93)
  */
 
-#ifndef __SYSDEP_H
 #include "sysdep.h"
-#endif
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -50,7 +48,7 @@
 #endif
 
 #ifdef LACKS_TERMCAP
-#include "termcap.h"			/* our private replacement version */
+#include "termcap.h"		/* our private replacement version */
 #else
 #include <termcap.h>
 #endif
@@ -357,12 +355,12 @@ getch (void)
  * map function and cursor keys to wordstar key sequences or to EKEY codes:
  */
 
-static char
+static unsigned char
 	keybuf [8],
 	*keyptr = NULL;
 
 static int
-get_remap_key (char *tcreplace [])
+get_remap_key (unsigned char *tcreplace [])
 {
 	int i, n, m;
 
@@ -401,13 +399,13 @@ get_remap_key (char *tcreplace [])
 int
 getwskey (void)
 {
-	return get_remap_key (tc2ws)  & ~0x100;
+	return get_remap_key ((unsigned char **)tc2ws) & ~0x100;
 }
 
 int
 getekey (void)
 {
-	return get_remap_key (tc2ekey);
+	return get_remap_key ((unsigned char **)tc2ekey);
 }
 
 int
@@ -485,7 +483,7 @@ cputc_printable (char c)	/* ensure visible result */
 	else
 	{
 		standout_on ();
-		cputc ('?');
+		cputc ((unsigned char)c < ' ' ? c + '@' : '?');
 		standout_off ();
 	}
 }

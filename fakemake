@@ -32,6 +32,7 @@ awk '	BEGIN {
 			print $0
 		}
 		pass_this_line = 0
-	}' >makefile
+	}' >fakemakefile
 
-make -f makefile $*
+make -f fakemakefile $*
+rm fakemakefile

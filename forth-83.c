@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -61,10 +61,12 @@ Code (two_minus)		/* 2- */
 
 Code (compile)			/* COMPILE */
 {
-	compile ();
+	compile1 ();
 	bracket_compile_();
 }
-COMPILES (compile, postpone_execution);
+code (postpone_execution);
+COMPILES (compile, postpone_execution,
+	  SKIPS_CELL, DEFAULT_STYLE);
 
 void
 vocabulary_runtime (void)
@@ -82,6 +84,9 @@ Code (vocabulary)		/* VOCABULARY */
 /*****************************************************************************/
 /* system extension word set						     */
 /*****************************************************************************/
+
+code (if_execution);		/* ?BRANCH */
+code (else_execution);		/* BRANCH */
 
 code (backward_mark)		/* <MARK */
 {
@@ -245,7 +250,6 @@ Code (n_to_link)		/* N>LINK */
 {
 	*sp = (Cell)name_to_link ((char *)*sp);
 }
-
 
 LISTWORDS (forth_83) =
 {

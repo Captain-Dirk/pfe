@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -38,7 +38,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
-#include <limits.h>
 
 #include <signal.h>
 #include <unistd.h>
@@ -55,17 +54,6 @@
 /* miscellaneous execution semantics and runtimes			     */
 /*****************************************************************************/
 
-PROVIDE_CFA (literal_execution);
-PROVIDE_CFA (two_literal_execution);
-PROVIDE_CFA (f_literal_execution);
-
-PROVIDE_CFA (local_execution);
-PROVIDE_CFA (local_paren_execution);
-PROVIDE_CFA (to_local);
-PROVIDE_CFA (local_exit);
-
-PROVIDE_CFA (noop);
-
 code (noop) {}
 
 void
@@ -80,11 +68,18 @@ sysconst_runtime (void)
 	*--sp = **(Cell **)w;
 }
 
-void
-compile (void)
+void				/* compiles the execution semantics */
+compile1 (void)			/* of a state smart word */
 {
 	question_comp_();
-	COMMA (&w [-2]);
+	COMMA (&((Semant **)w) [-2]->exec [0]);
+}
+
+void				/* compiles the alternative exec.sem. */
+compile2 (void)			/* of an even smarter word (see: TO) */
+{
+	question_comp_();
+	COMMA (&((Seman2 **)w) [-2]->exec [1]);
 }
 
 
@@ -124,7 +119,7 @@ search (char *p1, int u1, char *p2, int u2)
 
 
 /*****************************************************************************/
-/* number i/o conversion						     */
+/* unsigned and floored divide and number i/o conversion		     */
 /*****************************************************************************/
 
 udiv_t
@@ -150,21 +145,40 @@ fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
 	return res;
 }
 
-char
-num2dig (uCell n)		/* make digit */
+uCell
+u_d_div (udCell *ud, uCell denom)
+/* Divides *ud by denom, leaves result in *ud, returns remainder. */
+/* For number output conversion: dividing by BASE. */
 {
-	return (char)(n <= 9 ? n + '0' : n + 'A' - 10);
+	udCell nom = *ud;
+	udiv_t h;
+
+	h = udiv (D0 (nom), denom);
+	D0 (*ud) = h.quot;
+	D0 (nom) = h.rem;
+	h = udiv (nom.hi, denom);
+	D1 (*ud) = h.quot;
+	D1 (nom) = h.rem;
+	h = udiv (CELL (D1 (nom), D2 (nom)), denom);
+	D2 (*ud) = h.quot;
+	D2 (nom) = h.rem;
+	h = udiv (nom.lo, denom);
+	D3 (*ud) = h.quot;
+	return h.rem;
 }
 
 void
-hold (char c)			/* prepend to pictured numeric output string */
+u_d_mul (udCell *ud, uCell w, uCell c)
+/* Computes *ud * w + c, leaves result in *ud. */
+/* For number input conversion: multiply by BASE and add digit. */
 {
-	if (sys.hld <= (char *)sys.dp)
-		throw (THROW_PICNUM_OVER);
-	*--sys.hld = c;
+	c += D3 (*ud) * w; D3 (*ud) = W1 (c); c >>= HALFCELL;
+	c += D2 (*ud) * w; D2 (*ud) = W1 (c); c >>= HALFCELL;
+	c += D1 (*ud) * w; D1 (*ud) = W1 (c); c >>= HALFCELL;
+	D0 (*ud) = D0 (*ud) * w + c;
 }
 
-int				/* get value of digit into *n, */
+int				/* get value of digit c into *n, */
 dig2num (Byte c, uCell *n)	/* return flag: valid digit */
 {
 	if (c < '0')
@@ -192,32 +206,36 @@ dig2num (Byte c, uCell *n)	/* return flag: valid digit */
 	return TRUE;
 }
 
+char
+num2dig (uCell n)		/* make digit */
+{
+	return (char)(n <= 9 ? n + '0' : n + 'A' - 10);
+}
+
+void
+hold (char c)			/* insert in pictured numeric output string */
+{
+	if (sys.hld <= (char *)sys.dp)
+		throw (THROW_PICNUM_OVER);
+	*--sys.hld = c;
+}
+
 char *
 to_number (char *p, uCell *n, udCell *d)
 {
-	uCell c;
-	dCell base;
-
-	base.hi = 0;
-	base.lo = sys.base;
-	for (; *n > 0; p++, --*n)
+	for ( ; *n > 0; p++, --*n)
 	{
+		uCell c;
 		if (!dig2num (*p, &c))
 			break;
-		c += D3 (*d) * sys.base;
-		D3 (*d) = W1 (c); c = W0 (c);
-		c += D2 (*d) * sys.base;
-		D2 (*d) = W1 (c); c = W0 (c);
-		c += D1 (*d) * sys.base;
-		D1 (*d) = W1 (c);
-		D0 (*d) = D0 (*d) * sys.base + W0 (c);
+		u_d_mul (d, sys.base, c);
 		if (sys.dpl >= 0)
 			sys.dpl++;
 	}
 	return p;
 }
 
-static int
+int
 number_question (char *p, uCell n, dCell *d)
 {
 	int sign;
@@ -272,6 +290,61 @@ to_float (char *p, Cell n, double *f)
 	*f = res;
 	return TRUE;
 }
+
+/* These are for internal use only (SEE and debugger), */
+/* The real `UD.R' etc. words use HOLD and the memory area below PAD */
+
+char *
+str_ud_dot_r (udCell ud, char *p, int w, int base)
+{
+	*--p = '\0';
+	do
+	{
+		*--p = num2dig (u_d_div (&ud, base));
+		w--;
+	}
+	while (ud.lo || ud.hi);
+	while (w > 0)
+		*--p = ' ', w--;
+	return p;
+}
+
+char *
+str_d_dot_r (dCell d, char *p, int w, int base)
+{
+	int sign = 0;
+
+	if (d.hi < 0)
+		dnegate (&d), sign = 1;
+	*--p = '\0';
+	do
+	{
+		*--p = num2dig (u_d_div ((udCell *)&d, base));
+		w--;
+	}
+	while (d.lo || d.hi);
+	if (sign)
+		*--p = '-', w--;
+	while (w > 0)
+		*--p = ' ', w--;
+	return p;
+}
+
+char *
+str_dot (Cell n, char *p, int base)
+{
+	dCell d;
+	char *bl;
+
+	*--p = '\0';
+	bl = p - 1;
+	d.lo = n;
+	d.hi = n < 0 ? -1 : 0;
+	p = str_d_dot_r (d, p, 0, base);
+	*bl = ' ';
+	return p;
+}
+
 
 /*****************************************************************************/
 /* i/o on standard input/output						     */
@@ -488,7 +561,7 @@ create_file (char *p, int n, int mode)
 		return NULL;
 	store_asciiz (p, n, f->name, sizeof f->name);
 	f->mode = mode;
-	switch (mode)		/* force file existance */
+	switch (mode)		/* force file existence */
 	{			/*  if mode other than W/O (BIN) */
 	case FMODE_RO:
 	case FMODE_RW:
@@ -722,7 +795,7 @@ file_access (char *fn, int n)
 	store_asciiz (fn, n, buf, sizeof buf);
 	if (access (buf, F_OK) != 0)
 		return -1;
-	if (access (buf, R_OK|W_OK) == 0)
+	if (access (buf, R_OK | W_OK) == 0)
 		return FMODE_RW;
 	if (access (buf, R_OK) == 0)
 		return FMODE_RO;
@@ -996,76 +1069,6 @@ word (char del)
 /* dictionary and words lists						     */
 /*****************************************************************************/
 
-/* locals */
-
-int
-find_local (char *nm, int l)
-{
-	char name [32];
-	int i;
-
-	store_asciiz (nm, l, name, sizeof name);
-	if (sys.lower_case)
-		to_upper (name, l);
-	for (i = 0; i < *sys.locals; i++)
-		if (strcmp (name, sys.local [i]) == 0)
-			return *sys.locals - i + 1;
-	return 0;
-}
-
-code (local_paren_execution)
-{
-	Cell *p, *q;
-	int n;
-
-	p = sp;
-	q = RP;
-	for (n = (int)*ip++; n; n--)
-		*--q = *p++;
-	sp = p;
-	*--q = (Cell)lp;
-	*--q = (Cell)rp;
-	lp = q;
-	rp = (CFA **)q;
-}
-
-void
-new_local (char *nm, int l)
-{
-	char name [32];		/* save nm from HERE while compiling */
-				/* local_paren_execution_() */
-	question_comp_();
-	if (l == 0)
-		return;
-	if (l > 31)
-		throw (THROW_NAME_TOO_LONG);
-	memcpy (name, nm, l);
-	if (sys.lower_case)
-		to_upper (name, l);
-	if (sys.locals == NULL)
-	{
-		COMPILE (local_paren_execution);
-		sys.locals = (Cell *)sys.dp;
-		COMMA (0);
-	}
-	if (find_local (name, l))
-		throw (THROW_INVALID_NAME);
-	store_asciiz (name, l, sys.local [(*sys.locals)++], 32);
-}
-
-static int
-compile_local (char *name, int len)
-{
-	int n;
-
-	if ((n = find_local (name, len)) == 0)
-		return 0;
-	COMPILE (local_execution);
-	COMMA (n);
-	return 1;
-}
-
-
 /* word list and forget */
 
 Wordl *
@@ -1254,8 +1257,8 @@ make_head (char *name, int count, char **nfa, Wordl *wid)
 	INC (sys.dp, Head);
 	h->link = wid->thread [hc];
 	wid->thread [hc] = *nfa;
-	h->exec = illegal_xt;
-	h->comp = illegal_xt;
+	h->aux = illegal_xt;
+	h->cfa = illegal_xt;
 	return h;
 }
 
@@ -1264,7 +1267,7 @@ header (pcode cfa, char flags)
 {
 	char *p;
 	p = word (' ');
-	make_head (p + 1, *(Byte *)p, &p, sys.current)->comp = cfa;
+	make_head (p + 1, *(Byte *)p, &p, sys.current)->cfa = cfa;
 	*p |= flags;
 }
 
@@ -1298,6 +1301,23 @@ link_to_name (char **l)
 	return NULL;
 }
 
+Semant *
+to_semant (CFA cfa)
+{
+	#define	TO_SEMANT(CFA,N) \
+		((Semant *)((char *)CFA - OFFSET_OF (Semant, exec [N])))
+	Semant *s;
+
+	s = TO_SEMANT (cfa, 0);
+	if (s->magic == SEMANT_MAGIC)
+		return s;
+	s = TO_SEMANT (cfa, 1);
+	if (s->magic == SEMANT_MAGIC)
+		return s;
+	return NULL;
+	#undef TO_SEMANT
+}
+
 CFA
 link_from (char **lnk)
 {
@@ -1307,6 +1327,8 @@ link_from (char **lnk)
 char **
 to_link (CFA cfa)
 {
+	Semant *s = to_semant (cfa);
+	if (s) return (name_to_link (s->name));
 	return	(char **)cfa
 		- (cfa [0] == does_defined_runtime
 		|| cfa [-1] == illegal_xt
@@ -1377,9 +1399,7 @@ complete_word (char *in, int len, char *out)
 		if (!*p) continue;
 		for (q = sys.context; *q != *p; q++);
 		if (q != p) continue;
-		for (w = **p;
-		     (t = search_incomplete (in, len, &w)) != NULL;
-		     cnt++)
+		for (w = **p; (t = search_incomplete (in, len, &w)); cnt++)
 			if (cnt == 0)
 			{
 				s = t + 1;
@@ -1417,7 +1437,6 @@ complete_dictionary (char *in, char *out)
 	return n;
 }
 
-
 /* load a list of words into the dictionary */
 
 static uCell finger_print;	/* identifies the system */
@@ -1434,37 +1453,38 @@ load_words (struct words *wl, Wordl *wid)
 	for (i = wl->n; --i >= 0; w++)
 	{
 		h = make_head (w->name + 1, strlen (w->name + 1), &nfa, wid);
-		h->exec = illegal_xt;
+		h->aux = illegal_xt;
 		switch (*(Byte *)w->name)
 		{
 		case CS_def:
 			*nfa |= IMMEDIATE;
-			h->comp = ((struct comp_exec_pair *)w->ptr)->comp;
-			h->exec = ((struct comp_exec_pair *)w->ptr)->exec;
+			h->aux = w->ptr;
+			h->cfa = ((Semant *)w->ptr)->comp;
+			((Semant *)w->ptr)->name = nfa;
 			break;
 		case CI_def:
 			*nfa |= IMMEDIATE;
 		case CO_def:
-			h->comp = (pcode)w->ptr;
+			h->cfa = (pcode)w->ptr;
 			break;
 		case SV_def:
-			h->comp = sysvar_runtime;
+			h->cfa = sysvar_runtime;
 			COMMA (w->ptr);
 			break;
 		case SC_def:
-			h->comp = sysconst_runtime;
+			h->cfa = sysconst_runtime;
 			COMMA (w->ptr);
 			break;
 		case OC_def:
-			h->comp = constant_runtime;
+			h->cfa = constant_runtime;
 			COMMA (w->ptr);
 			break;
 		case VO_def:
-			h->comp = (pcode)w->ptr;
+			h->cfa = (pcode)w->ptr;
 			word_list ();
 			break;
 		}
-		fp = fp * 37 + (uCell)h->comp * 7 + (uCell)&h->comp;
+		fp = fp * 37 + (uCell)h->cfa * 7 + (uCell)&h->cfa;
 	}
 	finger_print = fp;
 	if (option.debug)
@@ -1629,11 +1649,11 @@ code (interpret)
 			{
 				if (sys.dpl >= 0)
 				{
-					COMPILE (two_literal_execution);
+					COMPILE1 (two_literal);
 					COMMA (d.hi);
 				}
 				else
-					COMPILE (literal_execution);
+					COMPILE1 (literal);
 				COMMA (d.lo);
 				continue;
 			}
@@ -1641,9 +1661,9 @@ code (interpret)
 			{
 				#if DFLOAT_ALIGN > CELL_ALIGN
 				if (DFALIGNED (sys.dp))
-					COMPILE (noop);
+					COMPILE2 (f_literal);
 				#endif
-				COMPILE (f_literal_execution);
+				COMPILE1 (f_literal);
 				FCOMMA (f);
 				continue;
 			}
@@ -1757,6 +1777,7 @@ do_quit (void)
 		cr_();
 		query_();
 		interpret_();
+		question_stack_();
 		if (!sys.state)
 			cputs ("ok");
 	}

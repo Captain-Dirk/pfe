@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -35,8 +35,6 @@
 #if defined (LINUX)
 /* ========================================================================= */
 
-/* Linux must be an ideal system. Nothing's missing! */
-
 void
 additional_initializations (void)
 {
@@ -48,9 +46,6 @@ additional_initializations (void)
 
 #include <locale.h>
 
-char PC, *UP, *BC;		/* now use -lcurses instead of -ltermcap */
-short ospeed;
-
 void
 additional_initializations (void)
 {
@@ -58,11 +53,17 @@ additional_initializations (void)
 }
 
 /* ========================================================================= */
-#elif defined (HPUX)
+#elif defined (AIX12)
 /* ========================================================================= */
 
-char PC, *UP, *BC;		/* now use -lcurses instead of -ltermcap */
-short ospeed;
+void
+additional_initializations (void)
+{
+}
+
+/* ========================================================================= */
+#elif defined (HPUX)
+/* ========================================================================= */
 
 void
 additional_initializations (void)
@@ -74,7 +75,6 @@ additional_initializations (void)
 /* ========================================================================= */
 
 #include <stdio.h>
-#include <limits.h>
 
 void
 additional_initializations (void)
@@ -106,6 +106,14 @@ additional_initializations (void)
 
 /* ========================================================================= */
 #endif
+#ifdef LACKS_TERMCAP
+/* ========================================================================= */
+
+char PC, *UP, *BC;		/* now use -lcurses instead of -ltermcap */
+short ospeed;
+
+/* ========================================================================= */
+#endif
 #ifdef LACKS_AH_TRIG
 /* ========================================================================= */
 
@@ -128,7 +136,7 @@ double atanh (double n)
 /* ========================================================================= */
 
 void
-memmove (char *d, const char *s, int n)
+memmove (char *d, const char *s, unsigned n)
 {
 	if (s > d)
 	{
@@ -147,11 +155,11 @@ memmove (char *d, const char *s, int n)
 #ifdef LACKS_ATEXIT
 /* ========================================================================= */
 
-typedef (*atexit_fp) (void);
 static atexit_fp atexitfun [10];
 static int atexitfuns = 0;
 
-void atexit (atexit_fp fun)
+void
+atexit (atexit_fp fun)
 {
 	atexitfun [atexitfuns++] = fun;
 }

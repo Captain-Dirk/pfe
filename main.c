@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -87,6 +87,25 @@ struct options option =		/* initialized with defaults */
 
 struct lined accept_lined;
 
+static void
+init_accept_lined (void)
+{
+	extern void accept_executes_xt (int);
+	static void (*exec [10]) (int) =
+	{
+		accept_executes_xt, accept_executes_xt, accept_executes_xt,
+		accept_executes_xt, accept_executes_xt, accept_executes_xt,
+		accept_executes_xt, accept_executes_xt, accept_executes_xt,
+		accept_executes_xt,
+	};
+
+	ZERO (accept_lined);
+	accept_lined.history = membot.history;
+	accept_lined.history_max = memsiz.history;
+	accept_lined.complete = complete_dictionary;
+	accept_lined.executes = exec;
+	accept_lined.caps = 1;
+}
 
 /* Initialisierungen ====================================================== */
 
@@ -122,11 +141,7 @@ allocate (void *p, uCell size)
 	membot.pfa = p;
 	memtop.pfa = q;
 	memsiz.pfa = (char *)q - (char *)p;
-	ZERO (accept_lined);
-	accept_lined.history = membot.history;
-	accept_lined.history_max = memsiz.history;
-	accept_lined.complete = complete_dictionary;
-	accept_lined.caps = 1;
+	init_accept_lined ();
 }
 
 static void

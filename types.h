@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -44,18 +44,18 @@
 #include <stdio.h>
 #endif
 
-/* some additional simple types ============================================ */
+/* the basic integer types ================================================= */
 
-typedef int		Cell;	/* a single precision number (32 bit) */
-typedef unsigned int	uCell;	/* an unsigned single number (32 bit) */
-typedef struct			/* an unsigned double number (64 bit) */
- { uCell hi, lo; }	udCell;	/* storing high-part at low address */
+typedef CELL_TYPE		Cell;	/* a stack item */
+typedef unsigned CELL_TYPE	uCell;	/* dito unsigned */
 typedef struct
- { Cell hi; uCell lo; }	dCell;	/* a signed double precision number (64 bit) */
+	{ uCell hi, lo; }	udCell;	/* dito, double precision unsigned */
+typedef struct
+	{ Cell hi; uCell lo; }	dCell;	/* dito, double precision signed */
 
-typedef Cell		Flag;	/* a flag on stack */
-typedef unsigned short	Word;	/* a 16-bit unsigned number */
-typedef unsigned char	Byte;	/* an 8-bit unsigned number */
+typedef Cell			Flag;
+typedef unsigned HALF_CELL_TYPE	Word;	/* a smaller unsigned number */
+typedef unsigned char		Byte;	/* an 8-bit unsigned number */
 
 typedef struct { Cell	quot, rem; } fdiv_t;
 typedef struct { uCell	quot, rem; } udiv_t;
@@ -87,8 +87,8 @@ typedef struct Except	Except;	/* an exception frame */
 struct Head			/* set of pointers comprising a header */
 {				/* when preceeded by a name */
 	char *	link;		/* link back to previous word in vocabulary */
-	pcode	exec;		/* execution semantics or pointer for DOES> */
-	pcode	comp;		/* compilation/interpretation semantics */
+	pcode	aux;		/* execution semantics or pointer for DOES> */
+	pcode	cfa;		/* compilation/interpretation semantics */
 };
 
 struct Wordl			/* body of a word list */
@@ -187,7 +187,7 @@ struct sysvar			/* all FORTH system variables */
 	Wordl *	forth;		/* points to body of FORTH vocabulary */
 
 #ifdef AIX3
-	/* avoid "internal compiler error" from AIX 3.1 compiler */
+	/* avoid "internal compiler error" from AIX 3.2 cc compiler */
 	void *	key;		/* executed by KEY */
 	void *	emit;		/* executed by EMIT */
 	void *	expect;		/* executed by EXPECT */

@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -42,49 +42,6 @@
 #include "support.h"
 #include "compiler.h"
 #include "dblsub.h"
-
-
-/*****************************************************************************/
-/* vectorized I/O							     */
-/*****************************************************************************/
-
-Code (paren_emit)
-{
-	outc ((char)*sp++);
-}
-
-Code (paren_expect)
-{
-	expect ((char *)sp [1], sp [0]);
-	sp += 2;
-}
-
-Code (paren_key)
-{
-	int c;
-	do c = getekey ();
-	while (c >= 0x100);
-	*--sp = c;
-}
-
-Code (paren_type)
-{
-	type ((char *)sp [1], sp [0]);
-	sp += 2;
-}
-
-PROVIDE_CFA (paren_emit);
-PROVIDE_CFA (paren_expect);
-PROVIDE_CFA (paren_key);
-PROVIDE_CFA (paren_type);
-
-code (standard_io)
-{
-	sys.emit = &paren_emit_cfa;
-	sys.expect = &paren_expect_cfa;
-	sys.key = &paren_key_cfa;
-	sys.type = &paren_type_cfa;
-}
 
 
 /*****************************************************************************/
@@ -184,6 +141,13 @@ code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 /*****************************************************************************/
 /* some well known words with no clear pedigree				     */
 /*****************************************************************************/
+
+Code (number_question)		/* NUMBER? */
+{				/* addr --- d flag */
+	char *p = (char *)*sp;
+	sp -= 2;
+	sp [0] = number_question (p + 1, *(Byte *)p, (dCell *)&sp [1]);
+}
 
 Code (u_d_dot_r)		/* UD.R */
 {
@@ -435,6 +399,50 @@ code (dot_memory)
 
 
 /*****************************************************************************/
+/* vectorized I/O							     */
+/*****************************************************************************/
+
+Code (paren_emit)
+{
+	outc ((char)*sp++);
+}
+
+Code (paren_expect)
+{
+	expect ((char *)sp [1], sp [0]);
+	sp += 2;
+}
+
+Code (paren_key)
+{
+	int c;
+	do c = getekey ();
+	while (c >= 0x100);
+	*--sp = c;
+}
+
+Code (paren_type)
+{
+	type ((char *)sp [1], sp [0]);
+	sp += 2;
+}
+
+code (standard_io)
+{
+	static pcode
+		paren_emit_cfa = paren_emit_,
+		paren_expect_cfa = paren_expect_,
+		paren_key_cfa = paren_key_,
+		paren_type_cfa = paren_type_;
+
+	sys.emit = &paren_emit_cfa;
+	sys.expect = &paren_expect_cfa;
+	sys.key = &paren_key_cfa;
+	sys.type = &paren_type_cfa;
+}
+
+
+/*****************************************************************************/
 /* more advanced screen control						     */
 /*****************************************************************************/
 
@@ -462,6 +470,51 @@ Code (question_xy)		/* ?XY (-- x y) */
 #define reverse_		reverse
 #define minus_reverse_		normal
 #define normal_			normal
+
+
+/*****************************************************************************/
+/* Function keys on the commandline					     */
+/*****************************************************************************/
+
+static CFA fkey_executes_xt [10] = { NULL };
+
+void
+accept_executes_xt (int n)
+{
+	if (fkey_executes_xt [n])
+		run_forth (fkey_executes_xt [n]);
+}
+
+static void
+store_execution (CFA xt, int key)
+{
+	if (key < EKEY_k1 || EKEY_k0 < key)
+		throw (THROW_ARG_TYPE);
+	fkey_executes_xt [key - EKEY_k1] = xt;
+}
+
+Code (executes_execution)
+{
+	store_execution (*ip++, *sp++);
+}
+Code (executes)
+{
+	if (sys.state)
+	{
+		compile1 ();
+		bracket_compile_();
+	}
+	else
+	{
+		CFA xt;
+
+		tick (&xt);
+		store_execution (xt, *sp++);
+	}
+}
+COMPILES (executes, executes_execution,
+	  SKIPS_NOTHING, DEFAULT_STYLE);
+
 
 /*****************************************************************************/
 /* hooks to editors and os services					     */
@@ -571,7 +624,7 @@ Code (system_quote)
 {
 	if (sys.state)
 	{
-		compile ();
+		compile1 ();
 		alloc_parsed_string ('"');
 	}
 	else
@@ -583,7 +636,8 @@ Code (system_quote)
 		*--sp = systemf ("%.*s", l, p);
 	}
 }
-COMPILES (system_quote, system_quote_execution);
+COMPILES (system_quote, system_quote_execution,
+	  SKIPS_STRING, DEFAULT_STYLE);
 
 Code (save_system)
 {
@@ -616,16 +670,6 @@ Code (reload)
 
 LISTWORDS (misc) =
 {
-/* VECTORIZED I/O */
-	SV ("*EMIT*",		sys.emit),
-	SV ("*EXPECT*",		sys.expect),
-	SV ("*KEY*",		sys.key),
-	SV ("*TYPE*",		sys.type),
-	CO ("(EMIT)",		paren_emit),
-	CO ("(EXPECT)",		paren_expect),
-	CO ("(KEY)",		paren_key),
-	CO ("(TYPE)",		paren_type),
-	CO ("STANDARD-I/O",	standard_io),
 /* FIG-FORTH */
 	OC ("0",		0),
 	OC ("1",		1),
@@ -649,6 +693,7 @@ LISTWORDS (misc) =
 	CO ("UNSMUDGE",		unsmudge),
 /* words without pedigree */
 	CO ("NOOP",		noop),
+	CO ("NUMBER?",		number_question),
 	CO ("UD.R",		u_d_dot_r),
 	CO ("UD.",		u_d_dot),
 	CO (".NAME",		dot_name),
@@ -695,6 +740,16 @@ LISTWORDS (misc) =
 	CO ("CLOSE-ALL-FILES",	close_all_files),
 	CO (".VERSION",		dot_version),
 	CO (".MEMORY",		dot_memory),
+/* VECTORIZED I/O */
+	SV ("*EMIT*",		sys.emit),
+	SV ("*EXPECT*",		sys.expect),
+	SV ("*KEY*",		sys.key),
+	SV ("*TYPE*",		sys.type),
+	CO ("(EMIT)",		paren_emit),
+	CO ("(EXPECT)",		paren_expect),
+	CO ("(KEY)",		paren_key),
+	CO ("(TYPE)",		paren_type),
+	CO ("STANDARD-I/O",	standard_io),
 /* more advanced screen control */
 	SC ("XMAX",		xmax),
 	SC ("YMAX",		ymax),
@@ -713,6 +768,18 @@ LISTWORDS (misc) =
 	CO ("REVERSE",		reverse),
 	CO ("-REVERSE",		minus_reverse),
 	CO ("NORMAL",		normal),
+/* setting function keys on commandline: */
+	OC ("K1",		EKEY_k1),
+	OC ("K2",		EKEY_k2),
+	OC ("K3",		EKEY_k3),
+	OC ("K4",		EKEY_k4),
+	OC ("K5",		EKEY_k5),
+	OC ("K6",		EKEY_k6),
+	OC ("K7",		EKEY_k7),
+	OC ("K8",		EKEY_k8),
+	OC ("K9",		EKEY_k9),
+	OC ("K10",		EKEY_k0),
+	CS ("EXECUTES",		executes),
 /* the editors and system hooks: */
 	CO ("U-SEC",		u_sec),	/* i -tho */
 	SC ("BLOCK-FILE",	BLKF),

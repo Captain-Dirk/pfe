@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -37,14 +37,33 @@ extern int xmax, ymax;
 
 enum ekey_codes
 {
-	EKEY_k1 = 0x101,
-		 EKEY_k2, EKEY_k3, EKEY_k4, EKEY_k5,
-	EKEY_k6, EKEY_k7, EKEY_k8, EKEY_k9, EKEY_k0,
+	EKEY_k1 = 0x101,	/* function keys F1 through F10 */
+	EKEY_k2,
+	EKEY_k3,
+	EKEY_k4,
+	EKEY_k5,
+	EKEY_k6,
+	EKEY_k7,
+	EKEY_k8,
+	EKEY_k9,
+	EKEY_k0,
 
-	EKEY_kl, EKEY_kr, EKEY_ku, EKEY_kd,
-	EKEY_kh, EKEY_kH, EKEY_kN, EKEY_kP,
-	EKEY_kb, EKEY_kD, EKEY_kM, EKEY_kI,
-	EKEY_kA, EKEY_kE, EKEY_kL, EKEY_kC
+	EKEY_kl,		/* arrow key left */
+	EKEY_kr,		/* arrow key right */
+	EKEY_ku,		/* arrow key up */
+	EKEY_kd,		/* arrow key down */
+	EKEY_kh,		/* home key */
+	EKEY_kH,		/* home down key */
+	EKEY_kN,		/* next page key */
+	EKEY_kP,		/* previous page key */
+	EKEY_kb,		/* backspace key */
+	EKEY_kD,		/* delete character key */
+	EKEY_kM,		/* exit insert mode key */
+	EKEY_kI,		/* insert character key */
+	EKEY_kA,		/* insert line key */
+	EKEY_kE,		/* clear to end of line key */
+	EKEY_kL,		/* delete line key */
+	EKEY_kC			/* clear screen key */
 };
 
 int set_interrupt_key (char ch);

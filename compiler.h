@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -33,8 +33,65 @@
 #ifndef __COMPILER_H
 #define __COMPILER_H
 
+typedef struct Decomp	Decomp;	/* informations for the decompiler */
+typedef struct Semant	Semant;	/* pointer set for state smart words */
+typedef struct Seman2	Seman2;	/* dito for even smarter words like TO */
+
+#define SEMANT_MAGIC	0xAAB9C8D7
+
+enum				/* encodings for what information */
+{				/* follows the compiled word inline */
+	SKIPS_NOTHING,
+	SKIPS_OFFSET,
+	SKIPS_CELL,
+	SKIPS_DCELL,
+	SKIPS_FLOAT,
+	SKIPS_STRING
+};
+
+struct Decomp			/* informations for the decompiler */
+{
+	signed	skips:4, space:4,
+		cr_bef:4, ind_bef:4,
+		cr_aft:4, ind_aft:4;
+};
+
+struct Semant			/* for words with different compilation */
+{				/* and execution semantics: */
+	long	magic;		/* mark begin of structure */
+	Decomp	decomp;		/* decompiler aid */
+	char *	name;		/* compiled by */
+	pcode	comp;		/* compilation/interpretation semantics */
+	pcode	exec [1];	/* execution semantics */
+};
+
+struct Seman2			/* for words with different compilation */
+{				/* and two different execution semantics: */
+	long	magic;		/* mark begin of structure */
+	Decomp	decomp;		/* decompiler aid */
+	char *	name;		/* compiled by */
+	pcode	comp;		/* compilation/interpretation semantics */
+	pcode	exec [2];	/* two different execution semantics */
+};				/* for cases like TO (value/local variable) */
+
+#define COMPILES(C,E,S,STYLE)\
+	Semant C##_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL,\
+				 C##_, { E##_ } }
+#define COMPILES2(C,E1,E2,S,STYLE)\
+	Seman2 C##_semantics = { SEMANT_MAGIC, {S, STYLE}, NULL, \
+				 C##_, { E1##_, E2##_} }
+
+void compile1 (void);		/* compile execution semantics */
+void compile2 (void);		/* at system runtime */
+
+/* compile execution semantics from within C-code: */
+#define COMPILE1(X)		COMMA (&X##_semantics.exec [0])
+#define COMPILE2(X)		COMMA (&X##_semantics.exec [1])
+
+Semant *to_semant (CFA cfa);
+void decompile (CFA *ip);
+
 code (noop);
-void compile (void);		/* compiles execution semantics */
 code (ahead);
 
 code (backward_mark);		/* FORTH-83 style system extension words */
@@ -46,35 +103,21 @@ code (bracket_compile);
 code (smudge);
 code (unsmudge);
 
-code (if_execution);
-code (else_execution);
-code (do_execution);
-code (question_do_execution);
-code (of_execution);
-
-code (postpone_execution);
+/* Local variables: */
 
 code (literal_execution);
-code (d_literal_execution);
+code (two_literal_execution);
 code (f_literal_execution);
 
-code (s_quote_execution);
-code (c_quote_execution);
-code (dot_quote_execution);
-code (abort_quote_execution);
-code (system_quote_execution);
+code (locals_bar_execution);
+code (locals_exit_execution);
+code (local_execution);
+code (to_local_execution);
 
-code (local_exit);
+int find_local (char *nm, int l);
+int compile_local (char *name, int len);
 
-extern pcode
-	literal_execution_cfa,
-	two_literal_execution_cfa,
-	f_literal_execution_cfa,
-	local_execution_cfa,
-	local_paren_execution_cfa,
-	to_local_cfa,
-	local_exit_cfa,
-	noop_cfa;
+/* Runtimes to identify words by them: */
 
 void create_runtime (void);
 void constant_runtime (void);
@@ -88,5 +131,12 @@ void only_runtime (void);
 void vocabulary_runtime (void);
 void does_defined_runtime (void);
 void marker_runtime (void);
+
+extern Semant literal_semantics;
+extern Semant two_literal_semantics;
+extern Seman2 f_literal_semantics;
+extern Seman2 semicolon_semantics;
+
+CFA *show_compiled_word (CFA *ip);
 
 #endif

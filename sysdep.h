@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -26,18 +26,25 @@
  */
 /*
  * sysdep.h ---	missing declarations in your system
- *
  *		This file is included from every source module
  *		in the very first place.
- *		Insert any missing declarations HERE!
+ *
+ *		Organization of this file greatly improved by Marko Teiste.
  *
  * (duz 26Jul93)
  */
+
+#define _POSIX_C_SOURCE	1
+#define _INCLUDE_POSIX_SOURCE
+
+#include <limits.h>
 
 /*
  * Explanations of some constants that MUST be given here for any system:
  *
  * BIG_ENDIAN		0 -> low byte first (i86), 1 -> like M68k
+ * CELL_TYPE		integer type assignment compatible to a pointer
+ * HALF_CELL_TYPE	integer type using half as much bits as CELL_TYPE
  *
  * CELL_ALIGN		neccessary alignment for a Cell
  * DFLOAT_ALIGN		neccessary alignment for a C double
@@ -72,13 +79,13 @@
 #ifndef __SYSDEP_H
 #define __SYSDEP_H
 
-#define _POSIX_C_SOURCE	1
-
 /* ========================================================================= */
 #if defined (LINUX)
 /* ========================================================================= */
 
 #define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	4
@@ -95,6 +102,8 @@
 /* ========================================================================= */
 
 #define BIG_ENDIAN	1
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	4
@@ -112,21 +121,56 @@
 extern int errno;
 
 /* ========================================================================= */
+#elif defined (AIX12)		/* duz, cloned from Marko's SYSVR2 port	     */
+/* ========================================================================= */
+
+#define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
+
+#define LACKS_TERMCAP
+#define LACKS_ATEXIT
+#define LACKS_RENAME
+#define LACKS_AH_TRIG
+#define LACKS_MEMMOVE
+#define LACKS_STRERROR
+
+#define remove unlink
+
+#include <sys/types.h>
+typedef unsigned long fpos_t;
+
+/* ========================================================================= */
 #elif defined (HPUX)
 /* ========================================================================= */
 
 #define BIG_ENDIAN	1
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	8
 #define SFLOAT_ALIGN	4
 
-#define SIGS_TO_IGNORE	SIGTRAP, SIGTSTP, SIGCHLD, SIGTTIN, SIGTTOU
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, \
-			SIGSYS, SIGALRM, SIGUSR1, SIGUSR2
-#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, SIGTERM
+#define SIGS_TO_IGNORE	_SIGTRAP, _SIGTSTP, _SIGCHLD, _SIGTTIN, _SIGTTOU
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, _SIGBUS, SIGSEGV, \
+			_SIGSYS, _SIGALRM, _SIGUSR1, _SIGUSR2
+#define SIGS_TO_QUIT	_SIGHUP, _SIGQUIT, SIGABRT, _SIGPIPE, SIGTERM
 
-#define _HPUX_SOURCE
+#define _INCLUDE_XOPEN_SOURCE
+#define _INCLUDE_POSIX_SOURCE
+#define _INCLUDE_HPUX_SOURCE
+
 #define LACKS_TERMCAP
 #define LACKS_AH_TRIG
 #define LACKS_USLEEP
@@ -136,6 +180,8 @@ extern int errno;
 /* ========================================================================= */
 
 #define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	4
@@ -165,6 +211,8 @@ typedef unsigned long fpos_t;
 /* ========================================================================= */
 
 #define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	4
@@ -175,6 +223,7 @@ typedef unsigned long fpos_t;
 			SIGSYS
 #define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
 			SIGPWR
+
 /*
  *  Note that some versions have faulty /usr/include/string.h
  *  If you get message "parse error before ';'" on line that has strerror
@@ -196,10 +245,12 @@ typedef unsigned long fpos_t;
 #define LACKS_MEMMOVE
 
 /* ========================================================================= */
-#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu      */
+#elif defined (IRIX)		/* provided by: spc@pineal.math.fau.edu	     */
 /* ========================================================================= */
 
 #define BIG_ENDIAN	1
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
 
 #define CELL_ALIGN	4
 #define DFLOAT_ALIGN	4
@@ -218,23 +269,24 @@ typedef unsigned long fpos_t;
 /* ========================================================================= */
 
 #ifdef LACKS_MEMMOVE
-extern void memmove(char *, char *, const unsigned);
+void memmove (char *, const char *, const unsigned);
 #endif
 
 #ifdef LACKS_AH_TRIG
-extern double acosh (double n);
-extern double asinh (double n);
-extern double atanh (double n);
+double acosh (double n);
+double asinh (double n);
+double atanh (double n);
 #endif
 
 #ifdef LACKS_ATEXIT
-extern void atexit(void (*ex_func)(void));
-extern void trick_exit(int);
+typedef (*atexit_fp) (void);
+void atexit (atexit_fp ex_func);
+void trick_exit (int);
 #define exit trick_exit
 #endif
 
 #ifdef LACKS_RENAME
-extern int rename (const char *, const char *);
+int rename (const char *, const char *);
 #endif
 
 #ifdef LACKS_STRERROR

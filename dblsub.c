@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -29,7 +29,6 @@
  * (duz 16Jul93)
  */
 
-#include <limits.h>
 #include "sysdep.h"
 
 #include "const.h"
@@ -64,9 +63,9 @@ madd (dCell *a, Cell b)		/* add b to a */
 {
 	uCell c = 0;		/* carry */
 
-	D3 (*a) = c += D3 (*a) + W1 (b); c >>= WORDBITS;
-	D2 (*a) = c += D2 (*a) + W0 (b); c >>= WORDBITS;
-	D1 (*a) = c += D1 (*a);		 c >>= WORDBITS;
+	D3 (*a) = c += D3 (*a) + W1 (b); c >>= HALFCELL;
+	D2 (*a) = c += D2 (*a) + W0 (b); c >>= HALFCELL;
+	D1 (*a) = c += D1 (*a);		 c >>= HALFCELL;
 	D0 (*a) = c += D0 (*a);
 }
 
@@ -75,9 +74,9 @@ dadd (dCell *a, dCell *b)	/* add b to a */
 {
 	uCell c;		/* carry */
 
-	D3 (*a) = c  = D3 (*a) + D3 (*b); c >>= WORDBITS;
-	D2 (*a) = c += D2 (*a) + D2 (*b); c >>= WORDBITS;
-	D1 (*a) = c += D1 (*a) + D1 (*b); c >>= WORDBITS;
+	D3 (*a) = c  = D3 (*a) + D3 (*b); c >>= HALFCELL;
+	D2 (*a) = c += D2 (*a) + D2 (*b); c >>= HALFCELL;
+	D1 (*a) = c += D1 (*a) + D1 (*b); c >>= HALFCELL;
 	D0 (*a) = c +  D0 (*a) + D0 (*b);
 }
 
@@ -86,9 +85,9 @@ dsub (dCell *a, dCell *b)	/* subtract b from a */
 {
 	Cell c;
 
-	D3 (*a) = c  = D3 (*a) - D3 (*b); c >>= WORDBITS;
-	D2 (*a) = c += D2 (*a) - D2 (*b); c >>= WORDBITS;
-	D1 (*a) = c += D1 (*a) - D1 (*b); c >>= WORDBITS;
+	D3 (*a) = c  = D3 (*a) - D3 (*b); c >>= HALFCELL;
+	D2 (*a) = c += D2 (*a) - D2 (*b); c >>= HALFCELL;
+	D1 (*a) = c += D1 (*a) - D1 (*b); c >>= HALFCELL;
 	D0 (*a) = c +  D0 (*a) - D0 (*b);
 }
 
@@ -97,9 +96,9 @@ dnegate (dCell *a)		/* negate a */
 {
 	Cell c;
 
-	D3 (*a) = c = -D3 (*a); c >>= WORDBITS;
-	D2 (*a) = c -= D2 (*a); c >>= WORDBITS;
-	D1 (*a) = c -= D1 (*a); c >>= WORDBITS;
+	D3 (*a) = c = -D3 (*a); c >>= HALFCELL;
+	D2 (*a) = c -= D2 (*a); c >>= HALFCELL;
+	D1 (*a) = c -= D1 (*a); c >>= HALFCELL;
 	D0 (*a) = c -  D0 (*a);
 }
 
@@ -134,14 +133,14 @@ ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 			uCell q = W1 (a) * W0 (b);
 			res.hi  = W0 (a) * W0 (b);
 			D2 (res) = c = D2 (res) + W1 (p) + W1 (q);
-			c >>= WORDBITS;
+			c >>= HALFCELL;
 			D1 (res) = c += D1 (res) + W0 (p) + W0 (q);
-			D0 (res) += c >> WORDBITS;
+			D0 (res) += c >> HALFCELL;
 		}
 		else
 		{
 			D2 (res) = c = D2 (res) + W1 (p);
-			D1 (res) = W0 (p) + (c >> WORDBITS);
+			D1 (res) = W0 (p) + (c >> HALFCELL);
 			D0 (res) = 0;
 		}
 	}
@@ -150,7 +149,7 @@ ummul (uCell a, uCell b)	/* unsigned multiply, mixed precision */
 		{
 			uCell p = W1 (a) * W0 (b);
 			D2 (res) = c = D2 (res) + W1 (p);
-			D1 (res) = W0 (p) + (c >> WORDBITS);
+			D1 (res) = W0 (p) + (c >> HALFCELL);
 			D0 (res) = 0;
 		}
 		else
@@ -173,10 +172,10 @@ mmul (Cell a, Cell b)		/* signed multiply, mixed precision */
 
 static void
 shift_subtract (udCell *u, uCell v)
-/* Divide unsigned 64 by 32 bits using shifts and subtracts.
+/* Divide unsigned double by single precision using shifts and subtracts.
    Return quotient in u->lo, remainder in u->hi. */
 {
-	int i = 32, c = 0;
+	int i = CELLBITS, c = 0;
 	uCell q = 0, h = u->hi, l = u->lo;
 
 	for (;;)

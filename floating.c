@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -34,7 +34,6 @@
 #include <stdlib.h>
 #include <math.h>
 #include <float.h>
-#include <limits.h>
 
 #include "forth.h"
 #include "support.h"
@@ -170,13 +169,14 @@ code (f_literal)
 	{
 		#if DFLOAT_ALIGN > CELL_ALIGN
 		if (DFALIGNED (sys.dp))
-			COMPILE (noop);
+			compile2 ();
 		#endif
-		compile ();
+		compile1 ();
 		FCOMMA (*fp++);
 	}
 }
-COMPILES (f_literal, f_literal_execution);
+COMPILES2 (f_literal, f_literal_execution, noop,
+	   SKIPS_FLOAT, DEFAULT_STYLE);
 
 Code (floor)
 {

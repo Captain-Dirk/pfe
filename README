@@ -1,4 +1,4 @@
-This is the file README and belongs to version 0.8.0 of August 10th, 1993
+This is the file README and belongs to version 0.8.5 of August 31th, 1993
 of the portable Forth-environment.
 -------------------------------------------------------------------------
 
@@ -6,16 +6,22 @@ What is it?
 ===========
 
 This package contains all neccessary ANSI-C source files to build
-a running Forth-environment on most UNIX machines. It's tested with
+a running Forth-environment on most UNIX machines. It's tested by
+myself with
 
 	- IBM-PC compatible running Linux (development platform)
 	- IBM RS6000 running AIX 3.x
-	- HP 9000 series 700 running HP-UX
+	- HP 9000/730 running HP-UX of 1992 (don't know exact version)
 
-I took however any effort to keep it easily portable to any computer
+Others reported to me that it runs on these systems too:
+
+	- UNIX System V release 2 on an Intel 386 based system
+	- XENIX 386
+	- SGI with IRIX
+
+I took any effort to keep it easily portable to any computer
 capable of true ANSI-C and having a straight 32-Bit architecture.
-This especially means that it probably will never run under MS-DOS,
-but OS/2 and Windows or Ataris and Amigas should be within reach.
+It might even run on 16 and 64 Bit systems, but I didn't try yet.
 
 The Forth-system is modeled with the coming ANS for Forth in mind.
 I implemented every word of every word set mentioned in the dpANS-5

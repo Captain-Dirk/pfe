@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * efmacros.h ---	some handy definitions I'm tired to repeat everytime
+ * macros.h ---	macro definitions for the portable forth environment
  * (duz 09May93)
  */
 
@@ -44,6 +44,8 @@
 #define COPY(X,Y)	(memcpy (&(X), &(Y), sizeof (X)))
 /* allocate N items of arbitrary type and assign the pointer to them to P */
 #define NEW(P,N)	((P) = malloc (sizeof *(P) * (N)))
+/* move from exec[] do beginning of structure: */
+#define OFFSET_OF(T,C)	((char *)&(((T *)0)->C) - (char *)0)
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
 
@@ -58,6 +60,7 @@
 
 #define BITSOF(X)	((int)(sizeof (X) * CHAR_BIT))
 #define CELLBITS	BITSOF (Cell)
+#define HALFCELL	(BITSOF (Cell) >> 1)
 #define WORDBITS	BITSOF (Word)
 #define HIGHBIT(X)	((X) >> (BITSOF (X) - 1))
 
@@ -74,10 +77,7 @@
 #define	COMMA(X)	(*(Cell *)sys.dp = (Cell)(X), INC (sys.dp, Cell))
 #define FCOMMA(F)	(*(double *)sys.dp = (F), INC (sys.dp, double))
 
-#define	PROVIDE_CFA(X)	code (X); pcode X##_cfa = X##_
-#define COMPILE(X)	COMMA (&X##_cfa)
-
-#define EXECUTE(X)	(w = (CFA)(X),(**w++) ())
+#define EXECUTE(X)	(w = (CFA)(X), (**w++) ())
 
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 #define IN		(sys.in)
@@ -85,7 +85,14 @@
 #define SRCF		((File *)SRC)
 #define BLKF		(IN.blkf)
 
-/* Given a Cell or dCell these macros access the 16 bit components: */
+#define UDDOTR(UD,W,BUF)\
+	outs (str_ud_dot_r (UD, &(BUF) [sizeof (BUF)], W, sys.base))
+#define DDOTR(D,W,BUF)\
+	outs (str_d_dot_r (D, &(BUF) [sizeof (BUF)], W, sys.base))
+#define DOT(N,BUF)\
+	outs (str_dot (N,  &(BUF) [sizeof (BUF)], sys.base))
+
+/* Given a Cell or dCell these macros access the half cell components of it: */
 
 #define	W0(X)		(((Cmap *)&(X))->hi)
 #define	W1(X)		(((Cmap *)&(X))->lo)

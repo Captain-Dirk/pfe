@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -25,7 +25,7 @@
  * Thank You.
  */
 /*
- * efpreload.h ---	types, codes and macros for initial symbol table load
+ * preload.h ---	types, codes and macros for initial symbol table load
  * (duz 09Jul93)
  */
 
@@ -33,37 +33,30 @@
 #include "sysdep.h"
 #endif
 
-struct comp_exec_pair		/* immediate definitions with separate */
-{				/* compilation and execution semantics */
-	pcode exec;		/* what to do when executing */
-	pcode comp;		/* what to do when compiling */
-};
-
 struct word			/* describe a word for registration */
 {				/* in the dictionary */
-	char *name;		/* name of word */
-	void *ptr;		/* code it executes or something */
-};
+	char *	name;		/* name of word */
+	pcode	ptr;		/* code it executes or something */
+};				/* according to spc@pineal.math.fau.edu: */
+				/* 'void *' doesn't work here on SGI */
 
 struct words			/* describes the set of words */
-{				/* a module registers to the dictionary */
+{				/* a module loads into the dictionary */
 	int n;
 	struct word *w;
 	char *name;
 };
 
-#define COMPILES(C,E)\
-	struct comp_exec_pair C##_pair = { E##_, C##_ }
 #define LISTWORDS(SET)\
 	struct word SET##_word []
 #define COUNTWORDS(SET,NAME)\
 	struct words SET##_words = { DIM (SET##_word), SET##_word, NAME }
 
-enum				/* codes encoding the kind of definition */
+enum				/* encoding the kind of definition */
 {				/* i.e. which runtime to fill into the cfa: */
 	CO_def = 0100,		/*  code definition */
 	CI_def,			/*  immediate code definition */
-	CS_def,			/*  immediate with execution semantics */
+	CS_def,			/*  immediate state smart words */
 	SV_def,			/*  system variable */
 	SC_def,			/*  system constant */
 	OC_def,			/*  ordinary constant */
@@ -71,10 +64,10 @@ enum				/* codes encoding the kind of definition */
 };
 
 /* macros to build the entries in the wordlists: */
-#define	CO(NM,PCODE)		{ "\100"NM, (void *)PCODE##_ }
-#define	CI(NM,PCODE)		{ "\101"NM, (void *)PCODE##_ }
-#define CS(NM,PAIR)		{ "\102"NM, (void *)&PAIR##_pair }
-#define	SV(NM,VAR)		{ "\103"NM, (void *)&(VAR) }
-#define	SC(NM,VAR)		{ "\104"NM, (void *)&(VAR) }
-#define	OC(NM,VAL)		{ "\105"NM, (void *)(VAL) }
-#define	VO(NM,RUNTM)		{ "\106"NM, (void *)(RUNTM) }
+#define	CO(NM,PCODE)		{ "\100"NM, PCODE##_ }
+#define	CI(NM,PCODE)		{ "\101"NM, PCODE##_ }
+#define CS(NM,SEM)		{ "\102"NM, (pcode)&SEM##_semantics }
+#define	SV(NM,VAR)		{ "\103"NM, (pcode)&(VAR) }
+#define	SC(NM,VAR)		{ "\104"NM, (pcode)&(VAR) }
+#define	OC(NM,VAL)		{ "\105"NM, (pcode)(VAL) }
+#define	VO(NM,RUNTM)		{ "\106"NM, (pcode)(RUNTM) }

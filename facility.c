@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -78,11 +78,22 @@ Code (emit_question)
 
 Code (ms)
 {
-#ifdef LACKS_USLEEP			/* ib -tho */
+#  ifdef LACKS_USLEEP			/* ib -tho */
 	sleep ((*sp++ + 999) / 1000);
-#else
+#  elif defined (IRIX)
+     /********************************************************************
+     * SGI's have sginap(), which will pause for a given amount of
+     * clock ticks (there are a number of them per second).  So, we
+     * have to convert milliseconds to seconds, then divide by CLK_TCK.
+     * That'll have to do for now 8-)
+     * 
+     * This code brought to you by spc@pineal.math.fau.edu
+     *********************************************************************/
+
+     sginap((*sp++ * 1000) / CLK_TCK);
+#  else
 	usleep (*sp++ * 1000);
-#endif
+#  endif
 }
 
 Code (time_and_date)

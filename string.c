@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -128,11 +128,13 @@ Code (search)
 
 Code (sliteral)
 {
-	compile ();
+	compile1 ();
 	alloc_string ((char *)sp [1], sp [0]);
 	sp += 2;
 }
-COMPILES (sliteral, s_quote_execution);
+code (s_quote_execution);
+COMPILES (sliteral, s_quote_execution,
+	  SKIPS_STRING, DEFAULT_STYLE);
 
 
 LISTWORDS (string) =

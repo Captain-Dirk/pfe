@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -74,7 +74,7 @@ replace_string (struct lined *l, char *s)
 	if (i < L)
 	{
 		for (; i < L; i++)
-			cputc_printable (' ');
+			cputc (' ');
 		left (i - C);
 	}
 	L = C;
@@ -196,9 +196,19 @@ lined (struct lined *l, char *dflt)
 			if (l->caps)
 				c = caps_key (c);
 		default:
-			if (c >= 0x100)	/* unsupported function key */
+			if (c >= 0x100)	/* other function key */
 			{
-				bell ();
+				if (!l->executes || c < EKEY_k1 || EKEY_k0 < c)
+				{
+					bell ();
+					break;
+				}
+				right (L - C);
+				cputs ("\\\n");
+				l->executes [c - EKEY_k1] (c - EKEY_k1);
+				for (i = 0; i < L; i++)
+					cputc_printable (P [i]);
+				left (L - C);
 				break;
 			}
 			if (dflt)
@@ -206,10 +216,11 @@ lined (struct lined *l, char *dflt)
 			insertc (l, c);
 			break;
 		case '\t':
+#if !NO_COMPLETION
 			if (l->complete)
 			{
 				char cpl [0x100];
-
+				
 				store_asciiz (P, C, cpl, sizeof cpl);
 				c = l->complete (cpl, cpl);
 				if (c == 0)
@@ -225,10 +236,14 @@ lined (struct lined *l, char *dflt)
 					bell ();
 			}
 			else
+#endif
 			{
-				if (C < L)
-					do ++C, goright ();
-					while (C < L && C % 8 != 0);
+				do
+					if (C < L && l->overtype)
+						++C, goright ();
+					else
+						insertc (l, ' ');
+				while (C % 8 != 0);
 			}
 			break;
 		case 'D'-'@':

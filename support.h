@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.4 of 24-Aug-93
+ * This file is version 0.8.5a of 01-Sep-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.z
@@ -68,21 +68,34 @@ char *search (char *p1, int u1, char *p2, int u2);
 
 udiv_t udiv (uCell num, uCell denom);
 fdiv_t fdiv (Cell num, Cell denom);
+uCell u_d_div (udCell *ud, uCell denom);
+void u_d_mul (udCell *ud, uCell w, uCell c);
 
+int dig2num (Byte c, uCell *n);
 char num2dig (uCell n);
 void hold (char c);
-int dig2num (Byte c, uCell *n);
 char *to_number (char *p, uCell *n, udCell *d);
+int number_question (char *p, uCell n, dCell *d);
 Flag to_float (char *p, Cell n, double *f);
+
+char *str_ud_dot_r (udCell ud, char *p, int w, int base);
+char *str_d_dot_r (dCell d, char *p, int w, int base);
+char *str_dot (Cell n, char *p, int base);
 
 code (less_number_sign);
 code (number_sign_s);
 code (number_sign_greater);
 
 code (s_to_d);			/* in core.c */
-code (d_dot);			/* in double.c */
 code (d_dot_r);			/* in double.c */
-code (dot);
+code (d_dot);			/* in double.c */
+code (dot_r);			/* in core.c */
+code (dot);			/* in core.c */
+
+void d_dot_r (dCell d, int w);
+void d_dot (dCell d);
+void dot_r (Cell n, int w);
+void dot (Cell n);
 
 /* i/o on standard input/output ============================================ */
 
@@ -151,9 +164,6 @@ char *word (char del);
 
 /* dictionary and words lists ============================================== */
 
-void new_local (char *name, int len);
-int find_local (char *name, int len);
-
 Wordl *word_list (void);
 void forget (void *above);
 
@@ -195,6 +205,7 @@ void dictionary_preload (void);
 
 /* inner and outer interpreter ============================================= */
 
+void run_forth (CFA xt);
 code (interpret);
 void load (uCell blk);
 void include_file (File *f);
