@@ -1,4 +1,4 @@
-$Id: TUNING,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $ -*- indented-text -*-
+$Id: TUNING,v 1.2 1998/03/21 10:59:43 duz Exp $ -*- indented-text -*-
 
 
 TUNING THE PORTABLE FORTH ENVIRONMENT
@@ -23,7 +23,9 @@ slightly worse.
 You'll have to try it, what is better on your machine. To enable the
 feature, add the following compiler option in Makefile:
 
-	 -DUNROLL_NEXT
+	 -DUNROLL_NEXT=n
+
+with 1 <= n < 16.
 
 
 2) Using global register variables
