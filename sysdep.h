@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -129,6 +129,7 @@ extern int errno;
 #define _HPUX_SOURCE
 #define LACKS_TERMCAP
 #define LACKS_AH_TRIG
+#define LACKS_USLEEP
 
 /* ========================================================================= */
 #elif defined (SYSVR2)		/* provided by: mte@cirion.fi, Marko Teiste  */

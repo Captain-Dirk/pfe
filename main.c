@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -125,6 +125,8 @@ allocate (void *p, uCell size)
 	ZERO (accept_lined);
 	accept_lined.history = membot.history;
 	accept_lined.history_max = memsiz.history;
+	accept_lined.complete = complete_dictionary;
+	accept_lined.caps = 1;
 }
 
 static void
@@ -241,6 +243,8 @@ main (int argc, char *argv [])
 			break;
 		case 'f':
 			option.max_files = atoi (++t);
+			if (option.max_files < 4)
+				option.max_files = 4;
 			break;
 		default:
 		case 'h':

@@ -119,11 +119,20 @@ a)
 
 0.8.2 -- 0.8.3
 
-	- `MS' utilizes usleep() if possible.
+	- `MS' utilizes usleep() if available.
 	- `U-SEC' returns an unsigned quantity representing
-		the system time in microseconds
+		the system time in microseconds.
+	- Added file `library.4' open for your source code enhancements.
+
+0.8.3 -- 0.8.4
+
 	- C@ no more sign-extends the byte.
-	- added file `library.4' open for your source code enhancements!
+	- Fixed `CONVERT'.
+	- Fixed error condition after incomplete `READ-FILE'/`WRITE-FILE'.
+	- Commandline does completion of a word on tab-key.
+	- `RANDOM' and `SRAND' provide pseudo random numbers.
+	- Improved `SEE' a little -- yet still not satisfying.
+	- Moved compiler internals related declarations to file `compiler.h'.
 
 
 If I haven't fixed the bug you've seen, please drop a line to
@@ -137,9 +146,8 @@ Known Problems
 There are some things that need to be changed more or less urgently
 but I haven't had the time yet:
 
-- `SEE' is quite a joke
-- 
-
+	- `SEE' needs to be reworked.
+	- avoid casts of function pointers to arbitrary pointers,
+		some compilers refuse that.
 
 Thanks for your patience. -- Dirk Zoller
-

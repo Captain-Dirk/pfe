@@ -24,8 +24,8 @@ NAME =		pfe
 
 ifdef LINUX
   SYSTEM =	LINUX
-  CC =		gcc -pipe
-  OPTIMIZE =	-O2 -fomit-frame-pointer
+  CC =		gcc -pipe -m486
+  OPTIMIZE =	-O6 -fomit-frame-pointer
   DEBUG =	-g -O
   STRICT =	-ansi -pedantic -Wall
   STRIPPED =	-s
@@ -90,10 +90,8 @@ OBJECTS =	core.o block.o double.o exception.o facility.o file.o \
 		forth-83.o misc.o dblsub.o support.o 4ed.o lined.o main.o \
 		term.o syserr.o sysdep.o
 
-HEADERS =	forth.h const.h types.h macros.h preload.h \
-		support.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
-
-SUBDIR =	$(NAME)-$(VERSION)
+HEADERS =	forth.h const.h types.h macros.h preload.h support.h \
+		compiler.h dblsub.h syserr.h term.h lined.h sysdep.h termcap.h
 
 $(NAME):	$(OBJECTS)
 		$(CC) $(LDFLAGS) -o $(NAME) $(OBJECTS) $(LIBS)

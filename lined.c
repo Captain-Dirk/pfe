@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -38,6 +38,14 @@
 #include "term.h"
 #include "lined.h"
 
+void
+store_asciiz (char *src, int n, char *dst, int max)
+{
+	if (n >= max)
+		n = max - 1;
+	memcpy (dst, src, n);
+	dst [n] = '\0';
+}
 
 static void left (int dist)	{ while (--dist >= 0) goleft (); }
 static void right (int dist)	{ while (--dist >= 0) goright (); }
@@ -145,6 +153,27 @@ fwd_history (struct lined *l)
 	return 1;
 }
 
+static void
+insertc (struct lined *l, char c)
+{
+	int i;
+
+	if (l->overtype)
+	{
+		if (C == L)
+			L++;
+	}
+	else
+		for (i = L++; i > C; i--)
+			P [i] = P [i - 1];
+	cputc_printable (P [C++] = c);
+	if (l->overtype)
+		return;
+	for (i = C; i < L; i++)
+		cputc_printable (P [i]);
+	left (L - C);
+}
+
 int
 lined (struct lined *l, char *dflt)
 {
@@ -174,25 +203,33 @@ lined (struct lined *l, char *dflt)
 			}
 			if (dflt)
 				replace_string (l, "");
-			if (l->overtype)
-			{
-				if (C == L)
-					L++;
-			}
-			else
-				for (i = L++; i > C; i--)
-					P [i] = P [i - 1];
-			cputc_printable (P [C++] = c);
-			if (l->overtype)
-				break;
-			for (i = C; i < L; i++)
-				cputc_printable (P [i]);
-			left (L - C);
+			insertc (l, c);
 			break;
 		case '\t':
-			if (C < L)
-				do ++C, goright ();
-			while (C < L && C % 8 != 0);
+			if (l->complete)
+			{
+				char cpl [0x100];
+
+				store_asciiz (P, C, cpl, sizeof cpl);
+				c = l->complete (cpl, cpl);
+				if (c == 0)
+				{
+					bell ();
+					continue;
+				}
+				for (i = C; i < strlen (cpl); i++)
+					insertc (l, cpl [i]);
+				if (c == 1)
+					insertc (l, ' ');
+				else
+					bell ();
+			}
+			else
+			{
+				if (C < L)
+					do ++C, goright ();
+					while (C < L && C % 8 != 0);
+			}
 			break;
 		case 'D'-'@':
 		case EKEY_kr:

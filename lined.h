@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -42,13 +42,16 @@ struct lined
 	int	max_length;	/* maximum chars to input */
 	char	*history;	/* where the history is kept */
 	int	history_max;	/* size of history area */
+	int	(*complete) (	/* called on tab key for completion */
+		   char *in,	/* string typed so far */
+		   char *out);	/* possible completion */
 	int	length;		/* output: how many chars actually typed */
-	char	overtype, caps, hidden;
+	char	overtype, caps, hidden;	/* flags */
 	/* these are for internal use only */
-	int	cursor,
-		history_length,
-		history_read,
-		history_write;
+	int	cursor,		/* position in the string */
+		history_length,	/* how much history is available */
+		history_read,	/* when using arrow up and down: */
+		history_write;	/* where you are in that mass of strings. */
 };
 
 int lined (struct lined *l, char *dflt);

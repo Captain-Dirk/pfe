@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -74,12 +74,14 @@ static struct lined
 search_lined =
 {
 	search_str,	sizeof search_str,
-	search_history,	sizeof search_history
+	search_history,	sizeof search_history,
+	complete_dictionary
 },
 replace_lined =
 {
 	replace_str,	sizeof replace_str,
-	replace_history, sizeof replace_history
+	replace_history, sizeof replace_history,
+	complete_dictionary
 };
 
 #define setcursor(R,C)	gotoxy ((C) + 16, (R))

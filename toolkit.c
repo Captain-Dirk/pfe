@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -36,6 +36,7 @@
 #include "syserr.h"
 #include "term.h"
 #include "support.h"
+#include "compiler.h"
 
 
 Code (dot_s)
@@ -109,11 +110,6 @@ Code (dump)
 	space_();
 }
 
-code (do_execution);
-code (question_do_execution);
-code (of_execution);
-
-
 Code (see)			/* a quick hack that doesn't work well */
 {
 	char *nfa;
@@ -123,23 +119,21 @@ Code (see)			/* a quick hack that doesn't work well */
 	if (*xt != colon_runtime)
 		throw (THROW_ARG_TYPE);
 	start_question_cr_();
-	for (ip = (CFA *)TO_BODY (xt); !question_cr (); ip++)
+	for (ip = (CFA *)TO_BODY (xt); !question_cr (); )
 	{
+		outf ("%08lX: ", (long)ip);
 		xt = *ip;
 		if (*xt == literal_execution_)
 		{
+			outf ("%d ", *(Cell *)++ip);
 			ip++;
-			outf ("%d ", *(Cell *)ip);
 			continue;
 		}
 		if (*xt == f_literal_execution_)
 		{
-			ip++;
-			while (!DFALIGNED (ip))
-				ip++;
+			while (!DFALIGNED (++ip));
 			outf ("%g ", *(double *)ip);
-			ip = (CFA *)((char *)ip
-				     + sizeof (double) - sizeof (Cell));
+			ip = (CFA *)((char *)ip + sizeof (double));
 			continue;
 		}
 		nfa = to_name (xt);
@@ -152,7 +146,21 @@ Code (see)			/* a quick hack that doesn't work well */
 		{
 			ip++;
 			outf ("%08X ", (char *)ip + *(Cell *)ip);
+			ip++;
+			continue;
 		}
+		if (	*xt == s_quote_execution_
+		    ||	*xt == c_quote_execution_
+		    ||	*xt == dot_quote_execution_
+		    ||	*xt == abort_quote_execution_
+		    ||	*xt == system_quote_execution_)
+		{
+			Byte *s = (Byte *)++ip;
+			ADD (ip, aligned (*s + 1));
+			outf ("%*.*s\"", *s, *s, s + 1);
+			continue;
+		}
+		ip++;
 	}
 }
 
@@ -242,6 +250,7 @@ Code (cs_roll)
 Code (forget)
 {
 	CFA xt;
+	unsmudge_();
 	forget (tick (&xt));
 }
 

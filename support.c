@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -40,12 +40,14 @@
 #include <setjmp.h>
 #include <limits.h>
 
+#include <signal.h>
 #include <unistd.h>
 
 #include "term.h"
 #include "lined.h"
 #include "forth.h"
 #include "support.h"
+#include "compiler.h"
 #include "dblsub.h"
 
 
@@ -453,15 +455,6 @@ question_cr (void)
 /* files								     */
 /*****************************************************************************/
 
-void
-store_asciiz (char *src, int n, char *dst, int max)
-{
-	if (n >= max)
-		n = max - 1;
-	memcpy (dst, src, n);
-	dst [n] = '\0';
-}
-
 static char open_mode [][4] =	/* mode strings for fopen() */
 {
 	"r",  "w",  "r+",	/* R/O W/O R/W */
@@ -571,6 +564,7 @@ read_file (void *p, uCell *n, File *f)
 {
 	int m = fread (p, 1, *n, f->f);
 
+	errno = 0;
 	if (m != *n)
 	{
 		*n = m;
@@ -582,6 +576,7 @@ read_file (void *p, uCell *n, File *f)
 int
 write_file (void *p, uCell n, File *f)
 {
+	errno = 0;
 	return	fwrite (p, 1, n, f->f) != n
 		? errno : 0;
 }
@@ -746,7 +741,17 @@ systemf (char *s, ...)		/* issue a system() call after formatting */
 	va_start (p, s);
 	vsprintf (buf, s, p);
 	system_terminal ();
+#ifdef _POSIX_JOB_CONTROL
+{
+	void (*cont) (int) = signal (SIGCONT, SIG_IGN);
+	void (*tstp) (int) = signal (SIGTSTP, SIG_IGN);
+#endif
 	r = system (buf);
+#ifdef _POSIX_JOB_CONTROL
+	signal (SIGCONT, cont);
+	signal (SIGTSTP, tstp);
+}
+#endif
 	interactive_terminal ();
 	normal ();
 	va_end (p);
@@ -1341,6 +1346,77 @@ dot_name (char *nfa)
 	type (nfa, len);
 	space_();
 }
+
+/* completion of word against dictionary */
+
+static char *
+search_incomplete (char *name, int len, Wordl *w)
+/* traverses the entire given wordlist to find a matching word */
+{
+	char **t, *s;
+
+	for (t = thrwlw (w); *t; t = thrwlw (w))
+	{
+		s = *t;
+		*t = *name_to_link (*t);
+		if ((*s & 0x1F) >= len && strncmp (s + 1, name, len) == 0)
+			return s;
+	}
+	return NULL;
+}
+
+static int
+complete_word (char *in, int len, char *out)
+{
+	Wordl	w, **p, **q;
+	char	*s, *t;
+	int	n, m, cnt = 0;
+
+	for (p = sys.context; p <= &sys.only; p++)
+	{
+		if (!*p) continue;
+		for (q = sys.context; *q != *p; q++);
+		if (q != p) continue;
+		for (w = **p;
+		     (t = search_incomplete (in, len, &w)) != NULL;
+		     cnt++)
+			if (cnt == 0)
+			{
+				s = t + 1;
+				m = *t & 0x1F;
+			}
+			else
+			{
+				++t;
+				for (n = 0; n < m; n++)
+					if (s [n] != t [n])
+						break;
+				m = n;
+			}
+	}
+	if (cnt)
+		store_asciiz (s, m, out, 32);
+	return cnt;
+}
+
+int
+complete_dictionary (char *in, char *out)
+{
+	char *lw, buf [32];
+	int n;
+
+	lw = strrchr (in, ' ');
+	if (lw)
+		lw++;
+	else
+		lw = in;
+	memcpy (out, in, lw - in);
+	to_upper (lw, strlen (lw));
+	n = complete_word (lw, strlen (lw), buf);
+	strcpy (&out [lw - in], buf);
+	return n;
+}
+
 
 /* load a list of words into the dictionary */
 

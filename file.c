@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -69,13 +69,23 @@ Code (delete_file)
 
 Code (file_position)
 {
-	dCell d;
+	long pos;
+	dCell *d;
 
-	d.lo = ftell (((File *)*sp)->f);
-	d.hi = 0;
+	pos = ftell (((File *)*sp)->f);
 	sp -= 2;
-	*(dCell *)&sp [1] = d;
-	*sp = errno;
+	d = (dCell *)&sp [1];
+	if (pos != -1)
+	{
+		d->lo = pos;
+		d->hi = 0;
+		*sp = 0;
+	}
+	else
+	{
+		d->lo = d->hi = -1;
+		*sp = errno;
+	}
 }
 
 Code (file_size)

@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -37,6 +37,7 @@
 
 #include "term.h"
 #include "forth.h"
+#include "compiler.h"
 #include "dblsub.h"
 #include "support.h"
 
@@ -434,7 +435,7 @@ Code (c_comma)
 
 Code (c_fetch)
 {
-	*sp = *(char *)*sp;
+	*sp = *(Byte *)*sp;
 }
 
 Code (cell_plus)
@@ -1265,7 +1266,7 @@ Code (compile_comma)
 Code (convert)
 {
 	uCell n = UINT_MAX;
-	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [2]);
+	sp [0] = (Cell)to_number ((char *)sp [0] + 1, &n, (udCell *)&sp [1]);
 }
 
 Code (endcase)

@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -55,56 +55,9 @@ code (update);
 code (save_buffers);
 code (close_all_files);
 code (decimal);
-code (dot);
 code (key_question);
 code (dot_version);
 code (dot_memory);
-
-/* runtimes and execution semantics ======================================== */
-
-extern pcode
-	literal_execution_cfa,
-	two_literal_execution_cfa,
-	f_literal_execution_cfa,
-	local_execution_cfa,
-	local_paren_execution_cfa,
-	to_local_cfa,
-	local_exit_cfa,
-	noop_cfa;
-
-void compile (void);
-code (noop);
-code (if_execution);
-code (else_execution);
-code (local_exit);
-
-void create_runtime (void);
-void constant_runtime (void);
-void colon_runtime (void);
-void sysvar_runtime (void);
-void sysconst_runtime (void);
-void only_runtime (void);
-void vocabulary_runtime (void);
-void does_defined_runtime (void);
-void marker_runtime (void);
-void two_constant_runtime (void);
-void f_constant_runtime (void);
-
-code (literal_execution);
-code (f_literal_execution);
-code (s_quote_execution);
-code (postpone_execution);
-
-/* compiler ================================================================ */
-
-code (ahead);
-code (backward_mark);		/* FORTH-83 style system extension words */
-code (backward_resolve);	/* in misc.c */
-code (forward_mark);
-code (forward_resolve);
-code (bracket_compile);		/* to implement COMPILE in misc.c */
-code (smudge);
-code (unsmudge);
 
 /* strings ================================================================= */
 
@@ -129,6 +82,7 @@ code (number_sign_greater);
 code (s_to_d);			/* in core.c */
 code (d_dot);			/* in double.c */
 code (d_dot_r);			/* in double.c */
+code (dot);
 
 /* i/o on standard input/output ============================================ */
 
@@ -229,6 +183,8 @@ char *to_name (CFA c);
 CFA name_from (char *p);
 CFA runtime (void);
 void dot_name (char *nfa);
+
+int complete_dictionary (char *in, char *out);
 
 code (only);
 code (forth);

@@ -16,10 +16,10 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.8.3 of 18-Aug-93
+ * This file is version 0.8.4 of 24-Aug-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
- *	/pub/unix/languages/ef-VERSION.tar.z
+ *	/pub/unix/languages/pfe-VERSION.tar.z
  * Please direct any comments via internet to
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
@@ -40,6 +40,8 @@
 #include "term.h"
 #include "forth.h"
 #include "support.h"
+#include "compiler.h"
+#include "dblsub.h"
 
 
 /*****************************************************************************/
@@ -249,6 +251,19 @@ Code (r_from_drop)		/* R>DROP */
 Code (dup_to_r)			/* DUP>R */
 {
 	RPUSH (*sp);
+}
+
+Code (random)			/* RANDOM ( n1 --- n2 ) */
+{
+	if (*sp == 0)
+		*sp = rand ();
+	else
+		*sp = ummul (*sp, rand () << 1).hi;
+}
+
+Code (srand)			/* SRAND ( n --- ) */
+{
+	srand (*sp++);
 }
 
 Code (vocs)			/* VOCS */
@@ -644,6 +659,8 @@ LISTWORDS (misc) =
 	CO ("ON",		on),
 	CO ("R>DROP",		r_from_drop),
 	CO ("DUP>R",		dup_to_r),
+	CO ("RANDOM",		random),
+	CO ("SRAND",		srand),
 	CO ("VOCS",		vocs),
 /* more comparision */
 	CO ("0<=",		zero_less_equal),
