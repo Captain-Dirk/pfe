@@ -1,13 +1,13 @@
 #
 # Linux/options.mk ---	Part of Makefile for PFE, compiler options for Linux.
 #
-# $Id: options.mk,v 1.1.1.1 1997/01/19 20:28:46 duz Exp $
+# $Id: options.mk,v 1.2 1998/03/21 11:21:30 duz Exp $
 
 PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
 PFEHLP	= $(PFELIB)/help
 
-CC	= gcc -m486 -pipe -Wall
+CC	= egcs -m486 -pipe -Wall
 
 # comment out -DUNROLL_NEXT when you run it on a Pentium
 OPTIM	= -O2 -fomit-frame-pointer -fno-force-mem -fno-force-addr -DUSE_REGS -DUNROLL_NEXT
