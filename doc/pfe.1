@@ -1,4 +1,4 @@
-\" $Id: pfe.1,v 1.1.1.1 1997/01/19 20:28:42 duz Exp $ -*- nroff -*-
+\" $Id: pfe.1,v 1.2 1997/02/25 05:13:23 duz Exp $ -*- nroff -*-
 .TH PFE 1 "12 Septemer 1993"
 
 .SH NAME
@@ -233,12 +233,12 @@ the word as handler to an arbitrary signal:
     ' PEEP SIGINT SIGNAL
 
 Now pressing ^U (default interrupt character inside \fBpfe\fR)
-executes PEEP. Another ^U executes the default action of SIGINT again
-(i.e. -28 THROW). Use
+executes PEEP. Use
 
     0 SIGINT SIGNAL
 
-to reset the state of SIGINT to \fBpfe\fR's default.
+to reset the state of SIGINT to \fBpfe\fR's default. Now another ^U
+executes the default action of SIGINT again (i.e. -28 THROW).
 
 .SS Terminal Facilities Available
 \fBpfe\fR tries to retrieve the neccessary informations to control the
@@ -311,22 +311,22 @@ F1	"k1"	256	K1
 \...	...	...	...
 F9	"k9"	264	K9
 F10	"k0"	265	K10
-arrow left	"kl"	266
-arrow right	"kr"	267
-arrow up	"ku"	268
-arrow down	"kd"	269
-home	"kh"	270
-home down	"kH"	271
-next page	"kN"	272
-previous page	"kP"	273
-backspace	"kb"	274
-delete character	"kD"	275
-exit insert mode	"kM"	276
-insert character	"kI"	277
-insert line	"kA"	278
-clear to end of line	"kE"	279
-delete line	"kL"	280
-clear screen	"kC"	281
+arrow left	"kl"	276
+arrow right	"kr"	277
+arrow up	"ku"	278
+arrow down	"kd"	279
+home	"kh"	280
+home down	"kH"	281
+next page	"kN"	282
+previous page	"kP"	283
+backspace	"kb"	284
+delete character	"kD"	285
+exit insert mode	"kM"	286
+insert character	"kI"	287
+insert line	"kA"	288
+clear to end of line	"kE"	289
+delete line	"kL"	290
+clear screen	"kC"	291
 .TE
 
 Usually those function keys send strings starting with the escape
@@ -399,9 +399,6 @@ where pfe looks for block files (\fIUSING\fR) and for files to include
 (\fIINCLUDE\fR, \fIINCLUDED\fR).
 
 .SH BUGS
-Don't use \fI^Z\fR to suspend jobs started from \fBpfe\fR, e.g. the
-text editor.
-
 Doesn't recognize cursor keys when running in an xterm.
 
 Those I didn't notice yet and those I plan to fix really soon.
