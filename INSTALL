@@ -9,12 +9,8 @@ I tried to make porting as easy as possible by using ANSI-C features
 whereever possible.
 
 Currently the system is tested by myself under Linux, AIX 3.2, HP-UX,
-Ultrix RISC and MS-DOS/EMX. Others ran it successfully on SGI running
-IRIX, Xenix, Intel based System V systems and OS/2.
-
-Please check the system specific sections below. If no system specific
-section for your system exists noone ever encountered any problems
-running pfe on your kind of box. (Maybe noone ever tried.)
+Ultrix RISC and MS-DOS with emx. Others ran it successfully on SGI
+running IRIX, Xenix, Intel based System V systems and OS/2.
 
 Please check the following files located in the directory `src':
 
@@ -25,6 +21,12 @@ Please check the following files located in the directory `src':
 			Forth-language provided, not to your system
   - main.c		command-line options. Try -h!
 
+Make sure that there is no national language support interfering with
+your standard C library. On some systems you must set the environment
+variable LANG to En_US, on others you might achieve the same result
+with a library call you best place in system.c, function
+additional_initializations().
+
 If you make a port, please try to gather the necessary changes in
 Makefile, sysdep.h and sysdep.c and send them to me. I'll include
 them in the distribution.
@@ -33,11 +35,16 @@ Some of the configurable options in `const.h' can be overridden by
 command-line options. You should however set convenient defaults at
 least for
 
+  - paths for block files and including source
   - your favorite text-file editor
   - the system size altogether
 
 The system might crash if the default system size or the size for the
 stacks is too small. You'll need a stack-size of at least 1024 items.
+
+Please check the system specific sections below. If no system specific
+section for your system exists noone ever encountered any problems
+running pfe on your kind of box. (Maybe noone ever tried.)
 
 After the program compiled without errors you can test it with the
 program `test.4' by either typing

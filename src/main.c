@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -69,6 +69,7 @@ struct options option =		/* initialized with defaults */
   0,				/* verbose */
   0,				/* noterm */
   0,				/* stdio */
+  1,				/* lowcfn */
   TOTAL_SIZE,			/* total_size of system in bytes */
   STACK_SIZE			/* stack size in cells */
     ? STACK_SIZE
@@ -84,7 +85,12 @@ struct options option =		/* initialized with defaults */
   EDITOR_IS,			/* preferred text file editor */
   NULL,				/* blkfile */
   NULL,				/* incfile */
-  TEXT_COLS, TEXT_ROWS
+  INC_PATHS,			/* incpath */
+  INC_EXTENSIONS,		/* incext */
+  BLK_PATHS,			/* blkpath */
+  BLK_EXTENSIONS,		/* blkext */
+  TEXT_COLS,			/* cols */
+  TEXT_ROWS			/* rows */
 };
 
 struct lined accept_lined;
@@ -122,21 +128,28 @@ getmem (size_t n)
 
 static void
 allocate (void *p, uCell size)
-/* verteilt den gegebenen Speicher an die einzelnen Speicherbereiche */
+/* Allocates all memory areas in a continuous buffer at p with given size. */
 {
   void *q = (char *)p + size;
-#define ALLOC(TYPE,AREA,SIZE)\
-  (memtop.AREA = (TYPE *)q, memsiz.AREA = SIZE, ADD (q, -(SIZE)),\
-   membot.AREA = (TYPE *)q)
+#define ALLOC(TYPE,ALIGN,AREA,SIZE) \
+  ( \
+   memtop.AREA = (TYPE *)((size_t)q & ~((size_t)(ALIGN) - 1)), \
+   memsiz.AREA = SIZE, \
+   ADD (q, -(SIZE)), \
+   membot.AREA = (TYPE *)q \
+   )
 
-  ALLOC (File,	files,	(option.max_files + 3) * sizeof (File));
-  ALLOC (char,	history,HISTORY_SIZE);
-  ALLOC (char,	tib,	TIB_SIZE);
-  ALLOC (char,	pocket,	POCKET_SIZE);
-  ALLOC (CFA *,	rstack,	option.ret_stack_size * sizeof (CFA *));
-  ALLOC (double,fstack,	option.flt_stack_size * sizeof (double));
-  *(uCell *)&memtop.fstack &= ~(DFLOAT_ALIGN - 1);
-  ALLOC (Cell,	stack,	option.stack_size * sizeof (Cell));
+  ALLOC (File, CELL_ALIGN, files,
+	 (option.max_files + 3) * sizeof (File));
+  ALLOC (char, 1, history, HISTORY_SIZE);
+  ALLOC (char, 1, tib, TIB_SIZE);
+  ALLOC (char, 1, pocket, POCKET_SIZE);
+  ALLOC (CFA *,	CELL_ALIGN, rstack,
+	 option.ret_stack_size * sizeof (CFA *));
+  ALLOC (double, DFLOAT_ALIGN, fstack,
+	 option.flt_stack_size * sizeof (double));
+  ALLOC (Cell, CELL_ALIGN,
+	 stack, option.stack_size * sizeof (Cell));
 #undef ALLOC
 
   if ((char *)q < (char *)p + MIN_PAD + MIN_HOLD + 0x4000)
@@ -280,8 +293,11 @@ main (int argc, char *argv [])
   int lic = 0, war = 0;
 
   additional_initializations ();
+  if ((t = getenv ("PFEINCLUDE")) != NULL)
+    strcpy (option.incpaths, t),
+    strcpy (option.blkpaths, t);
   argv0 = *argv++;
-  for (argc--; argc && *(t = *argv) == '-'; argc--, argv++)
+  for (argc--; argc > 0 && *(t = *argv) == '-'; argc--, argv++)
     {
       switch (*++t)
 	{
@@ -314,10 +330,6 @@ main (int argc, char *argv [])
 	case 'l':
 	  option.lower = *++t != '-';
 	  break;
-	case 'L':
-	  lic = 1;
-	  option.quiet = 0;
-	  break;
 	case 'p':
 	  option.flt_stack_size = atoi (++t);
 	  break;
@@ -338,6 +350,18 @@ main (int argc, char *argv [])
 	  break;
 	case 'v':
 	  option.verbose = *++t != '-';
+	  break;
+	case 'I':
+	  if (*++t == '\0')
+	    t = *++argv, --argc;
+	  strcat (option.incpaths, ":");
+	  strcat (option.incpaths, t);
+	  strcat (option.blkpaths, ":");
+	  strcat (option.blkpaths, t);
+	  break;
+	case 'L':
+	  lic = 1;
+	  option.quiet = 0;
 	  break;
 	case 'W':
 	  war = 1;

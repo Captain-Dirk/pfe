@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -404,16 +404,6 @@ Code (u_min)
 /* implementation							     */
 /*****************************************************************************/
 
-Code (f_p_fetch)		/* FP@ */
-{
-  *--sp = (Cell)fp;
-}
-
-Code (f_p_store)		/* FP@ */
-{
-  fp = (double *)*sp++;
-}
-
 code (pocket)			/* POCKET (--- addr u) */
 {				/* returns string from last interactive S" */
   sp -= 2;
@@ -655,6 +645,20 @@ Code (u_sec)			/* U-SEC ( --- us )	ib -tho */
   *--sp = (uCell)(tv.tv_sec * 1000000UL + tv.tv_usec);
 }
 
+Code (expand_fn)		/* EXPAND-FN */
+{				/* ( addr1 cnt1 addr2 --- addr2 cnt2 ) */
+  char *nm = (char *)sp [2];
+  char *fn = (char *)sp [0];
+  int len = sp [1];
+  char buf [0x100];
+
+  store_asciiz (nm, len, buf, sizeof buf);
+  expand_filename (buf, option.incpaths, option.incext, fn);
+  sp++;
+  sp [1] = (Cell)fn;
+  sp [0] = strlen (fn);
+}
+
 Code (using)
 {
   char *p, *name;
@@ -701,8 +705,13 @@ Code (edit_block)
 
 Code (edit_text)
 {
-  char *fn = word (' ');
-  systemf ("%s %.*s", option.editor, *(Byte *)fn, fn + 1);
+  char *nm, fn [0x100];
+
+  nm = word (' ');
+  if (*nm == '\0')
+    throw (THROW_FILE_NEX);
+  expand_filename (nm + 1, option.incpaths, option.incext, fn);
+  systemf ("%s %s", option.editor, fn);
 }
 
 Code (edit_error)
@@ -852,8 +861,6 @@ LISTWORDS (misc) =
   /* implementation */
   CO ("FLIT",		f_literal_execution),
   SV ("F0",		sys.f0),
-  CO ("FP@",		f_p_fetch),
-  CO ("FP!",		f_p_store),
   SV ("LOWER-CASE",	sys.lower_case),
   CO ("POCKET",		pocket),
   OC ("WSIZE",		sizeof (Cell)),
@@ -925,6 +932,7 @@ LISTWORDS (misc) =
   OC ("CLK_TCK",	CLOCKS_PER_SEC),
   CO ("U-SEC",		u_sec),	/* i -tho */
   SC ("BLOCK-FILE",	BLKF),
+  CO ("EXPAND-FN",	expand_fn),
   CO ("USING",		using),
   CO ("USING-NEW",	using_new),
   CO ("EDIT-BLOCK",	edit_block),

@@ -5,34 +5,50 @@
 #	Provided by: mte@cirion.fi,
 #	Marko Teiste, Laivurinkatu 43 A 4, 00150 HELSINKI, Finland
 #
+#	Modified by Giorgio Richelli (giorgio@vnet.ibm.com)
+#	to (hopefully) handle nested ifdefs
+#
 cat Makefile |
-awk '	BEGIN {
-		if_def_level = 0
-		pass_this_line = 0
-		defs["NONE"] = 1
-	} $1 == "ifdef" && defs[$2] == 1 {
-		pass_this_line = 1
-	} $1 == "ifdef" && defs[$2] != 1 {
-		pass_this_line = 1
-		if_def_level = 1
-	} $1 == "endif" {
-		pass_this_line = 1
-		if_def_level = 0
-	} $1 == "else" {
-		pass_this_line = 1
-		if (if_def_level) {
-			if_def_level = 0
-		} else {
-			if_def_level = 1
-		}
-	} $2 == "=" && $3 == 1 {
-		defs[$1] = 1
-	} {
-		if (!pass_this_line && !if_def_level) {
-			print $0
-		}
-		pass_this_line = 0
-	}' >fakemakefile
+awk 'BEGIN {
+	if_def_level = 0
+	pass_this_line = 0
+	defs["NONE"] = 1
+	else_found = 0
+    }
+$1 == "ifdef" && defs[$2] == 1 {
+	if (if_def_level) if_def_level++
+	pass_this_line = 1
+    }
+$1 == "ifdef" && defs[$2] != 1 {
+	pass_this_line = 1
+	if_def_level++
+    }
+$1 == "endif" {
+	pass_this_line = 1
+	if (if_def_level) {
+	   if (!else_found) if_def_level --
+	   else else_found --
+	}
+    }
+$1 == "else" {
+	pass_this_line = 1
+	if (if_def_level) {
+	    else_found++
+	    if_def_level --
+	} else {
+	    if_def_level++
+	}
+    }
+$2 == "=" && $3 == 1 {
+	defs[$1] = 1
+    }
+    {
+	if (!pass_this_line && !if_def_level) {
+	    print $0
+	}
+	pass_this_line=0
+    }
+' >fakemakefile
 
-make -f fakemakefile $*
-rm fakemakefile
+make -f fakemakefile "$@"
+#rm fakemakefile

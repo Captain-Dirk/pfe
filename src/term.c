@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -134,11 +134,19 @@ tccode [][3] =			/* to termcap data base */
 *tcstring [DIM (tccode)],	/* interrogated strings */
 *tc2ws [MAX_KEY + 1] =		/* replacement strings for those key codes */
 {				/* wordstar-like version for block editor */
-  NULL,	"\013D","\013X","\013Z","\013E",
-  "\013W",NULL,	NULL,	NULL,	"",
+  "\013L",			/* F1 -> ^KL i.e. interpret this line */
+  "\013D",			/* F2 -> ^KD i.e. stamp screen */
+  "\013U",			/* F3 -> ^KU i.e. use other block file */
+  NULL,
+  "\013X",			/* F5 -> ^KX i.e. push line */
+  "\013E",			/* F6 -> ^KE i.e. pop line */
+  "\013Y",			/* F7 -> ^KY i.e. push and delete line */
+  "\013W",			/* F8 -> ^KW i.e. pop and insert line */
+  "\013B",			/* F9 -> ^KB i.e. load this block */
+  "",				/* F10 -> ^U i.e. quit editor */
 
   "\023", "\004", "\005", "\030",
-  "\021S","\021D","\003", "\022",
+  "\021S", "\021D", "\003", "\022",
   "\008", "\007", "\026", "\026",
   "\016", "\021Y","\031", "\021Z"
 },
@@ -211,7 +219,7 @@ show_tc_strings (void)
 }
 
 
-/* 2. input mode setting, line control and non blocking io */
+/* 2. input mode setting, line control and non-blocking io */
 
 static void			/* set file associated with fd to */
 waitchar (int fd)		/* "wait for character" */

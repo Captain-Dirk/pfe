@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -132,7 +132,7 @@ decompile (CFA *ip)
   char buf [0x80];
   Seman2 *s;
   Decomp d;
-  int indent = 4;
+  int indent = 4, nl = 0;
 
   cr_();
   start_question_cr_();
@@ -143,11 +143,16 @@ decompile (CFA *ip)
       s = (Seman2 *)to_semant (*ip);
       ip = decompile_word (ip, buf, &d);
       indent += d.ind_bef;
-      if (d.cr_bef || sys.out + strlen (buf) >= cols)
+      if ((!nl && d.cr_bef) || sys.out + strlen (buf) >= cols)
 	{
 	  if (question_cr ())
 	    break;
+	  nl = 1;
+	}
+      if (nl)
+	{
 	  spaces (indent);
+	  nl = 0;
 	}
       outs (buf);
       spaces (d.space);
@@ -156,7 +161,7 @@ decompile (CFA *ip)
 	{
 	  if (question_cr ())
 	    break;
-	  spaces (indent);
+	  nl = 1;
 	}
       if (s == &semicolon_semantics)
 	break;

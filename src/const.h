@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -30,37 +30,54 @@
  */
 
 #ifndef __CONST_H
-#define __CONST_H
+#define	__CONST_H
 
 /* Configuration defaults, change to taste: */
 
 #define	TOTAL_SIZE	0x80000	/* size of system altogether */
-#define STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
-#define FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
-#define RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
-#define MAX_FILES	0x10	/* maximum number of open files */
-#define MIN_HOLD	0x200	/* minimum space for <# # #S HOLD #> etc. */
-#define MIN_PAD		0x400	/* minimum free space in PAD */
-#define POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
-#define HISTORY_SIZE	0x1000	/* size of command line history buffer */
+#define	STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
+#define	FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
+#define	RET_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
+#define	MAX_FILES	0x10	/* maximum number of open files */
+#define	MIN_HOLD	0x200	/* minimum space for <# # #S HOLD #> etc. */
+#define	MIN_PAD		0x400	/* minimum free space in PAD */
+#define	POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
+#define	HISTORY_SIZE	0x1000	/* size of command line history buffer */
 #define	ORDER_LEN	16	/* maximum word lists in search order */
-#define LD_LOCALS	5	/* 2^n is number of local variables allowed */
-#define LD_THREADS	5	/* 2^n is number of threads in words list */
-#define PREFIX_HEX	'$'	/* 0 or prefix for input of hex numbers */
-#define PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
+#define	LD_LOCALS	5	/* 2^n is number of local variables allowed */
+#define	LD_THREADS	5	/* 2^n is number of threads in words list */
+#define	PREFIX_HEX	'$'	/* 0 or prefix for input of hex numbers */
+#define	PREFIX_BINARY	'%'	/* 0 or prefix for input of binary numbers */
 #define	INTR_KEY	''	/* which key should send a SIGINT */
 #define	QUIT_KEY	''	/* which key should send a SIGQUIT */
 #define	SUSP_KEY	''	/* which key should send a SIGTSTP */
-#define TEXT_COLS	80	/* in case pfe fails determining screen size */
-#define TEXT_ROWS	25	/* dito */
-#define LOWER_CASE	1	/* allow "dup" to find "DUP" */
-#define PREFER_CAPS	1	/* 1, if you like caps lock by default */
-#define NO_COMPLETION	0	/* 1, if you don't like completion feature */
-#define EDITOR_IS	"emacs"	/* preferred editor for text files */
+#define	TEXT_COLS	80	/* in case pfe fails determining screen size */
+#define	TEXT_ROWS	25	/* dito */
+#define	LOWER_CASE	1	/* allow "dup" to find "DUP" */
+#define	PREFER_CAPS	1	/* 1, if you like caps lock by default */
+#define	NO_COMPLETION	0	/* 1, if you don't like completion feature */
+#define	EDITOR_IS	"emacs"	/* preferred editor for text files */
 
-#define LOGNAME		"you"	/* if your machine has no env-variable */
+#define	LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
-#define ED_TABW		4	/* width of tab steps in block editor */
+#define	ED_TABW		4	/* width of tab steps in block editor */
+
+#if defined (EMX)
+#define	PATH_DELIMITER	';'	/* separates path names in a paths list */
+#define	DIR_DELIMITER	'\\'	/* separates directories in a path */
+#define INC_PATHS	".:\\pfe\\include"
+#define INC_EXTENSIONS	".4:.4th:.fth:.pfe"
+#define BLK_PATHS	INC_PATHS
+#define BLK_EXTENSIONS	".blk:.scr"
+#else
+#define	PATH_DELIMITER	':'	/* separates path names in a paths list */
+#define	DIR_DELIMITER	'/'	/* separates directories in a path */
+#define INC_PATHS	".:/usr/local/lib/pfe:~/.pfe"
+#define INC_EXTENSIONS	".4:.4th:.forth:.pfe"
+#define BLK_PATHS	INC_PATHS
+#define BLK_EXTENSIONS	".blk:.scr"
+#endif
+
 
 /*
  * Decompiler style. Each 5 comma separated numbers, meaning:
@@ -69,34 +86,34 @@
  * cr after print, changed indentation for second cr.
  */
 
-#define DEFAULT_STYLE	0, 0,  0, 0,  0
-#define LOCALS_STYLE	0, 0,  0, 1,  0
-#define SEMICOLON_STYLE	0, 0, -4, 0,  0
-#define DOES_STYLE	0, 1, -4, 0,  4
+#define	DEFAULT_STYLE	0, 0,  0, 0,  0
+#define	LOCALS_STYLE	0, 0,  0, 1,  0
+#define	SEMICOLON_STYLE	0, 0, -4, 0,  0
+#define	DOES_STYLE	0, 1, -4, 0,  4
 
-#define IF_STYLE	1, 1,  0, 0,  4
-#define ELSE_STYLE	1, 1, -4, 0,  4
-#define THEN_STYLE	1, 1, -4, 0,  0
+#define	IF_STYLE	1, 1,  0, 0,  4
+#define	ELSE_STYLE	1, 1, -4, 1,  4
+#define	THEN_STYLE	1, 1, -4, 1,  0
 
-#define BEGIN_STYLE	1, 1,  0, 0,  4
-#define WHILE_STYLE	1, 1, -4, 0,  4
-#define REPEAT_STYLE	1, 1, -4, 0,  0
-#define UNTIL_STYLE	1, 1, -4, 0,  0
-#define AGAIN_STYLE	1, 1, -4, 0,  0
+#define	BEGIN_STYLE	1, 1,  0, 0,  4
+#define	WHILE_STYLE	1, 1, -4, 0,  4
+#define	REPEAT_STYLE	1, 1, -4, 1,  0
+#define	UNTIL_STYLE	1, 1, -4, 1,  0
+#define	AGAIN_STYLE	1, 1, -4, 1,  0
 
-#define DO_STYLE	1, 1,  0, 0,  4
-#define LOOP_STYLE	1, 1, -4, 0,  0
+#define	DO_STYLE	1, 1,  0, 0,  4
+#define	LOOP_STYLE	1, 1, -4, 1,  0
 
-#define CASE_STYLE	1, 1,  0, 0,  4
-#define OF_STYLE	1, 1,  0, 0,  4
-#define ENDOF_STYLE	0, 0,  0, 1, -4
-#define ENDCASE_STYLE	0, 1, -4, 1,  0
+#define	CASE_STYLE	1, 1,  0, 0,  4
+#define	OF_STYLE	1, 1,  0, 0,  4
+#define	ENDOF_STYLE	0, 0,  0, 1, -4
+#define	ENDCASE_STYLE	0, 1, -4, 1,  0
 
 
 /* other constants, do not change! */
 
-#define VERSION		"0.9.0a"
-#define DATE		"08-Nov-93"
+#define	VERSION		"0.9.0b"
+#define	DATE		"08-Nov-93"
 
 #undef TRUE
 #define	TRUE		((Cell)-1)
@@ -110,27 +127,27 @@
 #define	TIB_SIZE	0x100	/* size of terminal input buffer */
 #define	BPBUF		0x400	/* bytes per block */
 
-#define MAX_LOCALS	(1<<LD_LOCALS)
-#define THREADS		(1<<LD_THREADS)
+#define	MAX_LOCALS	(1<<LD_LOCALS)
+#define	THREADS		(1<<LD_THREADS)
 
 /* Readable macros for magic numbers suggested by spc@pineal.math.fau.edu */
 
 #if BIG_ENDIAN
-#define MAKE_MAGIC(A,B,C,D)	((Cell)A << 24 | (Cell)B << 16 |\
+#define	MAKE_MAGIC(A,B,C,D)	((Cell)A << 24 | (Cell)B << 16 |\
 				 (Cell)C <<  8 | (Cell)D)
 #else
-#define MAKE_MAGIC(A,B,C,D)	((Cell)D << 24 | (Cell)C << 16 |\
+#define	MAKE_MAGIC(A,B,C,D)	((Cell)D << 24 | (Cell)C << 16 |\
 				 (Cell)B <<  8 | (Cell)A)
 #endif
 
-#define EXCEPTION_MAGIC	MAKE_MAGIC('X','C','P','T')
-#define INPUT_MAGIC	MAKE_MAGIC('S','V','I','N')
-#define SAVE_MAGIC	MAKE_MAGIC('P','F','E','S')
-#define DEST_MAGIC	MAKE_MAGIC('D','E','S','T')
-#define ORIG_MAGIC	MAKE_MAGIC('O','R','I','G')
-#define LOOP_MAGIC	MAKE_MAGIC('L','O','O','P')
-#define CASE_MAGIC	MAKE_MAGIC('C','A','S','E')
-#define OF_MAGIC	MAKE_MAGIC('O','F','O','F')
+#define	EXCEPTION_MAGIC	MAKE_MAGIC('X','C','P','T')
+#define	INPUT_MAGIC	MAKE_MAGIC('S','V','I','N')
+#define	SAVE_MAGIC	MAKE_MAGIC('P','F','E','S')
+#define	DEST_MAGIC	MAKE_MAGIC('D','E','S','T')
+#define	ORIG_MAGIC	MAKE_MAGIC('O','R','I','G')
+#define	LOOP_MAGIC	MAKE_MAGIC('L','O','O','P')
+#define	CASE_MAGIC	MAKE_MAGIC('C','A','S','E')
+#define	OF_MAGIC	MAKE_MAGIC('O','F','O','F')
 
 
 /* some THROW codes */
@@ -141,11 +158,11 @@
 #define	THROW_STACK_UNDER	-4
 #define	THROW_RSTACK_OVER	-5
 #define	THROW_RSTACK_UNDER	-6
-#define THROW_INVALID_MEMORY	-9
+#define	THROW_INVALID_MEMORY	-9
 #define	THROW_ARG_TYPE		-12
 #define	THROW_UNDEFINED		-13
 #define	THROW_COMPILE_ONLY	-14
-#define THROW_INVALID_FORGET	-15
+#define	THROW_INVALID_FORGET	-15
 #define	THROW_ZERO_NAME		-16
 #define	THROW_PICNUM_OVER	-17
 #define	THROW_PARSE_OVER	-18
@@ -153,27 +170,27 @@
 #define	THROW_UNSUPPORTED	-21
 #define	THROW_CONTROL_MISMATCH	-22
 #define	THROW_ADDRESS_ALIGNMENT	-23
-#define THROW_USER_INTERRUPT	-28
+#define	THROW_USER_INTERRUPT	-28
 #define	THROW_COMPILER_NESTING	-29
 #define	THROW_INVALID_NAME	-32
 #define	THROW_BLOCK_READ	-33
 #define	THROW_BLOCK_WRITE	-34
 #define	THROW_INVALID_BLOCK	-35
-#define THROW_FILE_ERROR	-37
-#define THROW_FILE_NEX		-38
-#define THROW_UNEXPECTED_EOF	-39
+#define	THROW_FILE_ERROR	-37
+#define	THROW_FILE_NEX		-38
+#define	THROW_UNEXPECTED_EOF	-39
 #define	THROW_FSTACK_OVER	-44
 #define	THROW_FSTACK_UNDER	-45
 #define	THROW_CURRENT_DELETED	-47
 #define	THROW_SEARCH_OVER	-49
 #define	THROW_SEARCH_UNDER	-50
-#define THROW_FLOATING_POINT	-55
-#define THROW_QUIT		-56
-#define THROW_IF_ELSE		-58
+#define	THROW_FLOATING_POINT	-55
+#define	THROW_QUIT		-56
+#define	THROW_IF_ELSE		-58
 
-#define THROW_NO_BINARY		-2048
-#define THROW_BIN_TOO_BIG	-2049
-#define THROW_OUT_OF_MEMORY	-2050
-#define THROW_INDEX_RANGE	-2051
+#define	THROW_NO_BINARY		-2048
+#define	THROW_BIN_TOO_BIG	-2049
+#define	THROW_OUT_OF_MEMORY	-2050
+#define	THROW_INDEX_RANGE	-2051
 
 #endif

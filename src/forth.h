@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -24,15 +24,10 @@
  *	duz@roxi.rz.fht-mannheim.de.
  * Thank You.
  */
-/*****************************************************************************
- *
- * EF ---	A FORTH-system based on ANSI-C
- *
- * ef.h		declarations, prototypes
- *
- * (DUZ 08Feb93)
- *
- ****************************************************************************/
+/*
+ * forth.h ---	gathers some common includes, types and variable for main.c .
+ * (duz 08Feb93)
+ */
 
 #ifndef __FORTH_H
 #define __FORTH_H
@@ -76,15 +71,16 @@ ext_reg_fp double *	fp the_reg_fp; /* the floating point stack pointer */
 
 extern struct sysvar sys;	/* all other FORTH variables */
 
-extern struct options
-{
-	int	capson:1,
-		lower:1,
-		debug:1,
-		quiet:1,
-		verbose:1,
-		noterm:1,
-		stdio:1;
+extern struct options		/* this aggregate communicates command line */
+{				/* options to the rest of the program */
+	int	capson:1,	/* exchange lower and upper case chars */
+		lower:1,	/* make lower case words find upper case */
+		debug:1,	/* enable a few more outputs */
+		quiet:1,	/* no messages */
+		verbose:1,	/* more messages */
+		noterm:1,	/* controlled by an unknown terminal */
+		stdio:1,	/* standard input is no terminal */
+		lowcfn:1;	/* lower case file names */
 	uCell	total_size;
 	uCell	stack_size;
 	uCell	flt_stack_size;
@@ -94,6 +90,10 @@ extern struct options
 	char *	editor;
 	char *	blkfile;
 	char *	incfile;
+	char	incpaths [0x180];
+	char	incext [0x80];
+	char	blkpaths [0x180];
+	char	blkext [0x80];
 	int	cols, rows;
 }
 option;

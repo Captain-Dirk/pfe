@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -259,6 +259,30 @@ extern int errno;
 #endif
 
 /* ========================================================================= */
+#elif defined (APOLLO)
+/* ========================================================================= */
+
+#define HOST_SYSTEM	"Apollo/Domain OS"
+#define BIG_ENDIAN	1
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	0
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGUSR1, SIGSEGV, SIGUSR2, \
+			SIGALRM, SIGCHLD, SIGEMT, SIGBUS, SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGABRT, SIGPIPE, \
+			SIGTERM 
+
+#define _XOPEN_SOURCE
+
+#define LACKS_TERMCAP
+#define LACKS_MALLOC
+
+/* ========================================================================= */
 #elif defined (ULTRIX)
 /* ========================================================================= */
 
@@ -334,6 +358,32 @@ extern int errno;
 typedef unsigned long fpos_t;
 
 /* ========================================================================= */
+#elif defined (ESIX386)		/* provided by: Lennart Benschop	     */
+/* ========================================================================= */
+
+#define HOST_SYSTEM	"ESIX386"
+#define BIG_ENDIAN	0
+#define CELL_TYPE	int
+#define HALF_CELL_TYPE	short
+
+#define CELL_ALIGN	4
+#define DFLOAT_ALIGN	4
+#define SFLOAT_ALIGN	4
+
+#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
+#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
+			SIGSYS
+#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
+			SIGPWR
+
+#define LACKS_TERMCAP
+#define LACKS_USLEEP
+
+#define remove unlink
+
+#include <sys/types.h>
+
+/* ========================================================================= */
 #elif defined (XNX386)		/* provided by: mte@cirion.fi, Marko Teiste  */
 /* ========================================================================= */
 
@@ -371,37 +421,6 @@ typedef unsigned long fpos_t;
 #define LACKS_TERMIOS
 #define LACKS_TERMCAP
 #define LACKS_MEMMOVE
-
-/* ========================================================================= */
-#elif defined (AIX12) /* duz, cloned from Marko's SYSVR2 port, doesn't work! */
-/* ========================================================================= */
-
-#define HOST_SYSTEM	"PS/2-AIX"
-#define BIG_ENDIAN	0
-#define CELL_TYPE	int
-#define HALF_CELL_TYPE	short
-
-#define CELL_ALIGN	4
-#define DFLOAT_ALIGN	4
-#define SFLOAT_ALIGN	4
-
-#define SIGS_TO_IGNORE	SIGSYS, SIGTRAP, SIGEMT, SIGCLD, SIGUSR1, SIGUSR2
-#define SIGS_TO_ABORT	SIGINT, SIGILL, SIGFPE, SIGBUS, SIGSEGV, SIGALRM, \
-			SIGSYS
-#define SIGS_TO_QUIT	SIGHUP, SIGQUIT, SIGIOT, SIGABRT, SIGPIPE, SIGTERM, \
-			SIGPWR
-
-#define LACKS_TERMCAP
-#define LACKS_ATEXIT
-#define LACKS_RENAME
-#define LACKS_AH_TRIG
-#define LACKS_MEMMOVE
-#define LACKS_STRERROR
-
-#define remove unlink
-
-#include <sys/types.h>
-typedef unsigned long fpos_t;
 
 /* ========================================================================= */
 #elif defined (ALPHA_OSF1) /*provided by HOOFT@EMBL-Heidelberg.DE, Rob Hooft */

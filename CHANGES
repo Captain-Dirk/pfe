@@ -234,10 +234,21 @@ a)
 			1 2 3 4 + + + . BYE
 a)	- Improved fakemake-script by Giorgio Richelli.
 	- Changed directory organization. Sources now in `src'.
-	- Changed directory name for unpacking in DOS.
+	- Changed directory name inside archive for unpacking in DOS.
 	- Fixed a floating point alignment bug on HP-UX.
 	- Block editor:	^KL interprets current line,
 			^KB loads current block.
+
+0.9.0 -- 0.9.1
+
+	- search path and default extensions for
+		include- and block files.
+		See const.h for defaults,
+		environment variable `PFEINCLUDE' and
+		command line option `-Ipath'.
+	- `EXPAND-FN' ( addr1 cnt1 addr2 --- addr2 cnt2 )
+		expands a given file name with path and extension.
+
 
 If I haven't fixed the bug you've seen, please drop a line to
 
@@ -258,5 +269,8 @@ but I haven't had the time yet:
 		lauched with a system()-call from inside pfe, something
 		strange happens (on Linux) -- on AIX you can't suspend
 		that editor at all. Any idea what's wrong?
+	- Signals can't be handled with Forth words yet.
+	- Floating point exceptions are not recognized as such
+	  (but as other signals) on some machines.
 
 Thanks for your patience. -- Dirk Zoller

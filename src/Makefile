@@ -10,19 +10,20 @@ NAME =		pfe
 # Select system:
 #==============================================================================
 
-# FINAL =	1		# remove comment after debugging
+  FINAL =	1		# remove comment after debugging
 
 # comment out other systems than your's:
   LINUX =	1		# PC clone running dos/replace
 # EMX =		1		# PC clone with Eberhard Mattes' EMX system
 # AIX3 =	1		# IBM RS 6000 running AIX 3.x
 # HPUX =	1		# HP 9000/730 running HP-UX
+# APOLLO =	1		# Apollo 68k Domain-OS (bsd4.3)
 # ULTRIX =	1		# ULTRIX 4.3.0 RISC
 # IRIX =	1		# IRIX (SGI machines) 4.0.x
 # SYSVR2 =	1
+# ESIX386 =  	1               # ESIX System V/386 release 4.0 
 # XNX386 = 	1		# SCO XENIX 386 with gcc 1.37
-# AIX12 =	1		# IBM PS/2 Model 70 running AIX 1.2
-# ALPHA_OSF1 =	1		# a new BIG machine
+# ALPHA_OSF1 =	1		# contact me if you need that -duz
 
 # USEGPP =	1		# use g++ (for Linux)
 
@@ -44,18 +45,18 @@ ifdef EMX
 .SUFFIXES:	.c .o .exe
 .c.o:
 	$(CC) $(CFLAGS) -c $< -o $@
-  NAME =	PFE.EXE
+  NAME =	pfe.exe
   SYSTEM =	EMX
   CC =		gcc -m486
   STRICT =	-Wall
   OPTIMIZE =	-O2 -fomit-frame-pointer
   DEBUG =	-g -O
   STRIPPED =	-s
-  LIBS =	-lm -ltermcap
+  LIBS =	-lm -ltermc
 endif
 ifdef AIX3
   SYSTEM =	AIX3
-# runs with gcc 2.4.5 as well as with the IBM compiler
+# runs with gcc 2.3.3 ff as well as with the IBM compiler
 # CC =		gcc -pipe
 # OPTIMIZE =	-O2 -fomit-frame-pointer
   CC =		cc
@@ -67,7 +68,7 @@ ifdef AIX3
 endif
 ifdef HPUX
   SYSTEM =	HPUX
-# on the HP-UX I know, `c89 -O' seems to be broken
+# on the HP-UX I have access to, `c89 -O' seems to be broken
 # and gcc can't compile for debugging. Hence we use both alternatively:
   CC =		c89
   ifdef FINAL
@@ -78,6 +79,15 @@ ifdef HPUX
   STRICT =
   STRIPPED =	-s
   LIBS =	-lm -lcurses
+endif
+ifdef APOLLO
+  SYSTEM =	APOLLO
+  CC =		cc
+  OPTIMIZE = 	-O
+  DEBUG =	-g
+  STRICT =
+  STRIPPED =	-s
+  LIBS =	-lm -ltermcap
 endif
 ifdef ULTRIX
   SYSTEM =	ULTRIX
@@ -97,6 +107,15 @@ ifdef SYSVR2
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif
+ifdef ESIX386
+  SYSTEM = 	ESIX386
+  CC = 		cc  # gcc should work too, if you have it.
+  OPTIMIZE =	-O
+  DEBUG = 	-g
+  STRICT =
+  STRIPPED = 	-s
+  LIBS = 	-lm -lcurses
+endif
 ifdef XNX386
   SYSTEM =	XNX386
   CC =		gcc
@@ -108,15 +127,6 @@ ifdef XNX386
 endif
 ifdef IRIX	# see INSTALL for caveats on IRIX 4.0.1
   SYSTEM =	IRIX
-  STRIPPED =	-s
-  LIBS =	-lm -lcurses
-endif
-ifdef AIX12	# doesn't work yet
-  SYSTEM =	AIX12
-  CC =		gcc
-  OPTIMIZE = 	-O2 -fomit-frame-pointer
-  DEBUG =	-g -O
-  STRICT =
   STRIPPED =	-s
   LIBS =	-lm -lcurses
 endif

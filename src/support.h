@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -59,8 +59,10 @@ code (key_question);
 
 /* strings ================================================================= */
 
+char *stpcpy (char *dst, const char *src);
 void to_lower (char *p, int n);
 void to_upper (char *p, int n);
+char *expand_filename (char *nm, char *path, char *ext, char *fn);
 char *search (char *p1, int u1, char *p2, int u2);
 
 /* floored divide and number i/o conversion ================================ */
@@ -130,6 +132,7 @@ enum
 
 void store_asciiz (char *src, int n, char *dst, int max);
 
+int file_access (char *fn);
 File *create_file (char *p, int n, int mode);
 File *open_file (char *p, int n, int mode);
 int close_file (File *f);
@@ -142,7 +145,6 @@ fpos_t file_copy (char *dst, char *src, fpos_t limit);
 int lengthen_file (char *fn, fpos_t n);
 int resize (char *fn, fpos_t size);
 int resize_file (File *f, fpos_t size);
-int file_access (char *fn, int n);
 int systemf (char *s, ...);
 
 /* source input ============================================================ */
@@ -221,7 +223,7 @@ extern jmp_buf abort_dest;
 void do_abort (void);
 
 int catch (CFA xt);
-void throw (int code, ...);
+void (*throw) (int code, ...);
 
 code (question_comp);		/* in misc.c */
 code (question_exec);

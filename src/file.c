@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -183,8 +183,11 @@ Code (write_line)
 
 Code (file_status)
 {
-  int mode = file_access ((char *)sp [1], sp [0]);
+  char fn [0x100];
+  int mode;
 
+  store_asciiz ((char *)sp [1], sp [0], fn, sizeof fn);
+  mode = file_access (fn);
   if (mode == -1)
     {
       sp [1] = 0;

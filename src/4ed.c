@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -1005,13 +1005,16 @@ do_ctlK (void)
       overtype = 1;
     case 'L':
       show_bottom_help (0, NULL);
+      writebuf ();
       evaluate (buf [row], 64);
+      readbuf (sys.scr);
       show_all ();
       break;
     case 'B':
       show_bottom_help (0, NULL);
       writebuf ();
       load (sys.scr);
+      readbuf (sys.scr);
       show_all ();
       break;
     case 'F':
@@ -1019,6 +1022,7 @@ do_ctlK (void)
       writebuf ();
       truncate_file ();
       load (1);
+      readbuf (sys.scr);
       show_all ();
       break;
     case 'M':
@@ -1230,7 +1234,8 @@ do_key (char c)
       show_options ();
       break;
     case 'L'-'@':
-      if (!was_replacing ? replace_string (0)
+      if (was_replacing
+	  ? replace_string (0)
 	  : search_string (0))
 	bell ();
       break;
@@ -1344,8 +1349,7 @@ edit (int n, int r, int c)
     }
   if (!alloc_bufs (32, 10))
     throw (THROW_OUT_OF_MEMORY);
-  sys.scr = NOBLK;
-  changescr (n);
+  readbuf (n);
   row = r;
   col = c;
 #ifdef _POSIX_JOB_CONTROL

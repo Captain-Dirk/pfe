@@ -16,7 +16,7 @@
  * License along with this library; if not, write to the Free
  * Software Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  *
- * This file is version 0.9.0a of 08-Nov-93
+ * This file is version 0.9.0b of 08-Nov-93
  * Check for the latest version of this package via anonymous ftp at
  *	roxi.rz.fht-mannheim.de
  *	/pub/unix/languages/pfe-VERSION.tar.gz
@@ -100,6 +100,61 @@ to_upper (char *p, int n)
 {
   while (--n >= 0)
     *p = toupper (*p), p++;
+}
+
+char *
+stpcpy (char *dst, const char *src)
+{
+  while ((*dst++ = *src++) != '\0');
+  return dst - 1;
+}
+
+char *
+expand_filename (char *nm, char *path, char *ext, char *fn)
+/*
+ * nm	file name input, short
+ * path	search path for files
+ * ext	default file extensions
+ * fn	full file name, output
+ */
+{
+  char buf [256], *p, *q, *e;
+  char *home = getenv ("HOME");
+
+  if (path == NULL)
+    path = ".";
+  while (*path)
+    {
+      p = buf;
+      while (*path == PATH_DELIMITER) path++;
+      while (*path && *path != PATH_DELIMITER)
+	if (*path == '~' && home)
+	  p = stpcpy (p, home), path++;
+	else
+	  *p++ = *path++;
+      *p++ = DIR_DELIMITER;
+      p = stpcpy (p, nm);
+      if (access (buf, F_OK) == 0)
+	{
+	  strcpy (fn, buf);
+	  return fn;
+	}
+      for (e = ext; *e; )
+	{
+	  q = p;
+	  while (*e == PATH_DELIMITER) e++;
+	  while (*e && *e != PATH_DELIMITER)
+	    *q++ = *e++;
+	  *q = '\0';
+	  if (access (buf, F_OK) == 0)
+	    {
+	      strcpy (fn, buf);
+	      return fn;
+	    }
+	}
+    }
+  stpcpy (fn, nm);
+  return fn;
 }
 
 char *
@@ -582,6 +637,22 @@ free_file_slot (void)
   return NULL;
 }
 
+int
+file_access (char *fn)
+/* return best possible access method, */
+/* 0 if no access but file exists, -1 if file not existing (for you) */
+{
+  if (access (fn, F_OK) != 0)
+    return -1;
+  if (access (fn, R_OK | W_OK) == 0)
+    return FMODE_RW;
+  if (access (fn, R_OK) == 0)
+    return FMODE_RO;
+  if (access (fn, W_OK) == 0)
+    return FMODE_WO;
+  return 0;
+}
+
 File *
 create_file (char *name, int len, int mode)
 {
@@ -816,25 +887,6 @@ resize_file (File *f, fpos_t size)
 }
 
 int
-file_access (char *fn, int n)
-/* return best possible access method, */
-/* 0 if no access but file exists, -1 if file not existing (for you) */
-{
-  char buf [80];
-
-  store_asciiz (fn, n, buf, sizeof buf);
-  if (access (buf, F_OK) != 0)
-    return -1;
-  if (access (buf, R_OK | W_OK) == 0)
-    return FMODE_RW;
-  if (access (buf, R_OK) == 0)
-    return FMODE_RO;
-  if (access (buf, W_OK) == 0)
-    return FMODE_WO;
-  return 0;
-}
-
-int
 systemf (char *s, ...)		/* issue a system() call after formatting */
 {
   char buf [0x100];
@@ -902,13 +954,16 @@ next_line (void)
 int
 use_block_file (char *name, int len)
 {
+  char nm [0x80], fn [0x100];
   int mode;
   File *f;
 
-  mode = file_access (name, len);
+  store_asciiz (name, len, nm, sizeof nm);
+  expand_filename (nm, option.blkpaths, option.blkext, fn);
+  mode = file_access (fn);
   if (mode == -1)
     return FALSE;
-  f = open_file (name, len, mode + FMODE_BIN);
+  f = open_file (fn, strlen (fn), mode + FMODE_BIN);
   if (f == NULL)
     return FALSE;
   if (BLKF)
@@ -1767,11 +1822,14 @@ include_file (File *f)
 }
 
 void
-included (char *fn, int n)
+included (char *name, int len)
 {
+  char nm [0x80], fn [0x100];
   File *f;
 
-  f = open_file (fn, n, FMODE_RO);
+  store_asciiz (name, len, nm, sizeof nm);
+  expand_filename (nm, option.incpaths, option.incext, fn);
+  f = open_file (fn, strlen (fn), FMODE_RO);
   if (!f) throw (THROW_FILE_NEX);
   include_file (f);
   close_file (f);
@@ -1799,6 +1857,7 @@ unnest_input (Iframe *p)
 /* QUIT, ABORT and exception handling					     */
 /*****************************************************************************/
 
+static void real_throw (int, ...);
 jmp_buf quit_dest;		/* QUIT and ABORT do a THROW which jmps here */
 jmp_buf abort_dest;		/* thus C-stack gets cleaned up too */
 
@@ -1811,6 +1870,7 @@ do_quit (void)
   lp = NULL;
   sys.state = FALSE;
   sys.catch = NULL;
+  throw = real_throw;
   if (option.incfile)
     {
       char *fn = option.incfile;
@@ -1975,8 +2035,14 @@ catch (CFA xt)
   return code;
 }
 
-void
-throw (int code, ...)
+static void
+preliminary_throw (int code, ...)
+{
+  fatal ("%d THROW while setting up", code);
+}
+
+static void
+real_throw (int code, ...)
 {
   Except *x = sys.catch;
 
@@ -2009,11 +2075,13 @@ throw (int code, ...)
   if (-1 - DIM (throw_code_explanation) < code && code <= -1)
     abortq (throw_code_explanation [-1 - code]);
   if (-2048 < code && code <= -256)
-    abortq ("[%d] %s", -256 - code,	strerror (-256 - code));
+    abortq ("[%d] %s", -256 - code, strerror (-256 - code));
   if (-2048 - DIM (pfe_throw_code_explanation) < code && code <= -2048)
     abortq (pfe_throw_code_explanation [-2048 - code]);
   abortq ("%d THROW unassigned", code);
 }
+
+void (*throw) (int, ...) = preliminary_throw;
 
 void
 question_pairs (Cell n)
@@ -2169,11 +2237,8 @@ cold (void)
   if (option.verbose)
     dot_memory_();
   if (option.blkfile)
-    {
-      char *fn = option.blkfile;
-      int n = strlen (option.blkfile);
-      BLKF = open_file (fn, n, FMODE_BIN + file_access (fn, n));
-    }
+      BLKF = open_file (option.blkfile, strlen (option.blkfile),
+			FMODE_BIN + file_access (option.blkfile));
   if (option.binfile)
     {
       if (!setjmp (abort_dest))
