@@ -23,7 +23,7 @@
 
 Code (store)
 {
-  *(Cell *) sp[0] = sp[1];
+  * (Cell *) sp[0] = sp[1];
   sp += 2;
 }
 
@@ -41,13 +41,13 @@ code (number_sign_greater)
 code (number_sign_s)
 {
   do
-    number_sign_ ();
+    number_sign_();
   while (sp[0] || sp[1]);
 }
 
 Code (tick)
 {
-  *--sp = (Cell) name_from (find_word ());
+  *--sp = (Cell) name_from (find_word());
 }
 
 Code (paren)
@@ -62,7 +62,7 @@ Code (paren)
       parse (')', &p, &n);
       break;
     default:
-      while (!parse (')', &p, &n) && refill ());
+      while (!parse (')', &p, &n) && refill());
       break;
     }
 }
@@ -83,7 +83,7 @@ Code (star_slash)
 
 Code (star_slash_mod)
 {
-  *(fdiv_t *) &sp[1] = fmdiv (mmul (sp[2], sp[1]), sp[0]);
+  * (fdiv_t *) &sp[1] = fmdiv (mmul (sp[2], sp[1]), sp[0]);
   sp++;
 }
 
@@ -95,7 +95,7 @@ Code (plus)
 
 Code (plus_store)
 {
-  *(Cell *) sp[0] += sp[1];
+  * (Cell *) sp[0] += sp[1];
   sp += 2;
 }
 
@@ -114,8 +114,8 @@ code (plus_loop_execution)
 Code (plus_loop)
 {
   question_pairs (LOOP_MAGIC);
-  compile1 ();
-  forward_resolve_ ();
+  compile1();
+  forward_resolve_();
 }
 
 COMPILES (plus_loop, plus_loop_execution,
@@ -134,8 +134,8 @@ Code (minus)
 
 code (dot)
 {
-  s_to_d_ ();
-  d_dot_ ();
+  s_to_d_();
+  d_dot_();
 }
 
 code (dot_quote_execution)
@@ -148,7 +148,7 @@ code (dot_quote_execution)
 
 Code (dot_quote)
 {
-  compile1 ();
+  compile1();
   alloc_parsed_string ('"');
 }
 
@@ -164,7 +164,7 @@ Code (slash)
 
 Code (slash_mod)
 {
-  *(fdiv_t *) sp = fdiv (sp[1], sp[0]);
+  * (fdiv_t *) sp = fdiv (sp[1], sp[0]);
 }
 
 Code (zero_less)
@@ -189,7 +189,7 @@ Code (one_minus)
 
 Code (two_store)
 {
-  *(dCell *) *sp = *(dCell *) &sp[1];
+  * (dCell *) *sp = * (dCell *) &sp[1];
   sp += 3;
 }
 
@@ -207,7 +207,7 @@ Code (two_fetch)
 {
   dCell *p = (dCell *) *sp--;
 
-  *(dCell *) sp = *p;
+  * (dCell *) sp = *p;
 }
 
 Code (two_drop)
@@ -250,9 +250,9 @@ colon_runtime (void)
 
 Code (colon)
 {
-  question_exec_ ();
+  question_exec_();
   header (colon_runtime, SMUDGED);
-  store_csp_ ();
+  store_csp_();
   STATE = TRUE;
   sys.locals = NULL;
 }
@@ -266,14 +266,14 @@ Code (semicolon)
 {
   if (sys.locals)
     {
-      compile2 ();
+      compile2();
       sys.locals = NULL;
     }
   else
-    compile1 ();
-  question_csp_ ();
+    compile1();
+  question_csp_();
   STATE = FALSE;
-  unsmudge_ ();
+  unsmudge_();
 }
 
 COMPILES2 (semicolon, semicolon_execution, locals_exit_execution,
@@ -311,8 +311,8 @@ Code (to_number)
 {
   sp[1] = (Cell)
     to_number ((char *) sp[1],
-	       (uCell *) &sp[0],
-	       (udCell *) &sp[2],
+	 (uCell *) &sp[0],
+	 (udCell *) &sp[2],
 	       BASE);
 }
 
@@ -329,7 +329,7 @@ Code (question_dupe)
 
 code (fetch)
 {
-  *sp = *(Cell *) *sp;
+  *sp = * (Cell *) *sp;
 }
 
 Code (abort)
@@ -344,12 +344,12 @@ code (abort_quote_execution)
   SKIP_STRING;
   if (*sp++ == 0)
     return;
-  tHrow (THROW_ABORT_QUOTE, p + 1, *(Byte *) p);
+  tHrow (THROW_ABORT_QUOTE, p + 1, * (Byte *) p);
 }
 
 Code (abort_quote)
 {
-  compile1 ();
+  compile1();
   alloc_parsed_string ('"');
 }
 
@@ -392,8 +392,8 @@ Code (and)
 
 Code (begin)
 {
-  compile1 ();
-  backward_mark_ ();
+  compile1();
+  backward_mark_();
   *--sp = DEST_MAGIC;
 }
 
@@ -401,7 +401,7 @@ COMPILES (begin, noop, SKIPS_NOTHING, BEGIN_STYLE);
 
 Code (c_store)
 {
-  *(char *) sp[0] = sp[1];
+  * (char *) sp[0] = sp[1];
   sp += 2;
 }
 
@@ -412,7 +412,7 @@ Code (c_comma)
 
 Code (c_fetch)
 {
-  *sp = *(Byte *) *sp;
+  *sp = * (Byte *) *sp;
 }
 
 Code (cell_plus)
@@ -434,7 +434,7 @@ Code (char)
   parse (' ', &p, &n);
   if (n == 0)
     tHrow (THROW_INVALID_NAME);
-  *--sp = *(Byte *) p;
+  *--sp = * (Byte *) p;
 }
 
 Code (char_plus)
@@ -510,8 +510,8 @@ code (do_execution)
 /* *INDENT-OFF* */
 Code (do)
 {
-  compile1 ();
-  forward_mark_ ();
+  compile1();
+  forward_mark_();
   *--sp = LOOP_MAGIC;
 }
 COMPILES (do, do_execution,
@@ -528,21 +528,21 @@ does_defined_runtime (void)
 
 code (does_execution)
 {
-  Xt p = runtime ();
+  Xt p = runtime();
 
   *p = does_defined_runtime;
   --p;
-  *(Xt **) p = ip;
+  * (Xt **) p = ip;
   if (lp != RP)
     ip = *rp++;
   else
-    locals_exit_execution_ ();
+    locals_exit_execution_();
 }
 
 Code (does)
 {
-  question_csp_ ();
-  compile1 ();
+  question_csp_();
+  compile1();
   sys.locals = NULL;
 }
 
@@ -568,10 +568,10 @@ code (else_execution)
 Code (else)
 {
   question_pairs (ORIG_MAGIC);
-  compile1 ();
-  ahead_ ();
-  rot_ ();
-  forward_resolve_ ();
+  compile1();
+  ahead_();
+  rot_();
+  forward_resolve_();
 }
 COMPILES (else, else_execution,
 	  SKIPS_OFFSET, ELSE_STYLE);
@@ -701,9 +701,9 @@ Code (execute)
 code (exit)
 {
   if (sys.locals)
-    compile2 ();
+    compile2();
   else
-    compile1 ();
+    compile1();
 }
 COMPILES2 (exit, semicolon_execution, locals_exit_execution,
 	   SKIPS_NOTHING, DEFAULT_STYLE);
@@ -732,7 +732,7 @@ Code (f_m_slash_mod)
 {
   Cell denom = *sp++;
 
-  *(fdiv_t *) sp = fmdiv (*(dCell *) sp, denom);
+  * (fdiv_t *) sp = fmdiv (* (dCell *) sp, denom);
 }
 
 Code (here)
@@ -760,8 +760,8 @@ code (if_execution)
 /* *INDENT-OFF* */
 Code (if)
 {
-  compile1 ();
-  ahead_ ();
+  compile1();
+  ahead_();
 }
 COMPILES (if, if_execution,
 	  SKIPS_OFFSET, IF_STYLE);
@@ -806,7 +806,7 @@ Code (literal)
 {
   if (STATE)
     {
-      compile1 ();
+      compile1();
       COMMA (*sp++);
     }
 }
@@ -825,8 +825,8 @@ code (loop_execution)
 Code (loop)
 {
   question_pairs (LOOP_MAGIC);
-  compile1 ();
-  forward_resolve_ ();
+  compile1();
+  forward_resolve_();
 }
 
 COMPILES (loop, loop_execution,
@@ -840,7 +840,7 @@ Code (l_shift)
 
 Code (m_star)
 {
-  *(dCell *) sp = mmul (sp[0], sp[1]);
+  * (dCell *) sp = mmul (sp[0], sp[1]);
 }
 
 Code (max)
@@ -899,10 +899,10 @@ Code (postpone)
 {
   const char *nfa;
 
-  question_comp_ ();
-  nfa = find_word ();
-  if (!(*nfa & IMMEDIATE))
-    compile1 ();
+  question_comp_();
+  nfa = find_word();
+  if (! (*nfa & IMMEDIATE))
+    compile1();
   COMMA (name_from (nfa));
 }
 
@@ -926,7 +926,7 @@ Code (r_fetch)
 
 Code (recurse)
 {
-  question_comp_ ();
+  question_comp_();
   if (LAST)
     COMMA (name_from (LAST));
   else
@@ -936,10 +936,10 @@ Code (recurse)
 Code (repeat)
 {
   question_pairs (DEST_MAGIC);
-  compile1 ();
-  backward_resolve_ ();
+  compile1();
+  backward_resolve_();
   question_pairs (ORIG_MAGIC);
-  forward_resolve_ ();
+  forward_resolve_();
 }
 
 COMPILES (repeat, else_execution,
@@ -956,7 +956,7 @@ code (rot)
 
 Code (r_shift)
 {
-  *(uCell *) &sp[1] >>= sp[0];
+  * (uCell *) &sp[1] >>= sp[0];
   sp++;
 }
 
@@ -974,7 +974,7 @@ Code (s_quote)
 {
   if (STATE)
     {
-      compile1 ();
+      compile1();
       alloc_parsed_string ('"');
     }
   else
@@ -982,7 +982,7 @@ Code (s_quote)
       char *p, *q;
       uCell n;
 
-      p = pocket ();
+      p = pocket();
       parse ('"', &q, &n);
       if (n > 255)
 	n = 255;
@@ -1012,7 +1012,7 @@ Code (s_m_slash_rem)
 {
   Cell denom = *sp++;
 
-  *(fdiv_t *) sp = smdiv (*(dCell *) sp, denom);
+  * (fdiv_t *) sp = smdiv (* (dCell *) sp, denom);
 }
 
 Code (source)
@@ -1046,9 +1046,9 @@ code (swap)
 
 Code (then)
 {
-  compile1 ();
+  compile1();
   question_pairs (ORIG_MAGIC);
-  forward_resolve_ ();
+  forward_resolve_();
 }
 
 COMPILES (then, noop, SKIPS_NOTHING, THEN_STYLE);
@@ -1061,7 +1061,7 @@ code (type)
 Code (u_dot)
 {
   *--sp = 0;
-  d_dot_ ();
+  d_dot_();
 }
 
 Code (u_less_than)
@@ -1072,14 +1072,14 @@ Code (u_less_than)
 
 Code (u_m_star)
 {
-  *(udCell *) sp = ummul ((uCell) sp[0], (uCell) sp[1]);
+  * (udCell *) sp = ummul ((uCell) sp[0], (uCell) sp[1]);
 }
 
 Code (u_m_slash_mod)
 {
   uCell denom = (uCell) *sp++;
 
-  *(udiv_t *) sp = umdiv (*(udCell *) sp, denom);
+  * (udiv_t *) sp = umdiv (* (udCell *) sp, denom);
 }
 
 Code (unloop)
@@ -1090,8 +1090,8 @@ Code (unloop)
 code (until)
 {
   question_pairs (DEST_MAGIC);
-  compile1 ();
-  backward_resolve_ ();
+  compile1();
+  backward_resolve_();
 }
 
 COMPILES (until, if_execution,
@@ -1099,7 +1099,7 @@ COMPILES (until, if_execution,
 
 Code (variable)
 {
-  create_ ();
+  create_();
   COMMA (0);
 }
 /* *INDENT-OFF* */
@@ -1107,9 +1107,9 @@ Code (while)
 {
   question_pairs (DEST_MAGIC);
   *--sp = DEST_MAGIC;
-  compile1 ();
-  ahead_ ();
-  two_swap_ ();
+  compile1();
+  ahead_();
+  two_swap_();
 }
 COMPILES (while, if_execution,
 	  SKIPS_OFFSET, WHILE_STYLE);
@@ -1128,24 +1128,24 @@ Code (xor)
 
 Code (left_bracket)
 {
-  question_comp_ ();
+  question_comp_();
   STATE = FALSE;
 }
 
 Code (bracket_tick)
 {
-  compile1 ();
-  tick_ ();
-  comma_ ();
+  compile1();
+  tick_();
+  comma_();
 }
 COMPILES (bracket_tick, literal_execution,
 	  SKIPS_NOTHING, DEFAULT_STYLE);
 
 Code (bracket_char)
 {
-  compile1 ();
-  char_ ();
-  comma_ ();
+  compile1();
+  char_();
+  comma_();
 }
 
 COMPILES (bracket_char, literal_execution,
@@ -1176,9 +1176,9 @@ Code (dot_paren)
       while (!parse (')', &p, &n))
 	{
 	  type (p, n);
-	  if (!refill ())
+	  if (!refill())
 	    return;
-	  cr_ ();
+	  cr_();
 	}
       type (p, n);
     }
@@ -1186,10 +1186,10 @@ Code (dot_paren)
 
 code (dot_r)
 {
-  to_r_ ();
-  s_to_d_ ();
-  r_from_ ();
-  d_dot_r_ ();
+  to_r_();
+  s_to_d_();
+  r_from_();
+  d_dot_r_();
 }
 
 Code (zero_not_equals)
@@ -1225,11 +1225,11 @@ Code (two_r_fetch)
 
 Code (colon_noname)
 {
-  question_exec_ ();
-  align_ ();
+  question_exec_();
+  align_();
   *--sp = (Cell) DP;
   COMMA (colon_runtime);
-  store_csp_ ();
+  store_csp_();
   STATE = TRUE;
 }
 
@@ -1244,13 +1244,13 @@ code (question_do_execution)
   if (sp[0] == sp[1])		/* if limits are equal */
     sp += 2, BRANCH;		/* drop them and branch */
   else
-    do_execution_ ();		/* else like DO */
+    do_execution_();		/* else like DO */
 }
 
 Code (question_do)
 {
-  compile1 ();
-  forward_mark_ ();
+  compile1();
+  forward_mark_();
   *--sp = LOOP_MAGIC;
 }
 
@@ -1260,8 +1260,8 @@ COMPILES (question_do, question_do_execution,
 Code (again)
 {
   question_pairs (DEST_MAGIC);
-  compile1 ();
-  backward_resolve_ ();
+  compile1();
+  backward_resolve_();
 }
 
 COMPILES (again, else_execution,
@@ -1277,13 +1277,13 @@ Code (c_quote)
 {
   if (STATE)
     {
-      compile1 ();
+      compile1();
       alloc_parsed_string ('"');
     }
   else
     {
-      s_quote_ ();
-      drop_ ();
+      s_quote_();
+      drop_();
       --*sp;
     }
 }
@@ -1293,7 +1293,7 @@ COMPILES (c_quote, c_quote_execution,
 /* *INDENT-OFF* */
 Code (case)
 {
-  compile1 ();
+  compile1();
   *--sp = (Cell) CSP;
   CSP = sp;
   *--sp = CASE_MAGIC;
@@ -1317,9 +1317,9 @@ Code (convert)
 Code (endcase)
 {
   question_pairs (CASE_MAGIC);
-  compile1 ();
+  compile1();
   while (sp < CSP)
-    forward_resolve_ ();
+    forward_resolve_();
   CSP = (Cell *) *sp++;
 }
 
@@ -1329,10 +1329,10 @@ COMPILES (endcase, drop,
 Code (endof)
 {
   question_pairs (OF_MAGIC);
-  compile1 ();
-  forward_mark_ ();
-  swap_ ();
-  forward_resolve_ ();
+  compile1();
+  forward_mark_();
+  swap_();
+  forward_resolve_();
   *--sp = CASE_MAGIC;
 }
 
@@ -1383,8 +1383,8 @@ code (of_execution)
 Code (of)
 {
   question_pairs (CASE_MAGIC);
-  compile1 ();
-  forward_mark_ ();
+  compile1();
+  forward_mark_();
   *--sp = OF_MAGIC;
 }
 
@@ -1411,7 +1411,7 @@ Code (parse)
       break;
     default:
       while (!parse (delim, (char **) &sp[1], (uCell *) &sp[0])
-	     && refill ());
+	     && refill());
       break;
     }
 #else
@@ -1426,7 +1426,7 @@ Code (pick)			/* PICK */
 
 Code (refill)
 {
-  *--sp = refill ();
+  *--sp = refill();
 }
 
 Code (restore_input)
@@ -1464,19 +1464,19 @@ Code (to)
   if (STATE)
     {
       char *w = word (' ');
-      int l = *(Byte *)w++;
+      int l = * (Byte *)w++;
       int n;
       const char *p;
 
       if (sys.locals && (n = find_local (w, l)))
 	{
-	  compile2 ();
+	  compile2();
 	  COMMA (n);
 	}
       p = find (w, l);
       if (p != NULL)
 	{
-	  compile1 ();
+	  compile1();
 	  COMMA (name_from (p));
 	}
       else
@@ -1484,7 +1484,7 @@ Code (to)
     }
   else
     {
-      const char *nfa = find_word ();
+      const char *nfa = find_word();
       *TO_BODY (name_from (nfa)) = *sp++;
     }
 }
@@ -1502,8 +1502,8 @@ Code (tuck)
 Code (u_dot_r)
 {
   *--sp = 0;
-  swap_ ();
-  d_dot_r_ ();
+  swap_();
+  d_dot_r_();
 }
 
 Code (u_greater_than)
@@ -1532,15 +1532,15 @@ Code (value)
 Code (within)
 {
   sp[2] = FLAG ((uCell) (sp[2] - sp[1]) <
-		(uCell) (sp[0] - sp[1]));
+		 (uCell) (sp[0] - sp[1]));
   sp += 2;
 }
 
 code (bracket_compile)
 {
-  question_comp_ ();
-  tick_ ();
-  comma_ ();
+  question_comp_();
+  tick_();
+  comma_();
 }
 
 Code (backslash)
@@ -1557,7 +1557,7 @@ Code (backslash)
       TO_IN = NUMBER_TIB;
       break;
     default:
-      refill ();
+      refill();
     }
 }
 /* *INDENT-OFF* */

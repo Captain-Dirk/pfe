@@ -45,10 +45,10 @@ Code (dot_s)
       {
 	/* only floating point stack not empty */
 	outf ("\n<stack empty>%*.7G ",
-	      (DECWIDTH + HEXWIDTH + 4 - 13) + 15, fp [0]);
+	 (DECWIDTH + HEXWIDTH + 4 - 13) + 15, fp [0]);
 	for (i = 1; i < fd; i++)
 	  outf ("\n%*.7G ",
-		(DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
+		 (DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
       }
   else
     if (fd == 0)
@@ -76,7 +76,7 @@ Code (dot_s)
 	  }
 	for (; i < fd; i++)
 	  outf ("\n%*.7G ",
-		(DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
+		 (DECWIDTH + HEXWIDTH + 4) + 15, fp [i]);
       }
 }
 
@@ -96,12 +96,12 @@ Code (dump)
   start_question_cr_();
   outf ("%*s ", HEXWIDTH, "");
   for (j = 0; j < 16; j++)
-    outf ("%02X ", (unsigned)((uCell)(p + j) & 0x0F));
+    outf ("%02X ", (unsigned) ((uCell)(p + j) & 0x0F));
   for (j = 0; j < 16; j++)
-    outf ("%X", (unsigned)((uCell)(p + j) & 0x0F));
+    outf ("%X", (unsigned) ((uCell)(p + j) & 0x0F));
   for (i = 0; i < n; i += 16, p += 16)
     {
-      if (question_cr ())
+      if (question_cr())
 	break;
       outf ("%0*lX ", HEXWIDTH, (unsigned long)(uCell)p);
       for (j = 0; j < 16; j++)
@@ -114,7 +114,7 @@ Code (dump)
 
 Code (see)
 {
-  const char *nfa = find_word ();
+  const char *nfa = find_word();
   Xt xt = name_from (nfa);
   decompile (nfa, xt);
 }
@@ -156,14 +156,14 @@ Code (cs_roll)
   Cell n = *sp++;
   dCell h = ((dCell *)sp) [n];
   for (; n > 0; n--)
-    ((dCell *)sp) [n] = ((dCell *)sp) [n - 1];
-  ((dCell *)sp) [0] = h;
+ ((dCell *)sp) [n] = ((dCell *)sp) [n - 1];
+ ((dCell *)sp) [0] = h;
 }
 
 Code (forget)
 {
   unsmudge_();
-  forget (find_word ());
+  forget (find_word());
 }
 
 Code (bracket_else)
@@ -176,7 +176,7 @@ Code (bracket_else)
       for (;;)
 	{
 	  p = word (' ');
-	  if ((len = *(Byte *)p++) == 0)
+	  if ((len = * (Byte *)p++) == 0)
 	    break;
 	  if (LOWER_CASE)
 	    upper (p, len);
@@ -188,7 +188,7 @@ Code (bracket_else)
 	    if (--level == 0) return;
 	}
     }
-  while (refill ());
+  while (refill());
   tHrow (THROW_UNEXPECTED_EOF);
 }
 

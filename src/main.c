@@ -74,7 +74,7 @@ fatal (const char *msg,...)
 
   va_start (p, msg);
   vsprintf (buf, msg, p);
-  fprintf (stderr, "\n%s: %s (fatal)\n", (char *) _argv[0], buf);
+  fprintf (stderr, "\n%s: %s (fatal)\n", (char *)_argv[0], buf);
   eXit (2);
 }
 
@@ -102,9 +102,9 @@ struct options option =		/* initialized with defaults */
   TOTAL_SIZE,			/* total_size of system in bytes */
 
 #if defined HPUX68K && !defined __GNUC__
-  (TOTAL_SIZE / 8) / CELLSIZE,
-  (TOTAL_SIZE / 16) / DFLOATSIZE,
-  (TOTAL_SIZE / 16) / CELLSIZE,
+ (TOTAL_SIZE / 8) / CELLSIZE,
+ (TOTAL_SIZE / 16) / DFLOATSIZE,
+ (TOTAL_SIZE / 16) / CELLSIZE,
 #else
   STACK_SIZE			/* stack size in cells */
   ? STACK_SIZE
@@ -164,15 +164,15 @@ howto (void)
 	   option.caps_on ? "ON" : "OFF",
 	   option.editor,
 	   option.float_input ? "ON" : "OFF",
-	   (int) option.max_files,
+	 (int) option.max_files,
 	   option.lower_case_fn ? "ON" : "OFF",
-	   (int) option.total_size >> 10,
+	 (int) option.total_size >> 10,
 	   option.lower_case_on ? "ON" : "OFF",
-	   (int) option.flt_stack_size,
-	   (int) option.pockets,
-	   (int) option.ret_stack_size,
-	   (int) option.stack_size,
-	   (int) option.cols, (int) option.rows);
+	 (int) option.flt_stack_size,
+	 (int) option.pockets,
+	 (int) option.ret_stack_size,
+	 (int) option.stack_size,
+	 (int) option.cols, (int) option.rows);
   eXit (1);
 }
 
@@ -253,7 +253,7 @@ get_options (int argc, char *argv[])
 	{
 	/* *INDENT-OFF* */
 	default:
-	case 'h': howto ();				continue;
+	case 'h': howto();				continue;
 	case 'b': option.block_file = val;		continue;
 	case 'D': option.save_dict = val;		continue;
 	case 'd': option.load_dict = val;		continue;
@@ -331,10 +331,10 @@ allocate (void *p, uCell size)
   typedef char pock_t[POCKET_SIZE];
   /* *INDENT-OFF* */
 #define ALLOC(TYPE,ALIGN,AREA,SIZE)				\
-  (								\
-   memtop.AREA = (TYPE *) ((size_t)q & ~((size_t)(ALIGN) - 1)),	\
+ (								\
+   memtop.AREA = (TYPE *) ((size_t)q & ~ ((size_t) (ALIGN) - 1)),	\
    memsiz.AREA = (SIZE) * sizeof (TYPE),			\
-   ADD (q, -(long)((SIZE) * sizeof (TYPE))),				\
+   ADD (q, - (long) ((SIZE) * sizeof (TYPE))),				\
    membot.AREA = (TYPE *)q					\
   )
 
@@ -353,7 +353,7 @@ allocate (void *p, uCell size)
   membot.dict = (Byte *) p;
   memtop.dict = (Byte *) q;
   memsiz.dict = (char *) q - (char *) p;
-  init_accept_lined ();
+  init_accept_lined();
 }
 
 /************************************************************************/
@@ -378,7 +378,7 @@ main (int argc, char *argv[])
   if (option.float_input)
     _control87 (EM_DENORMAL | EM_INEXACT, MCW_EM);
 #endif
-  install_signal_handlers ();
+  install_signal_handlers();
 #if !defined __WATCOMC__
   if (!isatty (STDIN_FILENO))
     option.stdio = 1;
@@ -386,7 +386,7 @@ main (int argc, char *argv[])
 #endif
     {
       option.stdio = 0;
-      if (!prepare_terminal ())
+      if (!prepare_terminal())
 	{
 	  if (!option.quiet)
 	    fputs ("[unknown terminal, "
@@ -400,7 +400,7 @@ main (int argc, char *argv[])
 	  option.canonical = 1;
 #endif
 	}
-      interactive_terminal ();
+      interactive_terminal();
       atexit (system_terminal);
     }
   if (!option.quiet)
@@ -423,7 +423,7 @@ main (int argc, char *argv[])
   allocate ((char *) getmem ((size_t) option.total_size),
 	    option.total_size);
 
-  initialize_system ();
+  initialize_system();
 
   /* If a dictionary image was built and saved, quit now: */
   if (option.save_dict)
@@ -443,7 +443,7 @@ main (int argc, char *argv[])
       return 0;
     }
   if (option.verbose)
-    dot_memory_ ();
-  do_abort ();
+    dot_memory_();
+  do_abort();
   return 0;
 }

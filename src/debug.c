@@ -41,14 +41,14 @@ decompile_word (const Xt *ip, char *p, Decomp *d)
   *d = s ? s->decomp : default_style;
   if (*xt == literal_execution_)
     {
-      strcpy (p, str_dot (*(Cell *) ip, buf + sizeof buf, BASE));
+      strcpy (p, str_dot (* (Cell *) ip, buf + sizeof buf, BASE));
       return ++ip;
     }
   if (*xt == locals_bar_execution_)
     {
       int i;
 
-      locals[level] = *(Cell *) ip;
+      locals[level] = * (Cell *) ip;
       p += SPRFIX (sprintf (p, "LOCALS| "));
       for (i = locals[level]; --i >= 0;)
 	p += SPRFIX (sprintf (p, "<%c> ", 'A' - 1 + locals[level] - i));
@@ -71,17 +71,17 @@ decompile_word (const Xt *ip, char *p, Decomp *d)
     }
   if (*xt == local_execution_)
     {
-      sprintf (p, "<%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
+      sprintf (p, "<%c> ", 'A' + 1 + locals[level] - (int)*(Cell *)ip);
       return ++ip;
     }
   if (*xt == to_local_execution_)
     {
-      sprintf (p, "TO <%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
+      sprintf (p, "TO <%c> ", 'A' + 1 + locals[level] - (int)*(Cell *)ip);
       return ++ip;
     }
   if (*xt == plus_to_local_execution_)
     {
-      sprintf (p, "+TO <%c> ", 'A' + 1 + locals[level] - (int) *(Cell *) ip);
+      sprintf (p, "+TO <%c> ", 'A' + 1 + locals[level] - (int)*(Cell *)ip);
       return ++ip;
     }
   if (s == NULL)
@@ -104,7 +104,7 @@ decompile_word (const Xt *ip, char *p, Decomp *d)
       return ip;
     case SKIPS_DCELL:
       sprintf (p, "%s. ",
-	       str_d_dot_r (*(dCell *) ip, buf + sizeof buf, 0, BASE));
+	       str_d_dot_r (* (dCell *) ip, buf + sizeof buf, 0, BASE));
       INC (ip, dCell);
 
       return ip;
@@ -113,14 +113,14 @@ decompile_word (const Xt *ip, char *p, Decomp *d)
       if (!DFALIGNED (ip))
 	ip++;
 #endif
-      sprintf (p, "%e ", *(double *) ip);
+      sprintf (p, "%e ", *(double *)ip);
       INC (ip, double);
 
       return ip;
     case SKIPS_STRING:
       sprintf (p, "%.*s %.*s\" ",
 	       *nfa & 0x1F, nfa + 1,
-	       (int) *(Byte *) ip, (Byte *) ip + 1);
+	 (int) * (Byte *) ip, (Byte *) ip + 1);
       SKIP_STRING;
       return ip;
     case SKIPS_2STRINGS:
@@ -130,7 +130,7 @@ decompile_word (const Xt *ip, char *p, Decomp *d)
 	SKIP_STRING;
 	sprintf (p, "%.*s %.*s %.*s ",
 		 *nfa & 0x1F, nfa + 1, (int) *s1, s1 + 1,
-		 (int) *(Byte *) ip, (Byte *) ip + 1);
+		 (int) * (Byte *) ip, (Byte *) ip + 1);
 	SKIP_STRING;
 	return ip;
       }
@@ -144,7 +144,7 @@ decompile_rest (const Xt *ip, int nl, int indent)
   Seman2 *s;
   Decomp d;
 
-  start_question_cr_ ();
+  start_question_cr_();
   for (;;)
     {
       s = (Seman2 *) to_semant (*ip);
@@ -152,7 +152,7 @@ decompile_rest (const Xt *ip, int nl, int indent)
       indent += d.ind_bef;
       if ((!nl && d.cr_bef) || OUT + (int)strlen (buf) >= cols)
 	{
-	  if (question_cr ())
+	  if (question_cr())
 	    break;
 	  nl = 1;
 	}
@@ -166,7 +166,7 @@ decompile_rest (const Xt *ip, int nl, int indent)
       indent += d.ind_aft;
       if (d.cr_aft)
 	{
-	  if (question_cr ())
+	  if (question_cr())
 	    break;
 	  nl = 1;
 	}
@@ -180,7 +180,7 @@ decompile (const char *nfa, Xt xt)
 {
   char buf[80];
 
-  cr_ ();
+  cr_();
   if (*xt == create_runtime ||
       *xt == sysvar_runtime)
     {
@@ -201,24 +201,24 @@ decompile (const char *nfa, Xt xt)
     }
   else if (*xt == sysconst_runtime)
     {
-      DOT (**(Cell **) TO_BODY (xt), buf);
+      DOT (** (Cell **) TO_BODY (xt), buf);
       outs ("CONSTANT ");
       dot_name (nfa);
     }
   else if (*xt == two_constant_runtime)
     {
-      DDOTR (*(dCell *) TO_BODY (xt), 0, buf);
+      DDOTR (* (dCell *) TO_BODY (xt), 0, buf);
       outs (". 2CONSTANT ");
       dot_name (nfa);
     }
   else if (*xt == f_constant_runtime)
     {
-      outf ("%g FCONSTANT ", *(double *) dfaligned ((Cell) TO_BODY (xt)));
+      outf ("%g FCONSTANT ", * (double *) dfaligned ((Cell)TO_BODY (xt)));
       dot_name (nfa);
     }
   else if (*xt == f_variable_runtime)
     {
-      outf ("%g FVARIABLE ", *(double *) dfaligned ((Cell) TO_BODY (xt)));
+      outf ("%g FVARIABLE ", * (double *) dfaligned ((Cell)TO_BODY (xt)));
       dot_name (nfa);
     }
   else if (*xt == marker_runtime)
@@ -236,14 +236,14 @@ decompile (const char *nfa, Xt xt)
     {
       outs (": ");
       dot_name (nfa);
-      cr_ ();
+      cr_();
       decompile_rest ((Xt *) TO_BODY (xt), 1, 4);
     }
   else if (*xt == does_defined_runtime ||
 	   *xt == debug_does_defined_runtime)
     {
       outs ("DOES> ");
-      decompile_rest (((Xt **) xt)[-1], 0, 4);
+      decompile_rest (( (Xt **) xt)[-1], 0, 4);
     }
   else
     {
@@ -294,14 +294,14 @@ display (Xt *ip)
   int indent = maxlevel * 2;
   int depth = sys.s0 - sp, i;
 
-  prompt_col ();
+  prompt_col();
   for (i = 0; i < depth; i++)
     {
-      outf ("%10ld ", (long) sp[i]);
+      outf ("%10ld ", (long)sp[i]);
       if (OUT + 11 >= cols)
 	break;
     }
-  cr_ ();
+  cr_();
   decompile_word (ip, buf, &style);
   outf ("%*s%c %s", indent, "", category (**ip), buf);
 }
@@ -315,18 +315,18 @@ interaction (Xt *ip)
     {
       display (ip);
 
-      prompt_col ();
+      prompt_col();
       outs ("> ");
-      c = getekey ();
-      backspace_ ();
-      backspace_ ();
+      c = getekey();
+      backspace_();
+      backspace_();
       if (isalpha (c))
 	c = tolower (c);
 
       switch (c)
 	{
 	default:
-	  c_bell ();
+	  c_bell();
 	  continue;
 	case EKEY_kr:
 	case 'd':
@@ -355,7 +355,7 @@ interaction (Xt *ip)
 	      decompile (to_name (*ip), *ip);
 	      break;
 	    case ':':
-	      cr_ ();
+	      cr_();
 	      decompile_rest ((Xt *) TO_BODY (*ip), 1, 4);
 	      break;
 	    case 'd':
@@ -363,7 +363,7 @@ interaction (Xt *ip)
 	      decompile_rest ((Xt *) (*ip)[-1], 0, 4);
 	      break;
 	    }
-	  cr_ ();
+	  cr_();
 	  continue;
 	case 'r':
 	  opcounter = 0;
@@ -441,10 +441,10 @@ single_step (void)		/* single stepping */
 #ifdef W
 	Xt w = *ip++;		/* ip is register but W isn't */
 
-	(*w) ();
+	 (*w)();
 #else
 	W = *ip++;		/* ip and W are same: register or not */
-	(*W) ();
+	 (*W)();
 #endif
       }
     }
@@ -453,24 +453,24 @@ single_step (void)		/* single stepping */
 void
 debug_colon_runtime (void)
 {
-  colon_runtime ();
+  colon_runtime();
   if (!debugging)
     {
-      debug_on ();
-      single_step ();
-      debug_off ();
+      debug_on();
+      single_step();
+      debug_off();
     }
 }
 
 void
 debug_does_defined_runtime (void)
 {
-  does_defined_runtime ();
+  does_defined_runtime();
   if (!debugging)
     {
-      debug_on ();
-      single_step ();
-      debug_off ();
+      debug_on();
+      single_step();
+      debug_off();
     }
 }
 
@@ -490,7 +490,7 @@ Code (debug)
 
 Code (no_debug)
 {
-  Xt xt = name_from (find_word ());
+  Xt xt = name_from (find_word());
   if (*xt == debug_colon_runtime)
     *xt = colon_runtime;
   else if (*xt == debug_does_defined_runtime)
