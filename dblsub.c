@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -41,7 +41,8 @@
  * (duz 16Jul93)
  */
 
-#include "missing.h"
+#include <limits.h>
+#include "sysdep.h"
 
 #include "efconst.h"
 #include "dblsub.h"
@@ -191,11 +192,11 @@ uddiv (dCell num, dCell denom)	/* unsigned divide procedure, double prec */
 	return res;
 }
 
-fdiv_t
+udiv_t
 umdiv (dCell num, uCell denom)	/* unsigned divide procedure, mixed prec */
 {
 	dcast d;
-	fdiv_t res;
+	udiv_t res;
 
 	d.c.hi = num.hi;
 	d.c.lo = num.lo;
@@ -214,7 +215,7 @@ fmdiv (dCell num, Cell denom)	/* floored divide procedure, mixed prec */
 	d.c.lo = num.lo;
 	res.quot = d.n / denom;
 	res.rem = d.n % denom;
-	if ((num.hi ^ denom) < 0)
+	if (res.rem && (num.hi ^ denom) < 0)
 		res.quot--,
 		res.rem += denom;
 	return res;

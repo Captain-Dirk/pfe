@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,14 +39,10 @@
  * (duz 09Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdlib.h>
-#ifdef AIX3
-#include <sys/errno.h>
-#else
 #include <errno.h>
-#endif
 #include <string.h>
 
 #include "term.h"
@@ -80,9 +76,15 @@ Code (question_terminal)	/* ?TERMINAL */
 
 Code (compile)			/* COMPILE */
 {
-	question_comp_();
-	COMPILE (compile);
+	compile ();
 	bracket_compile_();
+}
+COMPILES (compile, postpone_execution);
+
+void
+vocabulary_runtime (void)
+{
+	sys.context [0] = (Wordl *)w;
 }
 
 Code (vocabulary)		/* VOCABULARY */
@@ -250,7 +252,7 @@ Code (n_to_link)		/* N>LINK */
 /* FIG Forth compatibility						     */
 /*****************************************************************************/
 
-Code (dot_line)			/* .LINE (line# block# ---) */
+Code (dot_line)			/* .LINE (line# block# --) */
 {
 	dot_line (sp [0], sp [1]);
 	sp += 2;
@@ -338,6 +340,23 @@ code (unsmudge)			/* UNSMUDGE (turn smudge-bit off) */
 /* some well known words with no clear pedigree				     */
 /*****************************************************************************/
 
+Code (u_d_dot_r)		/* UD.R */
+{
+	Cell w = *sp++;
+	less_number_sign_();
+	number_sign_s_();
+	number_sign_greater_();
+	spaces (w - *sp);
+	type_();
+}
+
+Code (u_d_dot)			/* UD. */
+{
+	*--sp = 0;
+	u_d_dot_r_();
+	space_();
+}
+
 Code (dot_name)			/* .NAME */
 {
 	dot_name ((char *)*sp++);
@@ -351,6 +370,24 @@ Code (dash_rot)			/* -ROT */
 	sp [1] = h;
 }
 
+Code (dash_roll)		/* -ROLL */
+{
+	Cell n = *sp++;
+	Cell h = sp [n];
+	Cell i;
+
+	for (i = 0; i <= n; i++)
+		sp [i] = sp [i + 1];
+	sp [i] = h;
+}
+
+Code (bounds)			/* BOUNDS */
+{
+	Cell h = sp [1];
+	sp [1] += sp [0];
+	sp [0] = h;
+}
+
 Code (off)			/* OFF */
 {
 	*(Cell *)*sp++ = FALSE;
@@ -361,12 +398,12 @@ Code (on)			/* ON */
 	*(Cell *)*sp++ = TRUE;
 }
 
-Code (r_from_drop)
+Code (r_from_drop)		/* R>DROP */
 {
 	rp++;
 }
 
-Code (dup_to_r)
+Code (dup_to_r)			/* DUP>R */
 {
 	RPUSH (*sp);
 }
@@ -377,11 +414,6 @@ Code (i_tick)			/* I' */
 	*--sp = RP [1];
 }
 #endif
-
-Code (runtime)			/* RUNTIME */
-{
-	*--sp = (Cell)runtime ();
-}
 
 Code (vocs)			/* VOCS */
 {
@@ -482,11 +514,6 @@ Code (paren_forget)		/* (FORGET) (addr ---) */
 	forget ((void *)*sp++);
 }
 
-code (bell)			/* BELL (--) make noise */
-{
-	outc ('\a');
-}
-
 Code (tab)			/* TAB (n --) jump to next divisible column */
 {
 	tab (*sp++);
@@ -504,7 +531,7 @@ Code (question_stop)		/* ?STOP (-- flag) check for 'q' pressed */
 
 code (start_question_cr)	/* START?CR */
 {				/* initialize for more-like effect */
-	sys.more = sys.ymax - 2;
+	sys.more = ymax - 2;
 	sys.lines = 0;
 }
 
@@ -562,6 +589,7 @@ Code (question_xy)		/* ?XY (-- x y) */
 #define	cls_			clrscr
 #define	clreol_			clreol
 #define	home_			home
+#define bell_			bell
 #define highlight_		standout_on
 #define minus_highlight_	standout_off
 #define underline_		underline_on
@@ -643,11 +671,20 @@ Code (system)
 	system (buf);
 }
 
+Code (system_quote_execution)
+{
+	char buf [0x100], *p = (char *)ip;
+
+	ADD (ip, aligned (*p + 1));
+	store_asciiz (p+1, *(Byte *)p, buf, sizeof buf);
+	system (buf);
+}
+
 Code (system_quote)
 {
 	if (sys.state)
 	{
-		COMPILE (system_quote);
+		compile ();
 		alloc_parsed_string ('"');
 	}
 	else
@@ -660,6 +697,7 @@ Code (system_quote)
 		system (buf);
 	}
 }
+COMPILES (system_quote, system_quote_execution);
 
 
 LISTWORDS (misc) =
@@ -668,7 +706,7 @@ LISTWORDS (misc) =
 	CO ("2+",		two_plus),
 	CO ("2-",		two_minus),
 	CO ("?TERMINAL",	question_terminal),
-	COi("COMPILE",		compile),
+	CS ("COMPILE",		compile),
 	CO ("NOT",		invert),
 	CO ("VOCABULARY",	vocabulary),
 /* FORTH-83 system extension word set */
@@ -676,13 +714,12 @@ LISTWORDS (misc) =
 	CO ("<RESOLVE",		backward_resolve),
 	CO ("MARK>",		forward_mark),
 	CO ("RESOLVE>",		forward_resolve),
-	CO ("BRANCH",		branch),
-	CO ("?BRANCH",		question_branch),
+	CO ("BRANCH",		if_execution),
+	CO ("?BRANCH",		else_execution),
 	SV ("CONTEXT",		sys.context),
 	SV ("CURRENT",		sys.current),
 /* FORTH-83 controlled reference words */
-	COi("-->",		next_block),
-	COi("END",		until),
+	CI ("-->",		next_block),
 	CO ("INTERPRET",	interpret),
 	CO ("K",		k),
 	CO ("OCTAL",		octal),
@@ -725,13 +762,16 @@ LISTWORDS (misc) =
 	CO ("SMUDGE",		smudge),
 	CO ("UNSMUDGE",		unsmudge),
 /* words without pedigree */
+	CO ("UD.R",		u_d_dot_r),
+	CO ("UD.",		u_d_dot),
 	CO (".NAME",		dot_name),
 	CO ("-ROT",		dash_rot),
+	CO ("-ROLL",		dash_roll),
+	CO ("BOUNDS",		bounds),
 	CO ("OFF",		off),
 	CO ("ON",		on),
 	CO ("R>DROP",		r_from_drop),
 	CO ("DUP>R",		dup_to_r),
-	CO ("RUNTIME",		runtime),
 	CO ("VOCS",		vocs),
 /* more comparision */
 	CO ("<=",		less_equal),
@@ -764,6 +804,8 @@ LISTWORDS (misc) =
 	CO (".VERSION",		dot_version),
 	CO (".MEMORY",		dot_memory),
 /* more advanced screen control */
+	SC ("XMAX",		xmax),
+	SC ("YMAX",		ymax),
 	CO ("?XY",		question_xy),
 	CO ("CLS",		cls),
 	CO ("CLREOL",		clreol),
@@ -787,6 +829,6 @@ LISTWORDS (misc) =
 	CO ("EDT",		edit_text_file),
 	CO ("INCLUDE",		include),
 	CO ("SYSTEM",		system),
-	COi("SYSTEM\"",		system_quote),
+	CS ("SYSTEM\"",		system_quote),
 };
 COUNTWORDS (misc, "Compatibility + miscellaneous");

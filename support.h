@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -42,8 +42,8 @@
 #ifndef __SUPPORT_H
 #define __SUPPORT_H
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 #ifndef __EF_H
@@ -57,72 +57,40 @@
 
 /* miscellaneous =========================================================== */
 
-code (decimal);
-code (fetch);
-code (dot);
-code (swap);
 code (rot);
 code (invert);
-code (until);
+code (fetch);
+code (pocket);
 code (update);
 code (save_buffers);
 code (close_all_files);
+code (decimal);
+code (dot);
 code (dot_version);
 code (dot_memory);
-code (pocket);
 
-/* runtimes and execution semantics of control flow words ================== */
+/* runtimes and execution semantics ======================================== */
 
-void colon_runtime (void);
+void compile (void);
+code (if_execution);
+code (else_execution);
+
 void create_runtime (void);
 void constant_runtime (void);
-void two_constant_runtime (void);
-void f_constant_runtime (void);
+void colon_runtime (void);
 void sysvar_runtime (void);
 void sysconst_runtime (void);
 void vocabulary_runtime (void);
-void marker_runtime (void);
 void does_defined_runtime (void);
+void marker_runtime (void);
+void two_constant_runtime (void);
+void f_constant_runtime (void);
 
-code (exit);
-code (branch);
-code (question_branch);
-code (drop);
 code (literal_execution);
-code (two_literal_execution);
 code (f_literal_execution);
+code (s_quote_execution);
+code (postpone_execution);
 
-extern pcode compile_table [];
-
-enum				/* to index the compile_table */
-{
-	compile_code_exit,
-	compile_code_locals_bar,
-	compile_code_local_exit,
-	compile_code_local,
-	compile_code_to_local,
-	compile_code_does,
-	compile_code_literal,
-	compile_code_two_literal,
-	compile_code_f_literal,
-	compile_code_c_quote,
-	compile_code_s_quote,
-	compile_code_dot_quote,
-	compile_code_abort_quote,
-	compile_code_system_quote,
-	compile_code_compile,
-	compile_code_to_value,
-	compile_code_branch,
-	compile_code_question_branch,
-	compile_code_do,
-	compile_code_question_do,
-	compile_code_loop,
-	compile_code_plus_loop,
-	compile_code_of,
-	compile_code_endcase
-};
-
-#define	COMPILE(X) COMMA (compile_table + compile_code_##X)
 
 /* strings ================================================================= */
 
@@ -136,7 +104,7 @@ char num2dig (uCell n);
 void hold (char c);
 int dig2num (Byte c, uCell *n);
 char *to_number (char *p, uCell *n, dCell *d);
-Flag floating_question (char *p, uCell n, double *f);
+Flag to_float (char *p, Cell n, double *f);
 
 code (less_number_sign);
 code (number_sign_s);
@@ -230,7 +198,6 @@ code (aligned);
 
 char *alloc_string (char *s, int l);
 char *alloc_parsed_string (char del);
-Head *make_head (char *name, int count, char flags, Wordl *wid);
 void header (pcode cfa, char flags);
 
 #define TO_BODY(C)	((Cell *)((CFA)(C) + 1))

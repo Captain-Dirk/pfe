@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 08Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <string.h>
 #include <ctype.h>
@@ -109,11 +109,11 @@ Code (compare)
 
 	sp += 3;
 	if (u1 < u2)
-		*sp = (d = memcmp (p1, p2, u1) == 0)
+		*sp = (d = memcmp (p1, p2, u1)) == 0
 			? -1
 			: d < 0 ? -1 : 1;
 	else
-		*sp = (d = memcmp (p1, p2, u2) == 0)
+		*sp = (d = memcmp (p1, p2, u2)) == 0
 			? u1 == u2 ? 0 : 1
 			: d < 0 ? -1 : 1;
 }
@@ -134,14 +134,13 @@ Code (search)
 	}
 }
 
-
 Code (sliteral)
 {
-	question_comp_();
-	COMPILE (s_quote);
+	compile ();
 	alloc_string ((char *)sp [1], sp [0]);
 	sp += 2;
 }
+COMPILES (sliteral, s_quote_execution);
 
 
 LISTWORDS (string) =
@@ -153,6 +152,6 @@ LISTWORDS (string) =
 	CO ("CMOVE>",		cmove_up),
 	CO ("COMPARE",		compare),
 	CO ("SEARCH",		search),
-	COi("SLITERAL",		sliteral)
+	CS ("SLITERAL",		sliteral)
 };
 COUNTWORDS (string, "String + extensions");

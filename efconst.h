@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -44,7 +44,6 @@
 
 /* Configuration defaults, change to taste */
 
-#define BIG_ENDIAN	0	/* 0 -> low byte first (i86), 1 -> like M68k */
 #define	TOTAL_SIZE	0x80000	/* size of system altogether */
 #define STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 8 */
 #define FLT_STACK_SIZE	0	/* 0 -> TOTAL_SIZE / 16 */
@@ -54,12 +53,14 @@
 #define MIN_PAD		0x400	/* minimum free space in PAD */
 #define POCKET_SIZE	0x400	/* string buffer for interpretation of S" */
 #define HISTORY_SIZE	0x1000	/* size of command line history buffer */
-#define MAX_SIGNAL	17	/* signals used in your system */
 #define	ORDER_LEN	16	/* maximum word lists in search order */
 #define LD_LOCALS	5	/* 2^n is number of local variables allowed */
 #define LD_THREADS	5	/* 2^n is number of threads in words list */
+#define	INTR_KEY	''	/* which key should send a SIG_INT */
+#define	QUIT_KEY	''	/* which key should send a SIG_QUIT */
+#define	SUSP_KEY	''	/* which key should send a SIGTSTP */
 #define EDITOR_IS	"emacs"	/* preferred editor for text files */
-#define LOWER_CASE	1	/* allow "dup" to match "DUP" */
+#define LOWER_CASE	1	/* allow "dup" to find "DUP" */
 
 #define LOGNAME		"you"	/* if your machine has no env-variable */
 				/* LOGNAME, put your name here */
@@ -67,8 +68,8 @@
 
 /* other constants, do not change! */
 
-#define VERSION		"0.7.4a"
-#define DATE		"04-Aug-93"
+#define VERSION		"0.7.5"
+#define DATE		"06-Aug-93"
 
 #ifdef TRUE
 #undef TRUE
@@ -87,19 +88,35 @@
 #define	TIB_SIZE	0x100	/* size of terminal input buffer */
 #define	BPBUF		0x400	/* bytes per block */
 
-#define	HXSTR		"%08X"
-#define	DCSTR		"%10d"
-
-#if BIG_ENDIAN		/* to assure proper arguments on stack */
-#define EXCEPTION_MAGIC	0x58435054 /* 'XCPT' exception */
-#define INPUT_MAGIC	0x5356494E /* 'SVIN' saved input */
-#else
-#define EXCEPTION_MAGIC	0x54504358
-#define INPUT_MAGIC	0x4E495653
-#endif
-
 #define MAX_LOCALS	(1<<LD_LOCALS)
 #define THREADS		(1<<LD_THREADS)
+
+#define	HXSTR		"%08X"	/* used by .S and DUMP */
+#define	DCSTR		"%10d"
+
+#if BIG_ENDIAN	/* some magic numbers to assure proper arguments on stack */
+
+#define EXCEPTION_MAGIC	0x58435054 /* 'XCPT' exception */
+#define INPUT_MAGIC	0x5356494E /* 'SVIN' saved input */
+
+#define DEST_MAGIC	0x44455354 /* was wohl? */
+#define ORIG_MAGIC	0x4F524947
+#define LOOP_MAGIC	0x4C4F4F50
+#define CASE_MAGIC	0x43415345
+#define OF_MAGIC	0X4F464F46
+
+#else
+
+#define EXCEPTION_MAGIC	0x54504358
+#define INPUT_MAGIC	0x4E495653
+
+#define DEST_MAGIC	0x54534544
+#define ORIG_MAGIC	0x4749524F
+#define LOOP_MAGIC	0x504F4F4C
+#define CASE_MAGIC	0x45415343
+#define OF_MAGIC	0X464F464F
+
+#endif
 
 /* some THROW codes */
 

@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,8 +39,8 @@
  * (duz 09May93)
  */
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 #include <stdio.h>
@@ -51,14 +51,18 @@
 
 #include <unistd.h>
 #include <fcntl.h>
+#include <termios.h>
 #include <sys/ioctl.h>
-#ifdef AIX3
-#include <sys/errno.h>
+#include <errno.h>
+
+#ifdef LACKS_TERMCAP
+#include "termcap.h"
 #else
 #include <termcap.h>
 #endif
 
 #include "efmacros.h"
+#include "efconst.h"
 #include "syserr.h"
 #include "term.h"
 
@@ -101,54 +105,9 @@ no_waitchar (int fd)
 /* initialize standard input DEVICE (terminal)				     */
 /*===========================================================================*/
 
-/* switch between two flavours of iocntl()-usage: */
-
-#define USE_IOCTL	1	/* as described by Rochkind */
-#define USE_TERMIOS	0	/* as available in Linux for example */
-
-#define	INTR_CHAR	'';	/* sends a SIG_INT */
-
-#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON | BRKINT))
+#define	C_IFLAGS	(~(INLCR | ICRNL | IUCLC | ISTRIP | IXON))
 #define C_OFLAGS	(~(0))
-#define C_LFLAGS	(~(ICANON | ISIG | ECHO))
-
-
-#if USE_IOCTL
-
-#include <termio.h>
-#include <sys/ioctl.h>
-
-static struct termio terminal_save;
-
-static void
-reset_term_device (void)
-{
-	if (!isatty (0))
-		return;
-	ioctl (0, TCSETAF, &terminal_save);
-}
-
-static int
-init_term_device (void)
-{
-	struct termio t;
-
-	if (!isatty (0))
-		return 0;
-	ioctl (0, TCGETA, &t);
-	terminal_save = t;
-	t.c_iflag &= C_IFLAGS;
-	t.c_oflag &= C_OFLAGS;
-	t.c_lflag &= C_LFLAGS;
-	t.c_cc [0] = INTR_CHAR;
-	t.c_cc [4] = 1;		/* MIN mapped to EOT */
-	t.c_cc [5] = 0;		/* TIME mapped to EOL */
-	return ioctl (0, TCSETAF, &t) != -1;
-}
-
-#elif USE_TERMIOS
-
-#include <termios.h>
+#define C_LFLAGS	(~(ICANON | ECHO))
 
 static struct termios termios_save;
 
@@ -161,26 +120,45 @@ reset_term_device (void)
 }
 
 static int
-init_term_device (void)
+init_terminal_mode (void)
 {
 	struct termios t;
 
 	if (!isatty (0))
-		return;
+		return 0;
 	tcgetattr (0, &t);
 	termios_save = t;
 	t.c_iflag &= C_IFLAGS;
 	t.c_oflag &= C_OFLAGS;
 	t.c_lflag &= C_LFLAGS;
-	t.c_cc [VINTR] = INTR_CHAR;
 	t.c_cc [VMIN] = 1;
 	t.c_cc [VTIME] = 0;
+	t.c_cc [VINTR] = INTR_KEY;
+	t.c_cc [VQUIT] = QUIT_KEY;
+	t.c_cc [VSUSP] = /* SUSP_KEY */0xFF;
 	return tcsetattr (0, TCSAFLUSH, &t) != -1;
 }
 
-#else
-#error select flavor of terminal setting
-#endif
+int
+set_interrupt_key (char ch)
+/* if ch != 0 enables SIG_INT on key ch, else disables SIG_INT */
+/* returns old break key */
+{
+	struct termios t;
+	char old;
+
+	if (!isatty (0))
+		return -1;
+	tcgetattr (0, &t);
+	if (ch)
+		t.c_iflag |= BRKINT;
+	else
+		t.c_iflag &= ~BRKINT;
+	old = t.c_cc [VINTR];
+	t.c_cc [VINTR] = ch;
+	tcsetattr (0, TCSAFLUSH, &t);
+	return old;
+}
 
 
 /*===========================================================================*/
@@ -208,7 +186,7 @@ kbd_init (void)
 		saved_fcntl [fd] = fcntl (fd, F_GETFL, 0);
 	no_waitchar (0);
 	atexit (kbd_close);
-	if (!init_term_device ())
+	if (!init_terminal_mode ())
 		return 0;
 	atexit (reset_term_device);
 	return 1;

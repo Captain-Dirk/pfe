@@ -6,41 +6,41 @@ I was able to fix these errors and do the following improvements:
 
 0.7.0 -- 0.7.1
 
-	- including file from commandline "activated"
+	- Including file from command line "activated".
 	- POSTPONE fixed
 	- BLOCK/BUFFER/UPDATE more stable now
-	- the block editor learned
+	- The block editor learned:
 		. how to search (^QF) and replace (^QA)
 		. how to insert (^KV) and delete (^KG) screens
 		. how to display some help - there will be more
-	- compressed the distribution with compress instead of gzip
-	- less strong error checking in signal handling
-	- runs with AIX 3.x now (BIG_ENDIAN = 1, -DAIX3)
+	- Compressed the distribution with compress instead of gzip.
+	- Less strong error checking in signal handling.
+	- Runs with AIX 3.x now (BIG_ENDIAN = 1, -DAIX3).
 
 0.7.1 -- 0.7.2
 
-	- fixed FCONSTANT
-	- file access word set completed
-	- POCKET (-- addr u) added for interactive use of S"
-	- USING and EDIT deal with read-only files now
+	- Fixed FCONSTANT.
+	- File access word set completed.
+	- POCKET (-- addr u) added for interactive use of S".
+	- USING and EDIT deal with read-only files now.
 		hint: Do EMPTY-BUFFERS if you accidentally UPDATEd
 		a block in a readonly file.
 	- EKEY reworked, now returns a distinct code for every key
-		termcap informs about
-	- C-source: better naming of several structure members
+		termcap informs about.
+	- C-source: better naming of several structure members.
 
 0.7.2 -- 0.7.3
 
 	- UNTIL now really immediate.
 	- Block editor: find and replace fixed.
 	- Block editor: stamps changed screens now with LOGNAME
-	  and date/time. Turn feature on/off with ^OS.
+		and date/time. Turn feature on/off with ^OS.
 	- Commandline allows recall of one command with ^E now.
 	- Variable LOWER-CASE added. If 0<> "dup" finds "DUP".
 	- Command line option -l defaults LOWER-CASE to TRUE.
 	- ^C at the command line toggles CAPS-mode: lower and
-	  upper case characters are exchanged.
-	- ^OC in the block editor toggles similar CAPS mode
+		upper case characters are exchanged.
+	- ^OC in the block editor toggles similar CAPS mode.
 
 0.7.3 -- 0.7.4
 
@@ -48,14 +48,36 @@ I was able to fix these errors and do the following improvements:
 	- Some minor bugs in the interpreter fixed.
 	- Command line history now fully operable.
 	  Try up/down-arrow, ^E/^X.
-	- More block-editor help. Pops up after 1 second past ^Q/K/O.
+	- More block-editor help. Pops up 1 second after ^Q/K/O.
 	- Begun with test-suite. Try 'make test'.
-	- Adapded TODO to new insights.
-	a)
-	- fixed local variable bug
+	- Adapded file TODO to new insights.
+a)
+	- Fixed local variable bug.
+
+0.7.4 -- 0.7.5
+
+	- Fixed floored divide bug.
+	- Fixed COMPARE bug.
+	- Changed error checking in control flow words to allow
+		"extended control flow patterns".
+	- Changed ':' to not immediate.
+	- Passes tester.fr/core.fr, which are included in the distribution.
+		I did a small fix to core.fr, definition `GP7'.
+	- Modified control flow words compiling strategy
+		to allow a more modular C-source organization.
+	- Simplified term.c, uses only POSIX.1-conforming system calls.
+	- Simplified signal handling, more flexible.
+	- Enabled break (^U) and quit (default ^\) signals.
+		Break leads to ABORT, quit terminates the system.
+	- Changed file name "missing.h" to "sysdep.h" and moved all
+		system dependend constants and definitions there,
+		not only "missing" ones.
+	- Added file `sysdep.c' for system dependend definitions.
+	- Added some System V Release 2 support. See `sysdep.h/-.c'.
+	- More flexible Makefile
 
 If I haven't fixed the bug you've seen, please drop a line to
 
 	duz@roxi.rz.fht-mannheim.de
 
-Thanks for your patience.
+Thanks for your patience. -- Dirk Zoller

@@ -1,22 +1,38 @@
 \
 \ test.4 ---	a test suite to verify the proper operation
 \		of the portable forth environment
+\ (duz 05Aug93)
 \
 
-.( There must be only zeroes displayed:) CR
+CR
+CR .( running "tester.fr" and "core.fr")
+CR .( =================================)
+CR
+INCLUDE test/tester.fr
+INCLUDE test/core.fr
 
-CR .( printing numbers) CR .(    )
+CR .( Press any key ...) KEY DROP
 
-48 EMIT	SPACE
-0 .
-SPACE DEPTH .
+\ display environment
+INCLUDE test/environ.4
 
+CR .( Press any key ...) KEY DROP
 
-INCLUDE test/defs.4
-INCLUDE test/stack.4
-INCLUDE test/compare.4
-INCLUDE test/arith.4
+CR
+CR .( More tests:)
+CR .( ===========)
+CR
 
-CR .( that's it!)
+CR .( There must be only zeroes displayed:) CR
+CR .( printing numbers)
+CR .(    )  48 EMIT  SPACE 0 .  SPACE DEPTH .
 
-BYE
+  INCLUDE test/defs.4
+  INCLUDE test/stack.4
+CR .( Press any key ...) KEY DROP
+  INCLUDE test/compare.4
+  INCLUDE test/arith.4
+CR .( Press any key ...) KEY DROP
+  INCLUDE test/float.4
+
+CR BYE

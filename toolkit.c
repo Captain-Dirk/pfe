@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 09Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <string.h>
 #include <ctype.h>
@@ -117,7 +117,7 @@ Code (words)
 	for (t = thrwlw (&w); *t; t = thrwlw (&w))
 	{
 		l = **t & 0x1F;
-		if (sys.out + 20 - sys.out % 20 + 2 + l > sys.xmax)
+		if (sys.out + 20 - sys.out % 20 + 2 + l > xmax)
 		{
 			if (question_cr ())
 				break;
@@ -141,6 +141,8 @@ Code (words)
 			id = 'v';
 		else if (p == does_defined_runtime)
 			id = 'd';
+		else if (p == marker_runtime)
+			id = 'm';
 		else /* must be primitive */
 			id = 'p';
 		outf ("%c ", id);
@@ -155,7 +157,7 @@ Code (words)
 code (ahead)
 {
 	forward_mark_();
-	*--sp = 2;
+	*--sp = ORIG_MAGIC;
 }
 
 Code (bye)
@@ -230,12 +232,13 @@ LISTWORDS (toolkit) =
 	CO ("DUMP",		dump),
 	CO ("SEE",		see),
 	CO ("WORDS",		words),
+	CO ("AHEAD",		ahead),
 	CO ("BYE",		bye),
 	CO ("CS-PICK",		cs_pick),
 	CO ("CS-ROLL",		cs_roll),
 	CO ("FORGET",		forget),
-	COi("[ELSE]",		bracket_else),
-	COi("[IF]",		bracket_if),
-	COi("[THEN]",		bracket_then),
+	CI ("[ELSE]",		bracket_else),
+	CI ("[IF]",		bracket_if),
+	CI ("[THEN]",		bracket_then),
 };
 COUNTWORDS (toolkit, "Programming-Tools + parts of extensions");

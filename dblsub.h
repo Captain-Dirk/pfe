@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -44,8 +44,8 @@
 #ifndef __DBLSUB_H
 #define __DBLSUB_H
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 #include "efconst.h"
@@ -63,7 +63,7 @@ void udmul (dCell *a, dCell *b);
 dCell ummul (uCell a, uCell b);
 dCell mmul (Cell a, Cell b);
 ddiv_t uddiv (dCell num, dCell denom);
-fdiv_t umdiv (dCell num, uCell denom);
+udiv_t umdiv (dCell num, uCell denom);
 fdiv_t fmdiv (dCell num, Cell denom);
 fdiv_t smrem (dCell num, Cell denom);
 

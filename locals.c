@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 08Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include "ef.h"
 #include "support.h"
@@ -65,10 +65,27 @@ Code (locals_bar)
 	new_local (NULL, 0);
 }
 
+code (local_execution)
+{
+	*--sp = lp [(int)*ip++];
+}
+
+code (local_exit)
+{
+	lp = (Cell *)rp [1];
+	rp = (CFA **)*rp;
+	ip = *rp++;
+}
+
+code (to_local)
+{
+	lp [(int)*ip++] = *sp++;
+}
+
 
 LISTWORDS (locals) =
 {
-	COi("(LOCAL)",		paren_local),
-	COi("LOCALS|",		locals_bar),
+	CI ("(LOCAL)",		paren_local),
+	CI ("LOCALS|",		locals_bar),
 };
 COUNTWORDS (locals, "Locals + extensions");

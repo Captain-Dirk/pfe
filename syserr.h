@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -35,19 +35,13 @@
 /*									     */
 /*****************************************************************************/
 /*
- * syserr.h ---	handle system errors (signals) and
- *		provide something like atexit()
+ * syserr.h --- simple fatal error handler and simple signal support
  */
 
-#ifndef __MISSING_H
-#include "missing.h"
-#endif
+extern char *argv0;
 
-extern char *argv0;		/* initialize in main() to see a more */
-				/* precise error message */
-void fatal (char *msg, ...);	/* error message and exit() */
+void fatal (char *msg, ...);
 void syserr (char *syscall);
 
 char *sigmsg (int sig);
-typedef void (*sighdl_fp) (int sig);
-void install_signal_handlers (sighdl_fp *hdl);
+void graceful_exit (int sig);

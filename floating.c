@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 25Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdlib.h>
 #include <math.h>
@@ -56,19 +56,13 @@
 
 Code (to_float)
 {
-	char buf [80], *p;
-	double res;
+	char *p = (char *)sp [1];
+	Cell n = sp [0];
 
-	store_asciiz ((char *)sp [1], sp [0], buf, sizeof buf);
 	sp++;
-	res = strtod (buf, &p);
-	if (p == buf)
-		*sp = FALSE;
-	else
-	{
-		*--fp = res;
-		*sp = TRUE;
-	}
+	n = to_float (p, n, --fp);
+	if (!n)	fp++;
+	*sp = n;
 }
 
 Code (d_to_f)
@@ -147,6 +141,12 @@ Code (f_fetch)
 	*--fp = *(double *)*sp++;
 }
 
+void
+f_constant_runtime (void)
+{
+	*--fp = *(double *)w;
+}
+
 Code (f_constant)
 {
 	header (f_constant_runtime, 0);
@@ -169,14 +169,20 @@ Code (f_dup)
 	fp [0] = fp [1];
 }
 
+code (f_literal_execution)
+{
+	POP (double, ip, *--fp);
+}
+
 Code (f_literal)
 {
 	if (sys.state)
 	{
-		COMPILE (f_literal);
+		compile ();
 		FCOMMA (*fp++);
 	}
 }
+COMPILES (f_literal, f_literal_execution);
 
 Code (float_plus)
 {
@@ -402,7 +408,7 @@ LISTWORDS (floating) =
 	CO ("FDEPTH",		f_depth),
 	CO ("FDROP",		f_drop),
 	CO ("FDUP",		f_dup),
-	CO ("FLITERAL",		f_literal),
+	CS ("FLITERAL",		f_literal),
 	CO ("FLOAT+",		float_plus),
 	CO ("FLOATS",		floats),
 	CO ("FLOOR",		floor),

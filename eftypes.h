@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -42,8 +42,8 @@
 #ifndef __EFTYPES_H
 #define __EFTYPES_H
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 #ifndef	_SETJMP_H
@@ -66,6 +66,7 @@ typedef unsigned short	Word;	/* a 16-bit unsigned number */
 typedef unsigned char	Byte;	/* an 8-bit unsigned number */
 
 typedef struct	{ Cell	quot, rem; } fdiv_t;
+typedef struct	{ uCell	quot, rem; } udiv_t;
 typedef struct	{ dCell	quot, rem; } ddiv_t;
 
 /* data structures ======================================================== */
@@ -84,9 +85,9 @@ typedef struct Except	Except;	/* an exception frame */
 
 struct Head			/* set of pointers comprising a header */
 {				/* when preceeded by a name */
-	char *	l;		/* link back to previous word in vocabulary */
-	void *	h;		/* auxiliary pointer, mainly for DOES> */
-	pcode	c;		/* code to execute */
+	char *	link;		/* link back to previous word in vocabulary */
+	pcode	exec;		/* execution semantics or pointer for DOES> */
+	pcode	comp;		/* compilation/interpretation semantics */
 };
 
 struct Wordl			/* body of a word list */
@@ -186,8 +187,6 @@ struct sysvar			/* all FORTH system variables */
 
 	uCell	more;		/* for a more-like effect */
 	uCell	lines;
-	uCell	xmax;		/* screen size */
-	uCell	ymax;
 };
 
 #endif

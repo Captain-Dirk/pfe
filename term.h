@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,8 +39,8 @@
  * (duz 09May93)
  */
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 extern int xmax, ymax;
@@ -58,6 +58,7 @@ enum ekey_codes
 };
 
 int init_term (void);
+int set_interrupt_key (char ch);
 
 int keypressed (void);
 int getch (void);

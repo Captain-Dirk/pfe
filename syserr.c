@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,16 +39,12 @@
  * (DUZ 08Feb93)
  */
 
-
-#include "missing.h"
-
+#include "sysdep.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <stdarg.h>
 #include <string.h>
-#include <signal.h>
+#include <errno.h>
 
-#include "efconst.h"
 #include "syserr.h"
 
 
@@ -78,39 +74,7 @@ syserr (char *syscall)
 }
 
 
-/* catch all signals, dispatch to user-installed handlers ================= */
-
-static sighdl_fp *sig_hdl;
-
-static void
-setsig (int sig, void (*fcn) (int))
-{
-	switch ((size_t)signal (sig, SIG_IGN))
-	{
-	case SIG_ERR:
-		#ifdef LINUX
-		syserr ("signal");
-		#endif
-	case SIG_IGN:
-		return;
-	case SIG_DFL:
-		break;
-	default:
-		fatal ("signal already caught");
-	}
-	if (signal (sig, fcn) == SIG_ERR)
-		#ifdef LINUX
-		syserr ("signal")
-		#endif
-		;
-}
-
-static void
-dispatch_signal (int sig)
-{
-	setsig (sig, dispatch_signal);
-	(*sig_hdl [sig - SIGHUP]) (sig);
-}
+/* provide some simple signal support ====================================== */
 
 char *
 sigmsg (int sig)
@@ -143,7 +107,7 @@ sigmsg (int sig)
 	return buf;
 }
 
-static void
+void
 graceful_exit (int sig)
 {
 	if ((unsigned)sig <= 17)
@@ -151,17 +115,4 @@ graceful_exit (int sig)
 	else
 		fprintf (stderr, "\n\nSignal %d received, terminated.\n", sig);
 	exit (1);
-}
-
-void
-install_signal_handlers (sighdl_fp *hdl)
-{
-	int i;
-
-	sig_hdl = hdl;
-	for (i = SIGHUP; i < SIGHUP + MAX_SIGNAL; i++)
-		if (i != SIGKILL)
-			setsig (i, hdl [i - SIGHUP]
-				? dispatch_signal
-				: graceful_exit);
 }

@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 09Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <string.h>
 #include <limits.h>
@@ -138,12 +138,25 @@ Code (plus_store)
 	sp += 2;
 }
 
+Code (plus_loop_execution)
+{
+	Cell i = *sp++;		/* get increment */
+
+	*RP += i;		/* add increment to loop control variable */
+	if (i < 0 ? *RP < 0	/* compare with limit */
+		  : *RP >= 0)	/* if limit exceeded */
+		rp += 3;	/*   terminate loop */
+	else
+		ip = rp [2];	/* else loop back */
+}
+
 Code (plus_loop)
 {
-	question_pairs (3);
-	COMPILE (plus_loop);
+	question_pairs (LOOP_MAGIC);
+	compile ();
 	forward_resolve_();
 }
+COMPILES (plus_loop, plus_loop_execution);
 
 Code (comma)
 {
@@ -164,12 +177,19 @@ code (dot)
 	d_dot_();
 }
 
+Code (dot_quote_execution)
+{
+	char *p = (char *)ip;
+	type (p + 1, *p);
+	ADD (ip, aligned (*p + 1));
+}
+
 Code (dot_quote)
 {
-	question_comp_();
-	COMPILE (dot_quote);
+	compile ();
 	alloc_parsed_string ('"');
 }
+COMPILES (dot_quote, dot_quote_execution);
 
 Code (slash)
 {
@@ -254,6 +274,13 @@ Code (two_swap)
 	sp [3] = h;
 }
 
+void
+colon_runtime (void)
+{
+	*--rp = ip;
+	ip = (CFA *)w;
+}
+
 Code (colon)
 {
 	question_exec_();
@@ -263,15 +290,28 @@ Code (colon)
 	sys.locals = NULL;
 }
 
+Code (semicolon_execution)
+{
+	ip = *rp++;
+}
+
+PROVIDE_CFA (local_exit);
+
 Code (semicolon)
 {
-	question_comp_();
-	exit_();
-	sys.locals = NULL;
+	if (sys.locals)
+	{
+		question_comp_();
+		COMPILE (local_exit);
+		sys.locals = NULL;
+	}
+	else
+		compile ();
 	question_csp_();
 	sys.state = FALSE;
 	unsmudge_();
 }
+COMPILES (semicolon, semicolon_execution);
 
 Code (less_than)
 {
@@ -303,10 +343,8 @@ Code (to_body)
 
 Code (to_number)
 {
-	sp [1] = (Cell)to_number (
-			(char *)sp [1],
-			(uCell *)&sp [0],
-			(dCell *)&sp [2]);
+	sp [1] = (Cell)to_number
+		((char *)sp [1], (uCell *)&sp [0], (dCell *)&sp [2]);
 }
 
 Code (to_r)
@@ -330,12 +368,22 @@ Code (abort)
 	throw (-1);
 }
 
+Code (abort_quote_execution)
+{
+	char *p = (char *)ip;
+
+	ADD (ip, aligned (*p + 1));
+	if (*sp++ == 0)
+		return;
+	throw (THROW_ABORT_QUOTE, p + 1, *(Byte *)p);
+}
+
 Code (abort_quote)
 {
-	question_comp_();
-	COMPILE (abort_quote);
+	compile ();
 	alloc_parsed_string ('"');
 }
+COMPILES (abort_quote, abort_quote_execution);
 
 Code (abs)
 {
@@ -374,7 +422,7 @@ Code (and)
 Code (begin)
 {
 	backward_mark_();
-	*--sp = 1;
+	*--sp = DEST_MAGIC;
 }
 
 Code (c_store)
@@ -424,6 +472,12 @@ Code (chars)
 	/* *sp *= sizeof (char); */
 }
 
+void
+constant_runtime (void)
+{
+	*--sp = *(Cell *)w;
+}
+
 Code (constant)
 {
 	header (constant_runtime, 0);
@@ -443,6 +497,12 @@ code (cr)
 	sys.lines++;
 }
 
+void
+create_runtime (void)
+{
+	*--sp = (Cell)w;
+}
+
 Code (create)
 {
 	header (create_runtime, 0);
@@ -459,21 +519,52 @@ Code (depth)
 	*--sp = n;
 }
 
+Code (do_execution)
+{
+	Cell	lo = *sp++,
+		hi = *sp++;
+				/* push onto return-stack: */
+	*--rp = ++ip;		/*  ip to jump back to just after DO */
+	PUSH (Cell, hi, rp);	/*  upper limit */
+	PUSH (Cell, lo-hi, rp); /*  lower minus upper limit */
+}
+
 Code (do)
 {
-	question_comp_();
-	COMPILE (do);
+	compile ();
 	forward_mark_();
-	*--sp = 3;
+	*--sp = LOOP_MAGIC;
+}
+COMPILES (do, do_execution);
+
+void
+does_defined_runtime (void)
+{
+	*--sp = (Cell)w;
+	*--rp = ip;
+	ip = ((CFA **)w) [-2];
+}
+
+Code (does_execution)
+{
+	CFA p = runtime ();
+
+	*p = does_defined_runtime;
+	--p;
+	*(CFA **)p = ip;
+	if (lp == RP)
+		local_exit_();
+	else
+		ip = *rp++;
 }
 
 Code (does)
 {
-	question_comp_();
 	question_csp_();
-	COMPILE (does);
+	compile ();
 	sys.locals = NULL;
 }
+COMPILES (does, does_execution);
 
 code (drop)
 {
@@ -486,14 +577,20 @@ Code (dupe)
 	sp [0] = sp [1];
 }
 
+code (else_execution)
+{
+	BRANCH;
+}
+
 Code (else)
 {
-	question_pairs (2);
-	COMPILE (branch);
+	question_pairs (ORIG_MAGIC);
+	compile ();
 	ahead_();
 	rot_();
 	forward_resolve_();
 }
+COMPILES (else, else_execution);
 
 Code (emit)
 {
@@ -543,9 +640,10 @@ Code (environment_query)
 		{ "MEMORY-ALLOC",	TRUE },
 		{ "MEMORY-ALLOC-EXT",	TRUE },
 		{ "TOOLS",		TRUE },
-		{ "TOOLS-EXT",		TRUE },
+		{ "TOOLS-EXT",		FALSE },
 		{ "SEARCH-ORDER",	TRUE },
 		{ "SEARCH-ORDER-EXT",	TRUE },
+		{ "WORDLISTS",		INT_MAX },
 		{ "STRING",		TRUE },
 		{ "STRING-EXT",		TRUE },
 	};
@@ -561,7 +659,7 @@ Code (environment_query)
 	{
 	case DIM (env):
 		*sp = FALSE;
-		break;
+		return;
 	default:
 		*sp = env [i].val;
 		break;
@@ -612,14 +710,16 @@ Code (execute)
 
 code (exit)
 {
-	if (sys.state)
-		if (sys.locals)
-			COMPILE (local_exit);
-		else
-			COMPILE (exit);
+	if (sys.locals)
+	{
+		question_comp_();
+		COMPILE (local_exit);
+		sys.locals = NULL;
+	}
 	else
-		ip = *rp++;
+		compile ();
 }
+COMPILES (exit, semicolon_execution);
 
 Code (fill)
 {
@@ -662,12 +762,20 @@ Code (i)
 	*--sp = RP [0] + RP [1];
 }
 
+code (if_execution)
+{
+	if (*sp++)
+		ip++;
+	else
+		BRANCH;
+}
+
 Code (if)
 {
-	question_comp_();
-	COMPILE (question_branch);
+	compile ();
 	ahead_();
 }
+COMPILES (if, if_execution);
 
 Code (immediate)
 {
@@ -699,21 +807,36 @@ Code (leave)
 	BRANCH;
 }
 
+code (literal_execution)
+{
+	POP (Cell, ip, *--sp);
+}
+
 Code (literal)
 {
 	if (sys.state)
 	{
-		COMPILE (literal);
+		compile ();
 		COMMA (*sp++);
 	}
+}
+COMPILES (literal, literal_execution);
+
+Code (loop_execution)
+{
+	if (++*RP == 0)		/* increment top of return stack */
+		rp += 3;	/* if zero: terminate loop */
+	else
+		ip = rp [2];	/* else loop back */
 }
 
 Code (loop)
 {
-	question_pairs (3);
-	COMPILE (loop);
+	question_pairs (LOOP_MAGIC);
+	compile ();
 	forward_resolve_();
 }
+COMPILES (loop, loop_execution);
 
 Code (l_shift)
 {
@@ -769,15 +892,23 @@ Code (over)
 	sp [0] = sp [2];
 }
 
+code (postpone_execution)
+{
+	Cell xt;
+	POP (Cell, ip, xt);
+	COMMA (xt);
+}
+
 Code (postpone)
 {
 	CFA xt;
 
 	question_comp_();
 	if (!(*tick (&xt) & IMMEDIATE))
-		COMPILE (compile);
+		compile ();
 	COMMA (xt);
 }
+COMPILES (postpone, postpone_execution);
 
 Code (r_from)
 {
@@ -797,12 +928,13 @@ Code (recurse)
 
 Code (repeat)
 {
-	question_pairs (4);
-	COMPILE (branch);
-	swap_();
+	question_pairs (DEST_MAGIC);
+	compile ();
 	backward_resolve_();
+	question_pairs (ORIG_MAGIC);
 	forward_resolve_();
 }
+COMPILES (repeat, else_execution);
 
 code (rot)
 {
@@ -818,11 +950,21 @@ Code (r_shift)
 	sp++;
 }
 
+code (s_quote_execution)
+{
+	Byte *p = (Byte *)ip;
+
+	sp -= 2;
+	sp [0] = *p;
+	sp [1] = (Cell)(p + 1);
+	ADD (ip, aligned (*p + 1));
+}
+
 Code (s_quote)
 {
 	if (sys.state)
 	{
-		COMPILE (s_quote);
+		compile ();
 		alloc_parsed_string ('"');
 	}
 	else
@@ -838,6 +980,7 @@ Code (s_quote)
 		pocket_();
 	}
 }
+COMPILES (s_quote, s_quote_execution);
 
 code (s_to_d)
 {
@@ -882,7 +1025,7 @@ code (swap)
 
 Code (then)
 {
-	question_pairs (2);
+	question_pairs (ORIG_MAGIC);
 	forward_resolve_();
 }
 
@@ -912,7 +1055,7 @@ Code (u_m_star)
 Code (u_m_slash_mod)
 {
 	uCell denom = (uCell)*sp++;
-	*(fdiv_t *)sp = umdiv (*(dCell *)sp, denom);
+	*(udiv_t *)sp = umdiv (*(dCell *)sp, denom);
 }
 
 Code (unloop)
@@ -922,10 +1065,11 @@ Code (unloop)
 
 code (until)
 {
-	question_pairs (1);
-	COMPILE (question_branch);
+	question_pairs (DEST_MAGIC);
+	compile ();
 	backward_resolve_();
 }
+COMPILES (until, if_execution);
 
 Code (variable)
 {
@@ -935,11 +1079,13 @@ Code (variable)
 
 Code (while)
 {
-	question_pairs (1);
-	COMPILE (question_branch);
-	forward_mark_();
-	*--sp = 4;
+	question_pairs (DEST_MAGIC);
+	*--sp = DEST_MAGIC;
+	compile ();
+	ahead_();
+	two_swap_();
 }
+COMPILES (while, if_execution);
 
 Code (word)
 {
@@ -960,17 +1106,19 @@ Code (left_bracket)
 
 Code (bracket_tick)
 {
-	question_comp_();
+	compile ();
 	tick_();
-	literal_();
+	comma_();
 }
+COMPILES (bracket_tick, literal_execution);
 
 Code (bracket_char)
 {
-	question_comp_();
+	compile ();
 	char_();
-	literal_();
+	comma_();
 }
+COMPILES (bracket_char, literal_execution);
 
 Code (right_bracket)
 {
@@ -986,7 +1134,7 @@ Code (dot_paren)
 {
 	char *p;
 	uCell n;
-	
+
 	switch (sys.srcid)
 	{
 	case -1:
@@ -1000,6 +1148,7 @@ Code (dot_paren)
 			type (p, n);
 			if (!refill ())
 				return;
+			cr_();
 		}
 		type (p, n);
 	}
@@ -1060,34 +1209,49 @@ Code (not_equals)
 	sp++;
 }
 
+Code (question_do_execution)
+{
+	if (sp [0] == sp [1])	 /* if limits are equal */
+		sp += 2, BRANCH; /* drop them and branch */
+	else
+		do_execution_(); /* else like DO */
+}
+
 Code (question_do)
 {
-	question_comp_();
-	COMPILE (question_do);
+	compile ();
 	forward_mark_();
-	*--sp = 3;
+	*--sp = LOOP_MAGIC;
 }
+COMPILES (question_do, question_do_execution);
 
 Code (again)
 {
-	question_pairs (1);
-	COMPILE (branch);
+	question_pairs (DEST_MAGIC);
+	compile ();
 	backward_resolve_();
+}
+COMPILES (again, else_execution);
+
+Code (c_quote_execution)
+{
+	*--sp = (Cell)ip;
+	ADD (ip, aligned (*(char *)ip + 1));
 }
 
 Code (c_quote)
 {
-	question_comp_();
-	COMPILE (c_quote);
+	compile ();
 	alloc_parsed_string ('"');
 }
+COMPILES (c_quote, c_quote_execution);
 
 Code (case)
 {
 	question_comp_();
 	*--sp = (Cell)sys.csp;
 	sys.csp = sp;
-	*--sp = 5;
+	*--sp = CASE_MAGIC;
 }
 
 Code (compile_comma)
@@ -1103,22 +1267,24 @@ Code (convert)
 
 Code (endcase)
 {
-	question_pairs (5);
-	COMPILE (endcase);
+	question_pairs (CASE_MAGIC);
+	compile ();
 	while (sp < sys.csp)
 		forward_resolve_();
 	sys.csp = (void *)*sp++;
 }
+COMPILES (endcase, drop);
 
 Code (endof)
 {
-	question_pairs (6);
-	COMPILE (branch);
+	question_pairs (OF_MAGIC);
+	compile ();
 	forward_mark_();
 	swap_();
 	forward_resolve_();
-	*--sp = 5;
+	*--sp = CASE_MAGIC;
 }
+COMPILES (endof, else_execution);
 
 Code (erase)
 {
@@ -1137,6 +1303,12 @@ Code (hex)
 	sys.base = 16;
 }
 
+void
+marker_runtime (void)
+{
+	forget (to_name (BODY_FROM (w)));
+}
+
 Code (marker)
 {
 	header (marker_runtime, 0);
@@ -1148,13 +1320,22 @@ Code (nip)
 	sp++;
 }
 
+Code (of_execution)
+{
+	if (sp [0] == sp [1])	 /* tos equals second? */
+		sp += 2, ip++;	 /* yes: drop both, don't branch */
+	else
+		sp += 1, BRANCH; /* no: drop top, branch */
+}
+
 Code (of)
 {
-	question_pairs (5);
-	COMPILE (of);
+	question_pairs (CASE_MAGIC);
+	compile ();
 	forward_mark_();
-	*--sp = 6;
+	*--sp = OF_MAGIC;
 }
+COMPILES (of, of_execution);
 
 Code (pad)
 {
@@ -1189,7 +1370,7 @@ Code (roll)
 	Cell i = *sp++;
 	Cell h = sp [i];
 	for (; i > 0; i--)
-		sp [i] = sp [i-1];
+		sp [i] = sp [i - 1];
 	sp [0] = h;
 }
 
@@ -1198,6 +1379,13 @@ Code (save_input)
 	save_input ((Input **)&sp);
 	*--sp = sizeof (Input) / sizeof (Cell);
 }
+
+Code (to_execution)
+{
+	*TO_BODY (*ip++) = *sp++;
+}
+
+PROVIDE_CFA (to_local);
 
 Code (to)
 {
@@ -1218,7 +1406,7 @@ Code (to)
 		{
 			if ((p = find (p, l)) == NULL)
 				throw (THROW_UNDEFINED);
-			COMPILE (to_value);
+			compile ();
 			COMMA (name_from (p));
 		}
 	}
@@ -1228,6 +1416,7 @@ Code (to)
 		*TO_BODY (cfa) = *sp++;
 	}
 }
+COMPILES (to, to_execution);
 
 Code (tuck)
 {
@@ -1302,17 +1491,17 @@ LISTWORDS (core) =
 	CO ("#>",		number_sign_greater),
 	CO ("#S",		number_sign_s),
 	CO ("'",		tick),
-	COi("(",		paren),
+	CI ("(",		paren),
 	CO ("*",		star),
 	CO ("*/",		star_slash),
 	CO ("*/MOD",		star_slash_mod),
 	CO ("+",		plus),
 	CO ("+!",		plus_store),
-	COi("+LOOP",		plus_loop),
+	CS ("+LOOP",		plus_loop),
 	CO (",",		comma),
 	CO ("-",		minus),
 	CO (".",		dot),
-	COi(".\"",		dot_quote),
+	CS (".\"",		dot_quote),
 	CO ("/",		slash),
 	CO ("/MOD",		slash_mod),
 	CO ("0<",		zero_less),
@@ -1327,8 +1516,8 @@ LISTWORDS (core) =
 	CO ("2DUP",		two_dup),
 	CO ("2OVER",		two_over),
 	CO ("2SWAP",		two_swap),
-	COi(":",		colon),
-	COi(";",		semicolon),
+	CO (":",		colon),
+	CS (";",		semicolon),
 	CO ("<",		less_than),
 	CO ("<#",		less_number_sign),
 	CO ("=",		equals),
@@ -1340,7 +1529,7 @@ LISTWORDS (core) =
 	CO ("?DUP",		question_dupe),
 	CO ("@",		fetch),
 	CO ("ABORT",		abort),
-	COi("ABORT\"",		abort_quote),
+	CS ("ABORT\"",		abort_quote),
 	CO ("ABS",		abs),
 	CO ("ACCEPT",		accept),
 	CO ("ALIGN",		align),
@@ -1348,7 +1537,7 @@ LISTWORDS (core) =
 	CO ("ALLOT",		allot),
 	CO ("AND",		and),
 	SV ("BASE",		sys.base),
-	COi("BEGIN",		begin),
+	CI ("BEGIN",		begin),
 	OC ("BL",		' '),
 	CO ("C!",		c_store),
 	CO ("C,",		c_comma),
@@ -1364,30 +1553,30 @@ LISTWORDS (core) =
 	CO ("CREATE",		create),
 	CO ("DECIMAL",		decimal),
 	CO ("DEPTH",		depth),
-	COi("DO",		do),
-	COi("DOES>",		does),
+	CS ("DO",		do),
+	CS ("DOES>",		does),
 	CO ("DROP",		drop),
 	CO ("DUP",		dupe),
-	COi("ELSE",		else),
+	CS ("ELSE",		else),
 	CO ("EMIT",		emit),
 	CO ("ENVIRONMENT?",	environment_query),
 	CO ("EVALUATE",		evaluate),
 	CO ("EXECUTE",		execute),
-	COi("EXIT",		exit),
+	CS ("EXIT",		exit),
 	CO ("FILL",		fill),
 	CO ("FIND",		find),
 	CO ("FM/MOD",		f_m_slash_mod),
 	CO ("HERE",		here),
 	CO ("HOLD",		hold),
 	CO ("I",		i),
-	COi("IF",		if),
+	CS ("IF",		if),
 	CO ("IMMEDIATE",	immediate),
 	CO ("INVERT",		invert),
 	CO ("J",		j),
 	CO ("KEY",		key),
 	CO ("LEAVE",		leave),
-	COi("LITERAL",		literal),
-	COi("LOOP",		loop),
+	CS ("LITERAL",		literal),
+	CS ("LOOP",		loop),
 	CO ("LSHIFT",		l_shift),
 	CO ("M*",		m_star),
 	CO ("MAX",		max),
@@ -1397,15 +1586,15 @@ LISTWORDS (core) =
 	CO ("NEGATE",		negate),
 	CO ("OR",		or),
 	CO ("OVER",		over),
-	COi("POSTPONE",		postpone),
+	CS ("POSTPONE",		postpone),
 	CO ("QUIT",		quit),
 	CO ("R>",		r_from),
 	CO ("R@",		r_fetch),
-	COi("RECURSE",		recurse),
-	COi("REPEAT",		repeat),
+	CI ("RECURSE",		recurse),
+	CS ("REPEAT",		repeat),
 	CO ("ROT",		rot),
 	CO ("RSHIFT",		r_shift),
-	COi("S\"",		s_quote),
+	CS ("S\"",		s_quote),
 	CO ("S>D",		s_to_d),
 	CO ("SIGN",		sign),
 	CO ("SM/REM",		s_m_slash_rem),
@@ -1414,48 +1603,48 @@ LISTWORDS (core) =
 	CO ("SPACES",		spaces),
 	SV ("STATE",		sys.state),
 	CO ("SWAP",		swap),
-	COi("THEN",		then),
+	CI ("THEN",		then),
 	CO ("TYPE",		type),
 	CO ("U.",		u_dot),
 	CO ("U<",		u_less_than),
 	CO ("UM*",		u_m_star),
 	CO ("UM/MOD",		u_m_slash_mod),
 	CO ("UNLOOP",		unloop),
-	COi("UNTIL",		until),
+	CS ("UNTIL",		until),
 	CO ("VARIABLE",		variable),
-	COi("WHILE",		while),
+	CS ("WHILE",		while),
 	CO ("WORD",		word),
 	CO ("XOR",		xor),
-	COi("[",		left_bracket),
-	COi("[']",		bracket_tick),
-	COi("[CHAR]",		bracket_char),
+	CI ("[",		left_bracket),
+	CS ("[']",		bracket_tick),
+	CS ("[CHAR]",		bracket_char),
 	CO ("]",		right_bracket),
 /* core extension words */
 	SV ("#TIB",		sys.ntib),
-	COi(".(",		dot_paren),
+	CI (".(",		dot_paren),
 	CO (".R",		dot_r),
 	CO ("0<>",		zero_not_equals),
 	CO ("0>",		zero_greater),
 	CO ("2>R",		two_to_r),
 	CO ("2R>",		two_r_from),
 	CO ("2R@",		two_r_fetch),
-	COi(":NONAME",		colon_noname),
+	CO (":NONAME",		colon_noname),
 	CO ("<>",		not_equals),
-	COi("?DO",		question_do),
-	COi("AGAIN",		again),
-	COi("C\"",		c_quote),
-	COi("CASE",		case),
-	COi("COMPILE,",		compile_comma),
+	CS ("?DO",		question_do),
+	CS ("AGAIN",		again),
+	CS ("C\"",		c_quote),
+	CI ("CASE",		case),
+	CI ("COMPILE,",		compile_comma),
 	CO ("CONVERT",		convert),
-	COi("ENDCASE",		endcase),
-	COi("ENDOF",		endof),
+	CS ("ENDCASE",		endcase),
+	CS ("ENDOF",		endof),
 	CO ("ERASE",		erase),
 	CO ("EXPECT",		expect),
 	OC ("FALSE",		FALSE),
 	CO ("HEX",		hex),
 	CO ("MARKER",		marker),
 	CO ("NIP",		nip),
-	COi("OF",		of),
+	CS ("OF",		of),
 	CO ("PAD",		pad),
 	CO ("PARSE",		parse),
 	CO ("PICK",		pick),
@@ -1467,7 +1656,7 @@ LISTWORDS (core) =
 	SC ("SOURCE-ID",	sys.srcid),
 	SV ("SPAN",		sys.span),
 	SC ("TIB",		sys.tib),
-	COi("TO",		to),
+	CS ("TO",		to),
 	OC ("TRUE",		TRUE),
 	CO ("TUCK",		tuck),
 	CO ("U.R",		u_dot_r),
@@ -1475,7 +1664,7 @@ LISTWORDS (core) =
 	CO ("UNUSED",		unused),
 	CO ("VALUE",		value),
 	CO ("WITHIN",		within),
-	COi("[COMPILE]",	bracket_compile),
-	COi("\\",		backslash)
+	CI ("[COMPILE]",	bracket_compile),
+	CI ("\\",		backslash)
 };
 COUNTWORDS (core, "Core words + extensions");

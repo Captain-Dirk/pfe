@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -35,39 +35,21 @@
 /*									     */
 /*****************************************************************************/
 /*
- * missing.h ---	missing declarations in your system
+ * replacement termcap.h
  *
- *			This file is included from every source module
- *			in the first first place.
- *			Insert any missing declarations HERE!
- * (duz 26Jul93)
+ * Several systems lack termcap.h,
+ * so the necessary declarations are presented here.
  */
 
-#ifndef __MISSING_H
-#define __MISSING_H
-
-#if defined (LINUX)
-
-/* Linux must be an ideal system. Nothing's missing! */
-
-#elif defined (AIX3)
-
-extern int errno;
-
-/* On my site the AIX systems lack the termcap.h file. */
 #include <sys/types.h>
+
 extern char PC;
 extern char *UP;
 extern char *BC;
 extern short ospeed;
-typedef int (*outfuntype) (int);
 int tgetent (char *, char *);
 int tgetnum (char *);
 int tgetflag (char *);
 char *tgetstr (char *, char **);
-int tputs (char *, int, outfuntype);
+int tputs (char *, int, int (*)(int));
 char *tgoto (char *, int, int);
-
-#endif
-
-#endif /* _MISSING_H_ */

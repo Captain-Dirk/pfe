@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,14 +39,20 @@
  * (duz 09Jul93)
  */
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
+
+struct comp_exec_pair		/* immediate definitions with separate */
+{				/* compilation and execution semantics */
+	pcode exec;		/* what to do when executing */
+	pcode comp;		/* what to do when compiling */
+};
 
 struct word			/* describe a word for registration */
 {				/* in the dictionary */
 	char *name;		/* name of word */
-	Cell cfa;		/* code it executes or something */
+	void *ptr;		/* code it executes or something */
 };
 
 struct words			/* describes the set of words */
@@ -56,6 +62,8 @@ struct words			/* describes the set of words */
 	char *name;
 };
 
+#define COMPILES(C,E)\
+	static struct comp_exec_pair C##_pair = { E##_, C##_ }
 #define LISTWORDS(SET)\
 	static struct word SET##_word []
 #define COUNTWORDS(SET,NAME)\
@@ -64,18 +72,17 @@ struct words			/* describes the set of words */
 enum				/* codes encoding the kind of definition */
 {				/* i.e. which runtime to fill into the cfa: */
 	CO_def = 0100,		/*  code definition */
+	CI_def,			/*  immediate code definition */
+	CS_def,			/*  immediate with execution semantics */
 	SV_def,			/*  system variable */
 	SC_def,			/*  system constant */
 	OC_def			/*  ordinary constant */
 };
 
 /* macros to build the entries in the wordlists: */
-#define	CO(NM,CF)		{ "\100"NM, (Cell)(void *)CF##_ }
-#define	SV(NM,V)		{ "\101"NM, (Cell)&(V) }
-#define	SC(NM,V)		{ "\102"NM, (Cell)&(V) }
-#define	OC(NM,V)		{ "\103"NM, (Cell)(V) }
-/* these are IMMEDIATE: */
-#define	COi(NM,CF)		{ "\300"NM, (Cell)(void *)CF##_ }
-#define	SVi(NM,V)		{ "\301"NM, (Cell)&sys.V }
-#define	SCi(NM,V)		{ "\302"NM, (Cell)&sys.V }
-#define	OCi(NM,V)		{ "\303"NM, (Cell)(V) }
+#define	CO(NM,PCODE)		{ "\100"NM, PCODE##_ }
+#define	CI(NM,PCODE)		{ "\101"NM, PCODE##_ }
+#define CS(NM,PAIR)		{ "\102"NM, &PAIR##_pair }
+#define	SV(NM,VAR)		{ "\103"NM, &(VAR) }
+#define	SC(NM,VAR)		{ "\104"NM, &(VAR) }
+#define	OC(NM,VAL)		{ "\105"NM, (void *)(VAL) }

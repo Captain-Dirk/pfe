@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -40,15 +40,11 @@
  * (duz 12Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdio.h>
 #include <sys/stat.h>
-#ifdef AIX3
-#include <sys/errno.h>
-#else
 #include <errno.h>
-#endif
 
 #include "ef.h"
 #include "support.h"

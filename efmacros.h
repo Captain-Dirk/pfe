@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -42,8 +42,8 @@
 #ifndef __EFMACROS_H
 #define __EFMACROS_H
 
-#ifndef __MISSING_H
-#include "missing.h"
+#ifndef __SYSDEP_H
+#include "sysdep.h"
 #endif
 
 /* determines the dimension of any given vector */
@@ -86,6 +86,9 @@
 #define	DEPTH		(memtop.stk - sp)
 #define	COMMA(X)	(*(Cell *)sys.dp = (Cell)(X), INC (sys.dp, Cell))
 #define FCOMMA(F)	(*(double *)sys.dp = (F), INC (sys.dp, double))
+
+#define	PROVIDE_CFA(X)	code (X); pcode X##_cfa = X##_
+#define COMPILE(X)	COMMA (&X##_cfa)
 
 #define	FLAG(X)		((X) ? TRUE : FALSE)
 #define SRC		((File *)sys.srcid)

@@ -1,5 +1,6 @@
 \
 \ arith.4 ---	test integer arithmetic operators
+\ (duz 05Aug93)
 \
 
 CR .( integer add, subtract) CR .(    )
@@ -139,6 +140,10 @@ SPACE D
 
 
 CR .( integer divide) CR .(    )
+
+DECIMAL  9 BASE ! 12345601234.1234560123  10000000000  UM/MOD
+		  12345601234		  = Y
+			      1234560123  = Y
 
 DECIMAL  6 BASE ! 12345012345.12345       100000       UM/MOD
 		  12345012345		  = Y

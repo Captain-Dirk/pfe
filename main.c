@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,10 +39,11 @@
  * (duz 15Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
 
 #include "syserr.h"
 #include "term.h"
@@ -150,8 +151,6 @@ init0 (void)
 	sys.dp = membot.pfa;
 	sys.tib = membot.tib;
 	sys.local = (char (*) [32])membot.stack;
-	sys.xmax = xmax;
-	sys.ymax = ymax;
 	dictionary_preload ();
 	sys.fence = sys.dp;
 	if (option.blkfile)
@@ -161,22 +160,6 @@ init0 (void)
 		sys.file = open_file (fn, n, FMODE_BIN + file_access (fn, n));
 	}
 }
-
-static void			/* signal handler that leads to */
-abosig (int sig)		/* a throw. Install for all signaly you */
-{				/* can recover from in your system. */
-	char *s = sigmsg (sig);
-	throw (-2, s, strlen (s));
-}
-
-sighdl_fp hdl [MAX_SIGNAL] =	/* Installed handlers for each signal, */
-{				/* first is SIGHUB */
-	NULL,	abosig,	NULL,	abosig,
-	NULL,	NULL,	NULL,	abosig,
-	NULL,	abosig,	abosig,	NULL,
-	NULL,	NULL,	abosig,	abosig,
-	abosig,
-};
 
 static void
 howto (void)
@@ -201,6 +184,32 @@ howto (void)
 		option.ret_stack_size,
 		option.stack_size);
 	exit (1);
+}
+
+static void			/* Signal handler that leads to */
+abort_on_sig (int sig)		/* a throw. Gets installed for all signals */
+{				/* you can recover from in your system. */
+	char *s;
+
+	signal (sig, abort_on_sig);
+	s = sigmsg (sig);
+	throw (-2, s, strlen (s));
+}
+
+static void
+install_signal_handlers (void)
+{
+	static short sigs_to_ignore [] = { SIGS_TO_IGNORE };
+	static short sigs_to_abort [] = { SIGS_TO_ABORT };
+	static short sigs_to_quit [] = { SIGS_TO_QUIT };
+	int i;
+
+	for (i = 0; i < DIM (sigs_to_ignore); i++)
+		signal (sigs_to_ignore [i], SIG_IGN);
+	for (i = 0; i < DIM (sigs_to_abort); i++)
+		signal (sigs_to_abort [i], abort_on_sig);
+	for (i = 0; i < DIM (sigs_to_quit); i++)
+		signal (sigs_to_quit [i], graceful_exit);
 }
 
 void
@@ -250,7 +259,7 @@ main (int argc, char *argv [])
 	}
 	if (argc)
 		option.incfile = *argv;
-	install_signal_handlers (hdl);
+	install_signal_handlers ();
 	t = getmem ((size_t)option.total_size);
 	if (!option.quiet)
 	{

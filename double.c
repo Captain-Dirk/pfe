@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,13 +39,21 @@
  * (duz 16Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include "ef.h"
 #include "dblsub.h"
 #include "support.h"
 
+
 #define DP ((dCell *)sp)
+
+void
+two_constant_runtime (void)
+{
+	*--sp = ((Cell *)w) [1];
+	*--sp = ((Cell *)w) [0];
+}
 
 Code (two_constant)
 {
@@ -54,16 +62,25 @@ Code (two_constant)
 	COMMA (*sp++);
 }
 
+code (two_literal_execution)
+{
+	Cell h;
+	POP (Cell, ip, h);
+	POP (Cell, ip, *--sp);
+	*--sp = h;
+}
+
 Code (two_literal)
 {
 	if (sys.state)
 	{
-		COMPILE (two_literal);
+		compile ();
 		COMMA (DP->hi);
 		COMMA (DP->lo);
 		sp += 2;
 	}
 }
+COMPILES (two_literal, two_literal_execution);
 
 Code (two_variable)
 {
@@ -177,7 +194,7 @@ Code (m_star_slash)
 {
 	dCell lo, hi;
 	Cell p, q;
-	fdiv_t r1, r2;
+	udiv_t r1, r2;
 	int sign = 0;
 
 	if ((q = *sp++) < 0)
@@ -227,7 +244,7 @@ Code (d_u_less)
 LISTWORDS (double) =
 {
 	CO ("2CONSTANT",	two_constant),
-	CO ("2LITERAL",		two_literal),
+	CS ("2LITERAL",		two_literal),
 	CO ("2VARIABLE",	two_variable),
 	CO ("D+",		d_plus),
 	CO ("D-",		d_minus),

@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,7 +39,7 @@
  * (duz 28May93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -558,7 +558,7 @@ insertc (char c)
 {
 	char *p = &buf [row][col], *q;
 
-	for (q = ptreol (row); --q > p; )
+	for (q = &buf [row][coleol (row)] + 1; --q > p; )
 		q [0] = q [-1];
 	*p = c;
 }
@@ -1260,6 +1260,7 @@ void
 edit (int n, int r, int c)
 {
 	char *logn;
+	char intkey = set_interrupt_key (0);
 
 	logn = getenv ("LOGNAME");
 	strncpy (logname, logn ? logn : LOGNAME, sizeof logname);
@@ -1292,4 +1293,5 @@ edit (int n, int r, int c)
 			break;
 	}
 	free_bufs ();
+	set_interrupt_key (intkey);
 }

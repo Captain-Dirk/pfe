@@ -1,4 +1,4 @@
-/* This file is version 0.7.4a of 04-Aug-93 */
+/* This file is version 0.7.5 of 06-Aug-93 */
 /*****************************************************************************/
 /* This is a preliminary version. It's provided for evaluation and comment   */
 /* only. It's updated weekly!						     */
@@ -39,21 +39,16 @@
  * (duz 09Jul93)
  */
 
-#include "missing.h"
+#include "sysdep.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
-#ifdef AIX3
-#include <sys/errno.h>
-#else
 #include <errno.h>
-#endif
 #include <string.h>
 #include <ctype.h>
 #include <setjmp.h>
 #include <limits.h>
-
 #include <unistd.h>
 
 #include "term.h"
@@ -64,40 +59,8 @@
 
 
 /*****************************************************************************/
-/* execution semantics of control-flow words				     */
+/* miscellaneous execution semantics and runtimes			     */
 /*****************************************************************************/
-
-void
-colon_runtime (void)
-{
-	*--rp = ip;
-	ip = (CFA *)w;
-}
-
-void
-create_runtime (void)
-{
-	*--sp = (Cell)w;
-}
-
-void
-constant_runtime (void)
-{
-	*--sp = *(Cell *)w;
-}
-
-void
-two_constant_runtime (void)
-{
-	*--sp = ((Cell *)w) [1];
-	*--sp = ((Cell *)w) [0];
-}
-
-void
-f_constant_runtime (void)
-{
-	*--fp = *(double *)w;
-}
 
 void
 sysvar_runtime (void)
@@ -112,238 +75,11 @@ sysconst_runtime (void)
 }
 
 void
-vocabulary_runtime (void)
+compile (void)
 {
-	sys.context [0] = (Wordl *)w;
+	question_comp_();
+	COMMA (&w [-2]);
 }
-
-void
-marker_runtime (void)
-{
-	forget (to_name (BODY_FROM (w)));
-}
-
-void
-does_defined_runtime (void)
-{
-	*--sp = (Cell)w;
-	*--rp = ip;
-	ip = ((CFA **)w) [-2];
-}
-
-Code (exit_execution)
-{
-	ip = *rp++;
-}
-
-Code (locals_bar_execution)
-{
-	Cell *p, *q;
-	int n;
-
-	p = sp;
-	q = RP;
-	for (n = (int)*ip++; n; n--)
-		*--q = *p++;
-	sp = p;
-	*--q = (Cell)lp;
-	*--q = (Cell)rp;
-	lp = q;
-	rp = (CFA **)q;
-}
-
-Code (local_exit_execution)
-{
-	lp = (Cell *)rp [1];
-	rp = (CFA **)*rp;
-	ip = *rp++;
-}
-
-Code (local_execution)
-{
-	*--sp = lp [(int)*ip++];
-}
-
-Code (to_local_execution)
-{
-	lp [(int)*ip++] = *sp++;
-}
-
-Code (does_execution)
-{
-	CFA p = runtime ();
-
-	*p = does_defined_runtime;
-	--p;
-	*(CFA **)p = ip;
-	if (lp == RP)
-		local_exit_execution_();
-	else
-		ip = *rp++;
-}
-
-code (literal_execution)
-{
-	POP (Cell, ip, *--sp);
-}
-
-code (two_literal_execution)
-{
-	Cell h;
-	POP (Cell, ip, h);
-	POP (Cell, ip, *--sp);
-	*--sp = h;
-}
-
-code (f_literal_execution)
-{
-	POP (double, ip, *--fp);
-}
-
-Code (c_quote_execution)
-{
-	*--sp = (Cell)ip;
-	ADD (ip, aligned (*(char *)ip + 1));
-}
-
-Code (s_quote_execution)
-{
-	Byte *p = (Byte *)ip;
-
-	sp -= 2;
-	sp [0] = *p;
-	sp [1] = (Cell)(p + 1);
-	ADD (ip, aligned (*p + 1));
-}
-
-Code (dot_quote_execution)
-{
-	char *p = (char *)ip;
-	type (p + 1, *p);
-	ADD (ip, aligned (*p + 1));
-}
-
-Code (abort_quote_execution)
-{
-	char *p = (char *)ip;
-
-	ADD (ip, aligned (*p + 1));
-	if (*sp++ == 0)
-		return;
-	throw (THROW_ABORT_QUOTE, p + 1, *(Byte *)p);
-}
-
-Code (system_quote_execution)
-{
-	char buf [0x100], *p = (char *)ip;
-
-	ADD (ip, aligned (*p + 1));
-	store_asciiz (p+1, *(Byte *)p, buf, sizeof buf);
-	system (buf);
-}
-
-Code (compile_execution)
-{
-	Cell xt;
-
-	POP (Cell, ip, xt);
-	COMMA (xt);
-}
-
-Code (to_value_execution)
-{
-	*TO_BODY (*ip++) = *sp++;
-}
-
-code (branch)
-{
-	BRANCH;
-}
-
-code (question_branch)
-{
-	if (*sp++)
-		ip++;
-	else
-		BRANCH;
-}
-
-Code (do_execution)
-{
-	Cell	lo = *sp++,
-		hi = *sp++;
-				/* push onto return-stack: */
-	*--rp = ++ip;		/*   ip to jump back to just after DO */
-	PUSH (Cell, hi, rp);	/*   upper limit */
-	PUSH (Cell, lo-hi, rp); /*   lower minus upper limit */
-}
-
-Code (question_do_execution)
-{
-	if (sp [0] == sp [1])	/* if limits are equal */
-		sp += 2, BRANCH;/* drop them and branch */
-	else
-		do_execution_();	/* else like DO */
-}
-
-Code (loop_execution)
-{
-	if (++*RP == 0)		/* increment top of return stack */
-		rp += 3;	/* if zero: terminate loop */
-	else
-		ip = rp [2];	/* else loop back */
-}
-
-Code (plus_loop_execution)
-{
-	Cell i = *sp++;		/* get increment */
-
-	*RP += i;		/* add increment to loop control variable */
-	if (i < 0 ? *RP < 0	/* compare with limit */
-		  : *RP >= 0)	/* if limit exceeded */
-		rp += 3;	/*   terminate loop */
-	else
-		ip = rp [2];	/* else loop back */
-}
-
-Code (of_execution)
-{
-	if (sp [0] == sp [1])	/* tos equals second? */
-		sp += 2, ip++;	/* yes: drop both, don't branch */
-	else
-		sp += 1, BRANCH; /* no: drop top, branch */
-}
-
-/* this table allows compilation */
-
-pcode compile_table [] =	/* This table fakes the cfa's of words */
-{				/* that must be compiled but don't exist */
-	exit_execution_,	/* before dictionary is loaded. */
-	locals_bar_execution_,	/* Adresses in this table are the "execution */
-	local_exit_execution_,	/* tokens" compiled by control-flow words. */
-	local_execution_,
-	to_local_execution_,
-	does_execution_,
-	literal_execution_,
-	two_literal_execution_,
-	f_literal_execution_,
-	c_quote_execution_,
-	s_quote_execution_,
-	dot_quote_execution_,
-	abort_quote_execution_,
-	system_quote_execution_,
-	compile_execution_,
-	to_value_execution_,
-	branch_,
-	question_branch_,
-	do_execution_,
-	question_do_execution_,
-	loop_execution_,
-	plus_loop_execution_,
-	of_execution_,
-	drop_,			/* for ENDCASE */
-};
-
 
 
 /*****************************************************************************/
@@ -392,7 +128,7 @@ fdiv (Cell num, Cell denom)	/* floored divide procedure, single prec */
 
 	res.quot = num / denom;
 	res.rem = num % denom;
-	if ((num ^ denom) < 0)
+	if (res.rem && (num ^ denom) < 0)
 		res.quot--,
 		res.rem += denom;
 	return res;
@@ -477,16 +213,30 @@ number_question (char *p, uCell n, dCell *d)
 }
 
 Flag
-floating_question (char *p, uCell n, double *f)
+to_float (char *p, Cell n, double *f)
 {
-	char buf [80];
+	char buf [80], *q;
 	double res;
 
+	while (n > 0 && isspace (p [n - 1]))
+		n--;
+	if (n == 0)
+	{
+		*f = 0;
+		return TRUE;
+	}
 	store_asciiz (p, n, buf, sizeof buf);
-	if (toupper (buf [n - 1] == 'E'))
-		buf [n++] = '0', buf [n] = '\0';
+	if (sys.lower_case)
+		to_upper (buf, n);
+	q = strrchr (buf, 'D');
+	if (q) *q = 'E';
+	if (buf [n - 1] == 'E')
+	{
+		buf [n++] = '0';
+		buf [n] = '\0';
+	}
 	res = strtod (buf, &p);
-	if (p != buf + n)
+	if (p && p != buf + n)
 		return FALSE;
 	*f = res;
 	return TRUE;
@@ -607,7 +357,7 @@ expect (char *p, Cell n)	/* EXPECT counted string from terminal */
 		case '\b':
 			if (i <= 0)
 			{
-				bell_();
+				bell ();
 				continue;
 			}
 			i--;
@@ -658,14 +408,14 @@ question_cr (void)
 		case 'q':
 			return 1;
 		case ' ':
-			sys.more = sys.ymax - 2;
+			sys.more = ymax - 2;
 			return 0;
 		case '\r':
 		case '\n':
 			sys.more = 1;
 			return 0;
 		default:
-			bell_ ();
+			bell ();
 		}
 }
 
@@ -1202,7 +952,6 @@ word (char del)
 /* dictionary and words lists						     */
 /*****************************************************************************/
 
-
 /* locals */
 
 int
@@ -1220,11 +969,30 @@ find_local (char *nm, int l)
 	return 0;
 }
 
+PROVIDE_CFA (local_execution);
+PROVIDE_CFA (local_paren_execution);
+
+code (local_paren_execution)
+{
+	Cell *p, *q;
+	int n;
+
+	p = sp;
+	q = RP;
+	for (n = (int)*ip++; n; n--)
+		*--q = *p++;
+	sp = p;
+	*--q = (Cell)lp;
+	*--q = (Cell)rp;
+	lp = q;
+	rp = (CFA **)q;
+}
+
 void
 new_local (char *nm, int l)
 {
 	char name [32];		/* save nm from HERE while compiling */
-				/* locals_bar_execution_() */
+				/* local_paren_execution_() */
 	question_comp_();
 	if (l == 0)
 		return;
@@ -1235,7 +1003,7 @@ new_local (char *nm, int l)
 		to_upper (name, l);
 	if (sys.locals == NULL)
 	{
-		COMPILE (locals_bar);
+		COMPILE (local_paren_execution);
 		sys.locals = (Cell *)sys.dp;
 		COMMA (0);
 	}
@@ -1251,7 +1019,7 @@ compile_local (char *name, int len)
 
 	if ((n = find_local (name, len)) == 0)
 		return 0;
-	COMPILE (local);
+	COMPILE (local_execution);
 	COMMA (n);
 	return 1;
 }
@@ -1282,7 +1050,6 @@ forget (void *above)
 	{
 		char **p = wl->thread;
 		int i;
-
 		for (i = THREADS; --i >= 0; p++)
 			while (*p >= (char *)above)
 				*p = *name_to_link (*p);
@@ -1304,7 +1071,7 @@ wl_hash (char *s, int l)
 	int n = *s++ - '@';
 
 	while (--l > 0)
-		n = n * 3 + *s++ - '@';
+		n = n * 37 + *s++ - ' ';
 	return n & (THREADS - 1);
 }
 
@@ -1424,13 +1191,11 @@ illegal_xt (void)
 	throw (THROW_INVALID_NAME);
 }
 
-Head *
-make_head (char *name, int count, char flags, Wordl *wid)
+static Head *
+make_head (char *name, int count, char **nfa, Wordl *wid)
 /* make a new dictionary entry in the word list identified by wid */
-/* flags is a combination of IMMEDIATE and SMUDGED */
 {
 	Head *h;
-	char *nf;
 	int hc;
 
 	if (count == 0)
@@ -1439,25 +1204,27 @@ make_head (char *name, int count, char flags, Wordl *wid)
 		throw (THROW_NAME_TOO_LONG);
 	if (find (name, count))
 		outf ("\"%.*s\" is redefined\n", count, name);
-	nf = alloc_string (name, count);
+	*nfa = alloc_string (name, count);
 	if (sys.lower_case)
-		to_upper (nf + 1, *(Byte *)nf);
-	*nf |= 0x80 | flags;
+		to_upper (*nfa + 1, *(Byte *)*nfa);
+	**nfa |= 0x80;
 	hc = wl_hash (name, count);
 	h = (Head *)sys.dp;
 	INC (sys.dp, Head);
-	h->l = wid->thread [hc];
-	wid->thread [hc] = nf;
-	h->h = NULL;
-	h->c = illegal_xt;
+	h->link = wid->thread [hc];
+	wid->thread [hc] = *nfa;
+	h->exec = illegal_xt;
+	h->comp = illegal_xt;
 	return h;
 }
 
 void
 header (pcode cfa, char flags)
 {
-	char *p = word (' ');
-	make_head (p + 1, *(Byte *)p, flags, sys.current)->c = cfa;
+	char *p;
+	p = word (' ');
+	make_head (p + 1, *(Byte *)p, &p, sys.current)->comp = cfa;
+	*p |= flags;
 }
 
 /* navigation in the header */
@@ -1526,33 +1293,39 @@ static int
 load_words (struct words *wl, Wordl *wid)
 {
 	struct word *w = wl->w;
+	Head *h;
+	char *nfa;
 	int i;
 
 	for (i = wl->n; --i >= 0; w++)
 	{
-		Head *h = make_head (
-				w->name + 1,
-				strlen (w->name + 1),
-				*w->name & 0200 ? IMMEDIATE : 0,
-				wid);
-		switch (*(Byte *)w->name & ~0200)
+		h = make_head (w->name + 1, strlen (w->name + 1), &nfa, wid);
+		switch (*(Byte *)w->name)
 		{
+		case CS_def:
+			*nfa |= IMMEDIATE;
+			h->comp = ((struct comp_exec_pair *)w->ptr)->comp;
+			h->exec = ((struct comp_exec_pair *)w->ptr)->exec;
+			continue;
+		case CI_def:
+			*nfa |= IMMEDIATE;
 		case CO_def:
-			h->c = (pcode)w->cfa;
+			h->comp = (pcode)w->ptr;
 			break;
 		case SV_def:
-			h->c = sysvar_runtime;
-			COMMA (w->cfa);
+			h->comp = sysvar_runtime;
+			COMMA (w->ptr);
 			break;
 		case SC_def:
-			h->c = sysconst_runtime;
-			COMMA (w->cfa);
+			h->comp = sysconst_runtime;
+			COMMA (w->ptr);
 			break;
 		case OC_def:
-			h->c = constant_runtime;
-			COMMA (w->cfa);
+			h->comp = constant_runtime;
+			COMMA (w->ptr);
 			break;
 		}
+		h->exec = NULL;
 	}
 	if (option.debug)
 		outf ("preloaded %3d words of %s\n",
@@ -1618,6 +1391,7 @@ dictionary_preload (void)
 		word_list_statistics (only, stat);
 		for (i = 0; i < THREADS; i++)
 			printf ("%3d ", stat [i]);
+		printf ("\n\n");
 	}
 #endif
 	}
@@ -1658,6 +1432,11 @@ run_forth (CFA xt)		/* Run a forth word from within C-code. */
 		(**w++) ();
 	}
 }
+
+
+PROVIDE_CFA (literal_execution);
+PROVIDE_CFA (two_literal_execution);
+PROVIDE_CFA (f_literal_execution);
 
 code (interpret)
 {
@@ -1703,17 +1482,17 @@ code (interpret)
 			{
 				if (sys.dpl >= 0)
 				{
-					COMPILE (two_literal);
+					COMPILE (two_literal_execution);
 					COMMA (d.hi);
 				}
 				else
-					COMPILE (literal);
+					COMPILE (literal_execution);
 				COMMA (d.lo);
 				continue;
 			}
-			if (sys.base == 10 && floating_question (p, len, &f))
+			if (sys.base == 10 && to_float (p, len, &f))
 			{
-				COMPILE (f_literal);
+				COMPILE (f_literal_execution);
 				FCOMMA (f);
 				continue;
 			}
@@ -1734,7 +1513,7 @@ code (interpret)
 					*--sp = d.hi;
 				continue;
 			}
-			if (sys.base == 10 && floating_question (p, len, &f))
+			if (sys.base == 10 && to_float (p, len, &f))
 			{
 				*--fp = f;
 				continue;
