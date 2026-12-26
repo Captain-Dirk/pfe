@@ -262,6 +262,13 @@ sig_handler (int sig)		/* Signal handler for all signals */
 {
   Siginfo *s;
   const char *msg;
+#ifdef SIG_UNBLOCK
+  sigset_t set;
+
+  sigemptyset (&set);		/* tHrow() leaves by longjmp(), which */
+  sigaddset (&set, sig);	/* doesn't restore the signal mask */
+  sigprocmask (SIG_UNBLOCK, &set, NULL);
+#endif
 
 #if !KEEPS_SIGNALS
   signal (sig, sig_handler);	/* reinstall handler */
