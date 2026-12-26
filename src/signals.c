@@ -47,6 +47,9 @@ drauf. Wenn ich das alles jetzt noch richtig verstehe :-)
 #include <string.h>
 #include <float.h>
 #include <signal.h>
+#if defined __GLIBC__
+#include <fenv.h>
+#endif
 
 #include "nonansi.h"
 #include "missing.h"
@@ -258,6 +261,24 @@ getinfo (int sig)
 }
 
 static void
+enable_fpe (void)
+/*
+ * Let floating point errors raise SIGFPE. Linux masks them by default
+ * and again when it calls a signal handler. EMX does this in main().
+ */
+{
+#if defined __GLIBC__
+  extern int feenableexcept (int);
+
+  if (option.float_input)
+    {
+      feclearexcept (FE_ALL_EXCEPT);
+      feenableexcept (FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW);
+    }
+#endif
+}
+
+static void
 sig_handler (int sig)		/* Signal handler for all signals */
 {
   Siginfo *s;
@@ -280,6 +301,7 @@ sig_handler (int sig)		/* Signal handler for all signals */
   if (option.float_input)
     _control87 (EM_DENORMAL | EM_INEXACT, MCW_EM);
 #endif
+  enable_fpe();
 
   s = &siginfo[getinfo (sig)];
   if (s->hdl)
@@ -347,6 +369,7 @@ install_signal_handlers (void)
 {
   int i, j;
 
+  enable_fpe();
   for (i = 0; i < DIM (siginfo); i++)
     {
       /* some systems may have more than one name for the same signal,
