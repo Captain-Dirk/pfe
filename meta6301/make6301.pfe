@@ -6,7 +6,7 @@ INCLUDE sys6301.pfe
 
 INCLUDE voc6301.pfe
 \ INCLUDE alloc
-INCLUDE deb6301.pfe
+\ INCLUDE deb6301.pfe
 
 INCLUDE ser6301.pfe
 \ INCLUDE terminal.pfe
