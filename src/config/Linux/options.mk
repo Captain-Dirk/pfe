@@ -7,10 +7,12 @@ PREFIX	= /usr/local
 PFELIB	= $(PREFIX)/lib/pfe
 PFEHLP	= $(PFELIB)/help
 
-CC	= gcc -m486 -pipe -Wall -mpreferred-stack-boundary=2
+# The sources are C89 and access Cells through casted pointers.
+CC	= gcc -std=gnu89 -fno-strict-aliasing -pipe -Wall
 
-# comment out -DUNROLL_NEXT when you run it on a Pentium
-OPTIM	= -O2 -fomit-frame-pointer -fno-force-mem -fno-force-addr -DUSE_REGS -DUNROLL_NEXT
+# On i386 you can add -DUSE_REGS for global register variables. There is
+# no register assignment for x86-64 in virtual.h, it didn't make it faster.
+OPTIM	= -O2
 
 # specifying -ansi -pedantic disables global register variables
 DEBUG	= -g -O -ansi -pedantic
