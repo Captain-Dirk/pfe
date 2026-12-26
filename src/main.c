@@ -176,6 +176,16 @@ howto (void)
   eXit (1);
 }
 
+static char *
+add_path (const char *paths, const char *dir)
+/* Return a new search path: paths with dir appended. */
+{
+  char *p = (char *) getmem (strlen (paths) + strlen (dir) + 2);
+
+  sprintf (p, "%s%c%s", paths, PATH_DELIMITER, dir);
+  return p;
+}
+
 static void
 get_options (int argc, char *argv[])
 {
@@ -274,12 +284,10 @@ get_options (int argc, char *argv[])
 	    option.cols = TEXT_COLS, option.rows = TEXT_ROWS;
 	  continue;
 	case 'I':
-	  t = option.incpaths + strlen (option.incpaths);
-	  *t++ = PATH_DELIMITER;
-	  strcpy (t, val);
-	  t = option.blkpaths + strlen (option.incpaths);
-	  *t++ = PATH_DELIMITER;
-	  strcpy (t, val);
+	  if (val == NULL)
+	    howto();
+	  option.incpaths = add_path (option.incpaths, val);
+	  option.blkpaths = add_path (option.blkpaths, val);
 	  continue;
 	}
     }
