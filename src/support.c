@@ -1148,9 +1148,13 @@ create_file (const char *name, int len, int mode)
 {
   char fn[PATH_LENGTH];
   File *fid;
+  FILE *f;
 
   store_filename (name, len, fn, sizeof fn);
-  fclose (fopen (fn, "wb"));
+  f = fopen (fn, "wb");
+  if (f == NULL)
+    return NULL;
+  fclose (f);
   fid = open_file (name, len, mode);
   if (fid)
     {
