@@ -41,10 +41,11 @@
 
 /* inc/decrement, push/pop of arbitrary types with arbitrary pointers */
 #if defined __GNUC__ && !defined __STRICT_ANSI__ && !defined __cplusplus
-/* Use non-ANSI extensions avoiding address-of operator: */
-#define INC(P,T)	(((T *)(P))++)
-#define DEC(P,T)	(--((T *)(P)))
-#define ADD(P,N)	((char *)(P) += (N))
+/* Use non-ANSI extensions avoiding address-of operator, P may be a global */
+/* register variable. (Casts as lvalues are gone since gcc 4.0.) */
+#define INC(P,T)	({ T *p__ = (T *)(P); (P) = (void *)(p__ + 1); p__; })
+#define DEC(P,T)	({ T *p__ = (T *)(P) - 1; (P) = (void *)p__; p__; })
+#define ADD(P,N)	((P) = (void *)((char *)(P) + (N)))
 #elif defined MSDOS
 #define INC(P,T)	(((T *huge)(P))++)
 #define DEC(P,T)	(--((T *huge)(P)))
