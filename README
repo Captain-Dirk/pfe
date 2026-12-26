@@ -5,6 +5,15 @@ This is the file README and belongs to version 0.9.10 of November, 24 1994
 of the portable Forth-environment.
 --------------------------------------------------------------------------
 
+Newer versions
+==============
+
+This is the original pfe. Guido U. Draheim has continued it separately
+since 1998. His version is at
+
+	https://github.com/gdraheim/pfe
+
+
 What is it?
 ===========
 
