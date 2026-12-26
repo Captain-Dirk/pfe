@@ -1028,7 +1028,7 @@ question_cr (void)
   static char help[] = "\r[next line=<return>, next page=<space>, quit=q] ";
 
   cr_();
-  if (option.canonical)
+  if (option.canonical || option.stdio)
     return 0;
   if (sys.lines < sys.more)
     return 0;
