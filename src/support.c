@@ -1139,7 +1139,7 @@ open_file (const char *name, int len, int mode)
   if ((fid->f = fopen (fid->name, fid->mdstr)) == NULL)
     return NULL;
   fid->size = (uCell) (fsize (fid->f) / BPBUF);
-  fid->n = (unsigned) -1;
+  fid->n = UCELL_MAX;
   return fid;
 }
 
@@ -1473,7 +1473,7 @@ empty_buffers (File *fid)
 {
   question_file_open (fid);
   ZERO (fid->buffer);
-  fid->n = UINT_MAX;
+  fid->n = UCELL_MAX;
   fid->updated = 0;
 }
 
@@ -2087,7 +2087,7 @@ show_error (char *fmt,...)
       break;
     default:
       outf ("File %s line %lu:\n",
-	    SOURCE_FILE->name, (unsigned long) SOURCE_FILE->n);
+	    SOURCE_FILE->name, (unsigned long) SOURCE_FILE->n + 1);
       type (TIB, NUMBER_TIB);
       n = TO_IN;
     }
@@ -2373,6 +2373,7 @@ initialize_system (void)	/* and initialize the dictionary */
   strcpy (sys.stdIn->name, "<STDIN>");
   strcpy (sys.stdIn->mdstr, "r");
   sys.stdIn->mode = FMODE_RO;
+  sys.stdIn->n = UCELL_MAX;
 
   sys.stdOut = memtop.files - 2;
   sys.stdOut->f = stdout;
