@@ -23,7 +23,11 @@
 #define NORETURN	__attribute__((noreturn))
 #define CONST		__attribute__((const))
 #define PRINTF(FMT,RST)	__attribute__((format (printf, FMT, RST)))
+#ifdef __i386__
 #define _fast		__attribute__((regparm(3), stdcall))
+#else
+#define _fast
+#endif
 
 /* make gnu-c attributes invisible to other compilers than gcc 2.7 or later */
 #if __GNUC__ < 2 || __GNUC__ == 2 && __GNUC_MINOR__ < 7

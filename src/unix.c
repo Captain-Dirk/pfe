@@ -18,7 +18,7 @@
 
 
 
-#if defined (Linux) && !defined (__cplusplus)
+#if defined (Linux) && defined (__i386__) && !defined (__cplusplus)
 /************************************************************************/
 /* Linux shared library calls -- KAH 930824				*/
 /************************************************************************/
@@ -138,7 +138,7 @@ Code (clock)			/* CLOCK ( --- ticks )	return clock() */
 
 LISTWORDS (system) =
 {
-#if defined Linux && !defined __cplusplus
+#if defined Linux && defined __i386__ && !defined __cplusplus
   /* shared libraries */
   CO ("CALL-C",		call_c),
   CO ("USELIBRARY",	uselibrary),
