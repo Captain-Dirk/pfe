@@ -656,12 +656,12 @@ Code (environment_query)
       *sp = env[i].val;
       break;
     case 10:
-      *sp = UINT_MAX;
-      *--sp = INT_MAX;
+      *sp = UCELL_MAX;
+      *--sp = CELL_MAX;
       break;
     case 11:
-      *sp = UINT_MAX;
-      *--sp = UINT_MAX;
+      *sp = UCELL_MAX;
+      *--sp = UCELL_MAX;
       break;
     case 12:
       *sp = option.stack_size;
